@@ -1,0 +1,23 @@
+# Protocols
+
+Protocols are step-by-step guides for performing specific tasks or processes within our development workflow. They provide clear instructions to ensure consistency and quality.
+
+When you are working on a particular repository, you should inspect if it has its own `protocols` directory with relevant protocols, for example:
+```
+<repository>/
+├── protocols/
+│   ├── PROTOCOLS.md (list of available protocols specific to this repository)
+│   ├── coding/
+│   │   └──FEATURE_TOGGLE_REMOVAL_PROTOCOL.md
+│   ├── jira/
+│   │   └──JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md
+│   └── ... (all other protocol categories)
+```
+
+If it does, you should read `protocols/PROTOCOLS.md` to see the list of available protocols specific to that repository. Instructions which are repository specific should have greater weight than generic protocols found in `dx-claude/protocols` directory.
+
+## List of available protocols
+
+- [coding/FEATURE_TOGGLE_REMOVAL_PROTOCOL.md](coding/FEATURE_TOGGLE_REMOVAL_PROTOCOL.md): Step-by-step protocol for safely removing feature toggles from the platform-backend codebase, including analysis, code changes, and test updates.
+- [jira/CREATING_JIRA_STORY.md](jira/CREATING_JIRA_STORY.md): A generic protocol for creating a Story in JIRA
+- [jira/JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md](jira/JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md): Protocol for creating a JIRA ticket to remove a feature toggle, specifying required fields and acceptance criteria.

@@ -1,0 +1,25 @@
+# Ignore everything
+*
+
+# Keep these
+!.gitignore
+!CLAUDE.md
+!SUPERVISOR.md
+!CODEOWNERS
+!.mcp.json.dist
+!.claude/
+!.claude/settings.json
+!.claude/settings.local.json.dist
+!.claude/agents/
+!.claude/agents/*.md
+!diagrams/
+!diagrams/*
+!protocols/
+!protocols/**/*
+!mcp/
+!mcp/**/*
+!scripts/
+!scripts/**/*
+
+# Ignore these inside the keep folders
+*.venv

@@ -1,0 +1,24 @@
+{
+  "awsCredentialExport": "aws-vault exec be-eu1 --json | jq '{Credentials:{AccessKeyId:.AccessKeyId, SecretAccessKey:.SecretAccessKey, SessionToken:.SessionToken}}'",
+  "env": {
+    "CLAUDE_CODE_USE_BEDROCK": "1",
+    "AWS_REGION": "eu-west-1",
+    "AWS_DEFAULT_REGION": "eu-west-1",
+    "ANTHROPIC_MODEL": "eu.anthropic.claude-sonnet-4-20250514-v1:0"
+  },
+  "permissions": {
+    "allow": [],
+    "deny": [
+      "mcp__github__list_workflow_runs",
+      "Task"
+    ],
+    "ask": [
+      "Bash(git reset:*)"
+    ]
+  },
+  "enabledMcpjsonServers": [
+    "github",
+    "atlassian",
+    "mcp-server-mysql"
+  ]
+}
