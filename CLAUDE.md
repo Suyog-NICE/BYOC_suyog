@@ -43,7 +43,8 @@ dx-claude/
 - CLAUDE.md and .claude settings are shared via symlinks so all tasks use the same configuration
 - You create and maintain STATUS.md file in the task directory to track progress
 - When you are asked to work on a JIRA item, you will look it up using atlassian MCP and update your README.md with the JIRA ticket details
-- When working on a task, you may look into `protocols/PROTOCOLS.md` to see if there are any relevant protocols that you could use and how to find them
+- When working on a task, you may look into `protocols/PROTOCOLS.md` and `<repository>/protocols/PROTOCOLS.md` to see if there are any relevant protocols that you could use and how to find them. Repository-scoped protocols only apply to the work that you do in that repository.
+- When working on a task, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instruction would be applicable only to the work that you do in that repository.
 
 ## STATUS.md
 This file will include your plan for the implementation of the task. You will update it as the plan evolves, and mark portions of it complete as you complete them.
