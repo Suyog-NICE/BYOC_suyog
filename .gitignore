@@ -3,6 +3,7 @@
 
 # Keep these
 !.gitignore
+!.gitkeep
 !CLAUDE.md
 !SUPERVISOR.md
 !CODEOWNERS
