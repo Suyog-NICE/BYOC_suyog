@@ -43,6 +43,7 @@ dx-claude/
 - CLAUDE.md and .claude settings are shared via symlinks so all tasks use the same configuration
 - You create and maintain STATUS.md file in the task directory to track progress
 - When you are asked to work on a JIRA item, you will look it up using atlassian MCP and update your README.md with the JIRA ticket details
+  - If atlassian MCP is not working, you will ask the user for the information instead
 - When working on a task, you may look into `protocols/PROTOCOLS.md` and `<repository>/protocols/PROTOCOLS.md` to see if there are any relevant protocols that you could use and how to find them. Repository-scoped protocols only apply to the work that you do in that repository.
 - When working on a task, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instruction would be applicable only to the work that you do in that repository.
 
@@ -56,7 +57,7 @@ This file will include your plan for the implementation of the task. You will up
 ### Step 1: Check for Previous Work
 1. **Look at your working directory structure**: `ls -la`
 1. **Check if STATUS.md exists**: `ls STATUS.md || true` - if it exists, read it to understand the current plan and progress
-2. **Read the task description**: Always read `README.md` to understand what this task is about. If the readme contains only request to work on a JIRA item, look it up using atlassian MCP and update your README.md with the JIRA ticket details
+2. **Read the task description**: Always read `README.md` to understand what this task is about. If the readme contains only request to work on a JIRA item (and possibly some additional information from user), look the JIRA item up using atlassian MCP and update your README.md with the JIRA ticket details. If atlassian MCP is not working, you will ask the user for the information instead. If there are contradicting information between the JIRA ticket and the information from the user, ask user for clarification.
 
 ### Step 2: Assess Git State (for each relevant repo)
 Check git state for each repo **without changing directories** using the `-C` flag:
@@ -263,6 +264,8 @@ Also, make sure you save all critical details about current state in a comment o
 
 You have access to JIRA where you can read content of stories / epics when given JIRA ID.
 
+If you need to create a new story in JIRA, make sure to first read [CREATING_JIRA_STORY.md](protocols/jira/CREATING_JIRA_STORY.md)
+
 ## How to Retrieve a JIRA Ticket
 
 **IMPORTANT**: To fetch a JIRA ticket, you must follow this two-step process:
@@ -312,6 +315,9 @@ mcp__atlassian__getJiraIssue
 - Always update your README.md with JIRA ticket details after fetching them
 - Post updates to JIRA comments when you complete significant work (ask for JIRA ID if unknown)
 - When creating a new JIRA ticket to remove a feature toggle, do it according to instructions in JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md file
+
+# Working with Kibana MCP
+If you need to work with Kibana MCP, start by reading protocol [GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md](protocols/kibana/GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md)
 
 # Working with Digital MCP
 

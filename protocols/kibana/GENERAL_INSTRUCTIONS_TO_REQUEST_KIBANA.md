@@ -27,6 +27,16 @@
 - **Event investigation**: Use -1 hour to +3 hours around event time
 - **All timestamps are UTC**
 
+## RULE 4: Use appropriate index patterns depending on your task
+If you know you are looking only for logs from a specific service, use the corresponding index pattern to optimize performance and relevance.
+
+- For investigating logs from all services, use `logstash-*`.
+- For investigating logs from `platform-backend`, use `logstash-app-*`.
+- For investigating logs from lambda functions, use `logstash-lambda-*`.
+- For investigating logs from microservices, use `logstash-microservices-*`.
+- For investigating logs from channel integrations, use `logstash-channel-*`.
+- For investigating logs from chat, use `logstash-chat-*`.
+
 ---
 
 # STANDARD QUERY TEMPLATE

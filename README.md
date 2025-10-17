@@ -12,12 +12,15 @@ npm install -g @anthropic-ai/claude-code
 4. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
    - [pass](https://www.passwordstore.org/)
    - [Gnome Keyring](https://wiki.gnome.org/Projects/GnomeKeyring)
-   - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac)
+   - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac) (usually already available on macOS)
 5. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
 6. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
-7. Install [jq](https://stedolan.github.io/jq/) for JSON processing
-8. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing
-9. Copy dist files
+7. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
+8. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
+9. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
+10. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
+11. Add `127.0.0.1        do-de-mcp-server.digeng.dev.internal` to your /etc/hosts file
+12. Copy dist files
 ```sh
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
@@ -39,7 +42,11 @@ git clone git@github.com:BrandEmbassy/platform-domain-types.git
 git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
 
+Alternatively, if you don't have ssh setup, you can also use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
+
 ### Configuring MCP servers
+
+**Important** SSH tunnel is required to connect to the Prometheus, ECS and Kibana MCP's as they are running in IC DEV `ssh <user-name>@34.212.153.83 -L 10002:do-de-mcp-server:80`
 
 #### Github MCP
 For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.mcp.json` file. You can use fine-grained token configured like this, just include all the repositories that want Claude to work with.
@@ -48,8 +55,28 @@ For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.m
 #### Atlassian MCP
 For `atlassian` MCP, you need to go through browser authentication flow. You can initiate it by running `claude`, using `/mcp` command, selecting `atlassian` MCP and following the authentication instructions.
 
+Here are some protocols for general guidance when using Atlassian MCP:
+- [CREATING_JIRA_STORY.md](protocols/jira/CREATING_JIRA_STORY.md)
+
 #### MySQL MCP
 For `mcp-server-mysql`, you need to have your RDS running and accessible on `localhost:3306` or alternatively update the env variables in `.mcp.json` file.
+
+Note: Currently, versions above `2.0.3` are not working with Claude Code, so the package version is locked to `2.0.3` for now.
+
+#### Prometheus MCP
+
+Can be used to query metrics from Prometheus instances. It's recommended to provide specific metric names when querying, as exploring a full list of existing metrics returns a very large result set.
+
+#### ECS MCP
+
+Can be used to query information from the AWS ECS.
+
+#### Kibana MCP
+
+Can be used to query information from Kibana. Here are some protocols for general guidance when using Kibana MCP:
+ - [GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md](protocols/kibana/GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md)
+ - [UNIQUE_ERROR_SEARCH.md](protocols/kibana/UNIQUE_ERROR_SEARCH.md)
+ - [CHAT_FLOW_INSTRUCTIONS.md](protocols/kibana/CHAT_FLOW_INSTRUCTIONS.md)
 
 ## Getting started
 Of course, you can just start `claude` directly without any context if you just want to play around or perform simple tasks, but if you intend to work on multiple tasks, it's better to start `claude` with `SUPERVISOR.md` context / role, which was specially designed for this purpose.

@@ -21,7 +21,7 @@
       "type": "stdio",
       "command": "npx",
       "args": [
-        "@benborla29/mcp-server-mysql"
+        "@benborla29/mcp-server-mysql@2.0.3"
       ],
       "env": {
         "MYSQL_HOST": "localhost",
@@ -33,6 +33,27 @@
         "ALLOW_UPDATE_OPERATION": "false",
         "ALLOW_DELETE_OPERATION": "false"
       }
+    },
+    "dev-prometheus-mcp-server": {
+      "command": "mcp-proxy",
+      "args": [
+        "--transport=streamablehttp",
+        "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=prometheus"
+      ]
+    },
+    "dev-ecs-mcp-server": {
+      "command": "mcp-proxy",
+      "args": [
+        "--transport=streamablehttp",
+        "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=aws-ecs"
+      ]
+    },
+    "dev-kibana-mcp-server": {
+      "command": "mcp-proxy",
+      "args": [
+        "--transport=streamablehttp",
+        "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=kibana"
+      ]
     }
   }
 }
