@@ -15,8 +15,8 @@
 !.claude/agents/*.md
 !docs/
 !docs/*
-!diagrams/
-!diagrams/*
+!memory/code-reviews/**/*
+!memory/learnings/**/*
 !protocols/
 !protocols/**/*
 !mcp/
