@@ -3,7 +3,7 @@
 ## TL;DR SUMMARY
 **Specialized instructions for investigating chat flow issues across multiple services using Kibana Elasticsearch queries.**
 
-**CRITICAL:** Always use instructions in conjunction with general Kibana querying rules in `GENERAL_INSRUCTIONS_TO_REQUEST_KIBANA.md`.
+**CRITICAL:** Always use instructions in conjunction with general Kibana querying rules in `GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md`.
 
 **CRITICAL:** Chat flows span 4 services: chat-window, lambda-chat-gateway, channel-integration-chat, and platform-backend.
 

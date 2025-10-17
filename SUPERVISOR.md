@@ -34,7 +34,7 @@ The Supervisor's role is strictly limited to:
 #### Creating New Tasks
 When asked to work on a JIRA item (e.g., DE-12345):
 1. First check if a task already exists: `ls tasks/ | grep -i DE-12345`
-2. If the task does NOT exist, create it using: `scripts/new-task.sh DE-12345 "Implement DE-12345"`
+2. If the task does NOT exist, create it using: `scripts/new-task.sh DE-12345 "Implement DE-12345. <additional information>"`. Include any additional information provided by the user to give proper context to the sub-agent. Make sure to mention that this is additional information from the user.
 3. **IMPORTANT**: After creating the task, your role as supervisor is COMPLETE for task creation. The `new-task.sh` script will launch the sub-agent Claude instance that will handle all implementation work.
 4. From this point forward, you only monitor the progress of the sub-agent - you do NOT implement anything yourself.
 
