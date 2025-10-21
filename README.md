@@ -55,8 +55,8 @@ For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.m
 #### Atlassian MCP
 For `atlassian` MCP, you need to go through browser authentication flow. You can initiate it by running `claude`, using `/mcp` command, selecting `atlassian` MCP and following the authentication instructions.
 
-Here are some protocols for general guidance when using Atlassian MCP:
-- [CREATING_JIRA_STORY.md](protocols/jira/CREATING_JIRA_STORY.md)
+Here are some skills for general guidance when using Atlassian MCP:
+- [jira-story-creation](skills/jira-story-creation/SKILL.md)
 
 #### MySQL MCP
 For `mcp-server-mysql`, you need to have your RDS running and accessible on `localhost:3306` or alternatively update the env variables in `.mcp.json` file.
@@ -73,10 +73,10 @@ Can be used to query information from the AWS ECS.
 
 #### Kibana MCP
 
-Can be used to query information from Kibana. Here are some protocols for general guidance when using Kibana MCP:
- - [GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md](protocols/kibana/GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md)
- - [UNIQUE_ERROR_SEARCH.md](protocols/kibana/UNIQUE_ERROR_SEARCH.md)
- - [CHAT_FLOW_INSTRUCTIONS.md](protocols/kibana/CHAT_FLOW_INSTRUCTIONS.md)
+Can be used to query information from Kibana. Here are some skills for general guidance when using Kibana MCP:
+ - [kibana-general-usage](skills/kibana-general-usage/SKILL.md)
+ - [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md)
+ - [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md)
 
 ## Getting started
 Of course, you can just start `claude` directly without any context if you just want to play around or perform simple tasks, but if you intend to work on multiple tasks, it's better to start `claude` with `SUPERVISOR.md` context / role, which was specially designed for this purpose.
@@ -103,7 +103,7 @@ set -g default-command '/bin/zsh -f'
 
 ## Useful tips
 - IMPORTANT - when you are done with the task, use `scripts/remove-task.sh <DE-12345>` to remove the task from tasks directory and clean up git worktrees
-- You can ask Claude to update generate a new protocol based on your current session, so that he can perform similar tasks in the future with less guidance needed
+- You can ask Claude to update generate a new skill based on your current session, so that he can perform similar tasks in the future with less guidance needed
 - Claude can help you write JIRA stories or break down JIRA epics into separate stories (and create them for you)
 - Claude can access confluence, you might expand the [DX Claude knowledge](https://nice-ce-cxone-prod.atlassian.net/wiki/spaces/IN/pages/2635563049/DX+Claude+Knowledge+Base) when appropriate, just try to keep individual pages relatively small (for token efficiency)
 - Likewise, you can ask Claude to help you update CLAUDE.md or SUPERVISOR.md if you see something that can be improved
@@ -117,6 +117,6 @@ set -g default-command '/bin/zsh -f'
 - `ctrl-b n` - go to next window
 - `ctrl-b p` - go to previous window
 
-### Protocols
+### Skills
 
-Read more about `protocols` in [protocols/PROTOCOLS.md](protocols/PROTOCOLS.md). Each repository may have its own `protocols` directory with specific protocols for that repository.
+Read more about `skills` in [skills/SKILLS.md](skills/SKILLS.md). Each repository may have its own `skills` directory with specific skills for that repository, which are automatically aggregated using `scripts/update-repository-skills.sh`.

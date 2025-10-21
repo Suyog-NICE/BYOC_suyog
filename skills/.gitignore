@@ -1,0 +1,20 @@
+# Ignore everything in skills/ by default (especially repository skill symlinks)
+*
+
+# Keep global skills - these are tracked in git
+!.gitignore
+!SKILLS.md
+!github-pr-comment-analysis/
+!jira-story-creation/
+!kibana-chat-flow-investigation/
+!kibana-efficiently-discover-unique-errors/
+!kibana-general-usage/
+!memory-long-term-management/
+
+# Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
+# They follow the pattern: <repo-name>-<skill-name>/
+# Examples: platform-backend-feature-toggle-removal/, infra-ansible-deployment-guide/
+
+# IMPORTANT: When adding new GLOBAL skills, you MUST add them to this whitelist!
+# Global skills are permanent skills that apply across all repositories.
+# Repository-specific skills are automatically ignored (they're symlinks created by the aggregation script).

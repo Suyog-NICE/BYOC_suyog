@@ -11,8 +11,11 @@
 !.claude/
 !.claude/settings.json
 !.claude/settings.local.json.dist
+!.claude/skills
 !.claude/agents/
 !.claude/agents/*.md
+!skills/
+# skills/ directory has its own .gitignore for managing global vs repository skills
 !docs/
 !docs/*
 !memory/code-reviews/**/*

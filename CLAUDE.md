@@ -12,13 +12,11 @@ This workspace is organized to support multiple parallel Claude instances workin
 dx-claude/
 ├── CLAUDE.md (this file - shared across all tasks)
 ├── .claude/ (shared settings)
-├── protocols/
-│   ├── PROTOCOLS.md (list of available protocols)
-│   ├── coding/
-│   │   └──FEATURE_TOGGLE_REMOVAL_PROTOCOL.md
-│   ├── jira/
-│   │   └──JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md
-│   └── ... (all other protocol categories)
+├── skills/
+│   ├── SKILLS.md (list of available skills)
+│   ├── jira-story-creation/
+│   ├── kibana-general-usage/
+│   └── ... (all other skills)
 ├── repos/ (main git repositories - DO NOT work directly in these)
 │   ├── platform-backend/
 │   ├── platform-domain-types/
@@ -44,9 +42,9 @@ dx-claude/
 - You create and maintain STATUS.md file in the task directory to track progress
 - When you are asked to work on a JIRA item, you will look it up using atlassian MCP and update your README.md with the JIRA ticket details
   - If atlassian MCP is not working, you will ask the user for the information instead
-- When working on a task, you may look into `protocols/PROTOCOLS.md` and `<repository>/protocols/PROTOCOLS.md` to see if there are any relevant protocols that you could use and how to find them. Repository-scoped protocols only apply to the work that you do in that repository.
+- When working on a task, you may look into `skills/SKILLS.md` and `<repository>/.claude/skills/` to see if there are any relevant skills that you could use. Repository-scoped skills only apply to the work that you do in that repository.
 - When working on a task, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instruction would be applicable only to the work that you do in that repository.
-- You should use the **Long-Term Memory system** (via Chroma MCP) to store and retrieve institutional knowledge, following the protocol in [LONG_TERM_MEMORY.md](protocols/memory/LONG_TERM_MEMORY.md). If Chroma MCP is unavailable, acknowledge this and continue working normally.
+- You should use the **Long-Term Memory system** (via Chroma MCP) to store and retrieve institutional knowledge, following the skills documented in `skills/memory-long-term-management/`. If Chroma MCP is unavailable, acknowledge this and continue working normally.
 
 ## STATUS.md
 This file will include your plan for the implementation of the task. You will update it as the plan evolves, and mark portions of it complete as you complete them.
@@ -265,7 +263,7 @@ Also, make sure you save all critical details about current state in a comment o
 
 You have access to JIRA where you can read content of stories / epics when given JIRA ID.
 
-If you need to create a new story in JIRA, make sure to first read [CREATING_JIRA_STORY.md](protocols/jira/CREATING_JIRA_STORY.md)
+If you need to create a new story in JIRA, use the `jira-story-creation` skill which will guide you through the process
 
 ## How to Retrieve a JIRA Ticket
 
@@ -315,10 +313,10 @@ mcp__atlassian__getJiraIssue
 - Never edit any JIRA items, you can only read them
 - Always update your README.md with JIRA ticket details after fetching them
 - Post updates to JIRA comments when you complete significant work (ask for JIRA ID if unknown)
-- When creating a new JIRA ticket to remove a feature toggle, do it according to instructions in JIRA_REMOVE_FEATURE_TOGGLE_TEMPLATE.md file
+- When creating a new JIRA ticket to remove a feature toggle, use the appropriate JIRA skills for guidance
 
 # Working with Kibana MCP
-If you need to work with Kibana MCP, start by reading protocol [GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md](protocols/kibana/GENERAL_INSTRUCTIONS_TO_REQUEST_KIBANA.md)
+If you need to work with Kibana MCP, use the Kibana skills: `kibana-general-usage` for basic queries, `kibana-chat-flow-investigation` for chat flow debugging, or `kibana-efficiently-discover-unique-errors` for systematic error analysis
 
 # Working with Long-Term Memory using Chroma MCP
 
@@ -329,8 +327,8 @@ Claude uses the Chroma MCP server to maintain long-term institutional memory acr
 - Storing temporary information with expiration dates
 - Building institutional knowledge that persists across tasks
 
-## Memory Protocol
-Follow the comprehensive **Long-Term Memory Protocol** documented in [LONG_TERM_MEMORY.md](protocols/memory/LONG_TERM_MEMORY.md).
+## Memory Skills
+Use the `memory-long-term-management` skill for comprehensive guidance on storing and retrieving institutional knowledge.
 
 ## Key Memory Collections
 1. **`learnings`** - Validated, reusable knowledge (technical solutions, team preferences)
@@ -555,7 +553,7 @@ Never edit confluence pages, you can only read them
 
 # Working with Feature Toggles
 
-When tasked with removing a feature toggle from the platform-backend codebase, follow the comprehensive **Feature Toggle Removal Protocol** documented in `FEATURE_TOGGLE_REMOVAL_PROTOCOL.md`.
+When tasked with removing a feature toggle from the platform-backend codebase, look for repository-specific skills in the platform-backend repository for feature toggle removal guidance.
 
 ## Key Points for Feature Toggle Removal:
 - **DO NOT** modify migration files in `db/migrations/` - these are historical records
@@ -563,7 +561,7 @@ When tasked with removing a feature toggle from the platform-backend codebase, f
 - **Perform final verification searches** for both the feature class name and feature ID before committing
 - **Update all test snapshots and fixtures** to reflect the always-enabled state (change from `0` to `1`)
 
-The protocol includes step-by-step instructions, verification checklists, and troubleshooting guidance to ensure safe and complete feature toggle removal.
+Repository-specific skills include step-by-step instructions, verification checklists, and troubleshooting guidance to ensure safe and complete feature toggle removal.
 
 # Working with tmux
 
