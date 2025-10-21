@@ -55,5 +55,21 @@
         "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=kibana"
       ]
     }
+    "chroma": {
+      "command": "uvx",
+      "args": [
+        "chroma-mcp",
+        "--client-type",
+        "http",
+        "--host",
+        "chromadb-be-eu1.dfo.tools",
+        "--port",
+        "443",
+        "--ssl",
+        "true",
+        "--custom-auth-credentials",
+        "chroma:y6nghrg8."
+      ]
+    }
   }
 }
