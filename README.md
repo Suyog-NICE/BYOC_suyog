@@ -25,6 +25,10 @@ npm install -g @anthropic-ai/claude-code
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
 ```
+13. **Verify your setup**:
+```sh
+./scripts/verify-setup.sh
+```
 
 ### Cloning repositories that you plan to work with
 All repositories that you want Claude to work with need to be cloned to `repos` directory.
@@ -79,6 +83,19 @@ Can be used to query information from Kibana. Here are some skills for general g
  - [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md)
 
 ## Getting started
+
+### 🚀 First time using dx-claude?
+
+Get a guided introduction that shows you the key capabilities and workflows:
+
+```
+Ask Claude: "How do I get started with this dx-claude environment?"
+```
+
+This interactive onboarding covers cross-repository development, parallel task management, institutional memory, and tool integrations.
+
+### Running Claude
+
 Of course, you can just start `claude` directly without any context if you just want to play around or perform simple tasks, but if you intend to work on multiple tasks, it's better to start `claude` with `SUPERVISOR.md` context / role, which was specially designed for this purpose.
 
 Start `claude` only with the `SUPERVISOR.md` context:

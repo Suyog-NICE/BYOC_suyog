@@ -2,14 +2,26 @@
 *
 
 # Keep global skills - these are tracked in git
+# Note: Each skill needs both directory (!) and contents (!/**) patterns
+# The /** pattern recursively includes all files and subdirectories
 !.gitignore
 !SKILLS.md
+!environment-setup-verification/
+!environment-setup-verification/**
 !github-pr-comment-analysis/
+!github-pr-comment-analysis/**
 !jira-story-creation/
+!jira-story-creation/**
 !kibana-chat-flow-investigation/
+!kibana-chat-flow-investigation/**
 !kibana-efficiently-discover-unique-errors/
+!kibana-efficiently-discover-unique-errors/**
 !kibana-general-usage/
+!kibana-general-usage/**
 !memory-long-term-management/
+!memory-long-term-management/**
+!user-onboarding/
+!user-onboarding/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
@@ -18,3 +30,13 @@
 # IMPORTANT: When adding new GLOBAL skills, you MUST add them to this whitelist!
 # Global skills are permanent skills that apply across all repositories.
 # Repository-specific skills are automatically ignored (they're symlinks created by the aggregation script).
+#
+# Pattern example for new skill:
+# !new-skill-name/
+# !new-skill-name/**
+#
+# This supports any directory structure within skills:
+# - skill-name/SKILL.md ✓
+# - skill-name/script.sh ✓
+# - skill-name/templates/file.txt ✓
+# - skill-name/deep/nested/dirs/file.json ✓

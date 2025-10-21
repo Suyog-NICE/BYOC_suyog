@@ -1,0 +1,1 @@
+../skills/environment-setup-verification/verify-setup.sh
