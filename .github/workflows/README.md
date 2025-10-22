@@ -14,7 +14,7 @@ A reusable GitHub Actions workflow that provides AI assistance through Claude in
 
 ### As a Reusable Workflow (Recommended)
 
-Once extracted to the github-actions repository, use it like this:
+Now available in the github-actions repository! Use it like this:
 
 ```yaml
 # .github/workflows/claude-assistant.yml
@@ -30,18 +30,25 @@ on:
 
 jobs:
   claude-help:
-    uses: BrandEmbassy/github-actions/.github/workflows/claude-assistant.yml@main
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master
     with:
       trigger_phrase: '@claude'          # Optional: custom trigger phrase
       prompt_file: 'CLAUDE_CI.md'        # Optional: custom prompt file path
       max_turns: 20                      # Optional: conversation turn limit
       model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'  # Optional: Claude model
       dx_claude_aws_region: 'eu-west-1'  # Optional: AWS region
+      skip_checkout: false               # Optional: skip checkout step
     secrets:
       dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
       dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
       dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
 ```
+
+**Key Benefits:**
+- **No trigger logic duplication** - The reusable workflow handles all event filtering internally
+- **Configurable trigger phrases** - Set your own trigger phrase, defaults to `@claude`
+- **Flexible checkout** - Skip checkout if your workflow handles it differently
+- **Zero boilerplate** - Just call the workflow, no complex conditions needed
 
 ### Direct Usage (Current)
 
@@ -72,6 +79,7 @@ The workflow uses this priority order for prompt files:
 | `max_turns` | Maximum conversation turns | `20` | No |
 | `model` | Claude model identifier | `eu.anthropic.claude-sonnet-4-20250514-v1:0` | No |
 | `dx_claude_aws_region` | AWS Bedrock region | `eu-west-1` | No |
+| `skip_checkout` | Skip the checkout step | `false` | No |
 
 ### Required Secrets
 
@@ -147,6 +155,18 @@ with:
 with:
   prompt_file: 'prompts/production-claude.md'  # Custom prompt location
   dx_claude_aws_region: 'us-east-1'            # Different region
+```
+
+### Custom Checkout Handling
+
+```yaml
+jobs:
+  custom-claude:
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master
+    with:
+      skip_checkout: true  # Handle checkout in calling workflow
+      trigger_phrase: '@ai-help'  # Custom trigger phrase
+    # ... secrets
 ```
 
 ### Conservative Token Usage

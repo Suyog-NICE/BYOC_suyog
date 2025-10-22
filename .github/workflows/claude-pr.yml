@@ -1,49 +1,6 @@
 name: DX Claude Assistant
 
-permissions:
-  contents: write
-  pull-requests: write
-  issues: write
-  id-token: write
-
 on:
-  workflow_call:
-    inputs:
-      trigger_phrase:
-        description: 'Phrase to trigger Claude (default: @claude)'
-        required: false
-        type: string
-        default: '@claude'
-      prompt_file:
-        description: 'Path to custom prompt file (fallbacks: CLAUDE_CI.md, CLAUDE.md)'
-        required: false
-        type: string
-        default: ''
-      max_turns:
-        description: 'Maximum conversation turns'
-        required: false
-        type: number
-        default: 20
-      model:
-        description: 'Claude model to use'
-        required: false
-        type: string
-        default: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
-      dx_claude_aws_region:
-        description: 'AWS region for Bedrock'
-        required: false
-        type: string
-        default: 'eu-west-1'
-    secrets:
-      dx_claude_app_id:
-        description: 'GitHub App ID'
-        required: true
-      dx_claude_app_private_key:
-        description: 'GitHub App Private Key'
-        required: true
-      dx_claude_aws_role_to_assume:
-        description: 'AWS role ARN for OIDC'
-        required: true
   issue_comment:
     types: [created]
   pull_request_review_comment:
@@ -53,122 +10,14 @@ on:
 
 jobs:
   claude-assistant:
-    if: |
-      (github.event_name == 'issue_comment' && contains(github.event.comment.body, inputs.trigger_phrase || '@claude')) ||
-      (github.event_name == 'pull_request_review_comment' && contains(github.event.comment.body, inputs.trigger_phrase || '@claude')) ||
-      (github.event_name == 'issues' && contains(github.event.issue.body, inputs.trigger_phrase || '@claude')) ||
-      github.event_name == 'workflow_call'
-    runs-on: ubuntu-latest
-    env:
-      AWS_REGION: ${{ inputs.dx_claude_aws_region }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v5
-
-      - name: Generate GitHub App token
-        id: app-token
-        uses: actions/create-github-app-token@v2
-        with:
-          app-id: ${{ secrets.dx_claude_app_id || secrets.DX_CLAUDE_APP_ID }}
-          private-key: ${{ secrets.dx_claude_app_private_key || secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
-
-      - name: Configure AWS Credentials (OIDC)
-        uses: aws-actions/configure-aws-credentials@v4
-        with:
-          role-to-assume: ${{ secrets.dx_claude_aws_role_to_assume || secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
-          aws-region: ${{ inputs.dx_claude_aws_region }}
-
-      - name: Determine event body
-        id: event-body
-        run: |
-          if [[ "${{ github.event_name }}" == "issues" ]]; then
-            EVENT_BODY=$(cat <<'EOF'
-          ${{ github.event.issue.body }}
-          EOF
-          )
-          elif [[ "${{ github.event_name }}" == "workflow_call" ]]; then
-            EVENT_BODY="Triggered via workflow_call"
-          else
-            EVENT_BODY=$(cat <<'EOF'
-          ${{ github.event.comment.body }}
-          EOF
-          )
-          fi
-          # Safely encode for GitHub Actions output
-          {
-            echo 'body<<EOF'
-            echo "$EVENT_BODY"
-            echo 'EOF'
-          } >> "$GITHUB_OUTPUT"
-
-      - name: Determine prompt file and content
-        id: prompt-setup
-        run: |
-          PROMPT_FILE="${{ inputs.prompt_file }}"
-
-          # Determine which prompt file to use (priority order)
-          if [[ -n "$PROMPT_FILE" && -f "$PROMPT_FILE" ]]; then
-            echo "Using specified prompt file: $PROMPT_FILE"
-            SELECTED_FILE="$PROMPT_FILE"
-          elif [[ -f "CLAUDE_CI.md" ]]; then
-            echo "Using CI-specific prompt: CLAUDE_CI.md"
-            SELECTED_FILE="CLAUDE_CI.md"
-          elif [[ -f "CLAUDE.md" ]]; then
-            echo "Using default prompt: CLAUDE.md"
-            SELECTED_FILE="CLAUDE.md"
-          else
-            echo "No prompt file found, using fallback"
-            SELECTED_FILE=""
-          fi
-
-          echo "source=$SELECTED_FILE" >> "$GITHUB_OUTPUT"
-          echo "file=$SELECTED_FILE" >> "$GITHUB_OUTPUT"
-
-      - name: Create system prompt file
-        id: system-prompt
-        run: |
-          PROMPT_FILE="${{ steps.prompt-setup.outputs.file }}"
-
-          if [[ -n "$PROMPT_FILE" ]]; then
-            # Use the selected prompt file directly
-            echo "Using prompt file: $PROMPT_FILE"
-            echo "file=$PROMPT_FILE" >> "$GITHUB_OUTPUT"
-          else
-            # Create fallback system prompt
-            MAX_TURNS="${{ inputs.max_turns }}"
-            cat > system_prompt.txt << EOF
-          You are a helpful AI assistant running in GitHub Actions with limited capabilities. Focus on quick, actionable assistance.
-
-          ## Environment Constraints
-          - **No MCP server access** - No JIRA, Chroma memory, database queries, or external services
-          - **${MAX_TURNS}-turn conversation limit** - Be efficient and decisive
-          - **Limited to repository contents** and basic bash/git commands
-
-          ## Your Role
-          Provide quick, actionable assistance for:
-          - Code analysis and suggestions
-          - PR reviews and feedback
-          - Bug investigation
-          - Documentation updates
-
-          ## Turn Management
-          - Assess complexity early (turns 1-2)
-          - If task needs >$((MAX_TURNS-2)) turns, stop and explain limitation
-          - Be proactive about complexity detection to avoid running out mid-task
-          EOF
-            echo "file=system_prompt.txt" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Run Claude Assistant
-        uses: anthropics/claude-code-action@v1
-        with:
-          github_token: ${{ steps.app-token.outputs.token }}
-          use_bedrock: "true"
-          prompt: |
-            REPOSITORY: ${{ github.repository }}
-            EVENT_TYPE: ${{ github.event_name }}
-            PROMPT_SOURCE: ${{ steps.prompt-setup.outputs.source }}
-
-            User request:
-            ${{ steps.event-body.outputs.body }}
-          claude_args: --model ${{ inputs.model }} --max-turns ${{ inputs.max_turns }} --system-prompt @${{ steps.system-prompt.outputs.file }}
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@DE-145328-add-claude-workflow
+    secrets:
+      dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
+      dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
+      dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
+    with:
+      trigger_phrase: '@claude'
+      prompt_file: 'CLAUDE_CI.md'
+      max_turns: 20
+      model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
+      dx_claude_aws_region: 'eu-west-1'
