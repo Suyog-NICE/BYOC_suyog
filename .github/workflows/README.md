@@ -80,6 +80,7 @@ The workflow uses this priority order for prompt files:
 | `model` | Claude model identifier | `eu.anthropic.claude-sonnet-4-20250514-v1:0` | No |
 | `dx_claude_aws_region` | AWS Bedrock region | `eu-west-1` | No |
 | `skip_checkout` | Skip the checkout step | `false` | No |
+| `allowed_tools` | Comma-separated list of allowed MCP tools | Sensible GitHub MCP defaults | No |
 
 ### Required Secrets
 
@@ -167,6 +168,13 @@ jobs:
       skip_checkout: true  # Handle checkout in calling workflow
       trigger_phrase: '@ai-help'  # Custom trigger phrase
     # ... secrets
+```
+
+### Tool Permission Control
+
+```yaml
+with:
+  allowed_tools: 'mcp__github__create_issue_comment,mcp__github__get_issue'  # Minimal permissions
 ```
 
 ### Conservative Token Usage
