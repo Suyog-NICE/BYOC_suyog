@@ -8,6 +8,12 @@ on:
   issues:
     types: [opened, assigned]
 
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
 jobs:
   claude-assistant:
     uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@DE-145328-add-claude-workflow
