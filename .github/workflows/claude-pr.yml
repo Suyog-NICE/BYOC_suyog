@@ -1,0 +1,23 @@
+name: DX Claude Assistant
+
+on:
+  issue_comment:
+    types: [created]
+  pull_request_review_comment:
+    types: [created]
+  issues:
+    types: [opened, assigned]
+
+jobs:
+  claude-assistant:
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@DE-145328-add-claude-workflow
+    secrets:
+      dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
+      dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
+      dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
+    with:
+      trigger_phrase: '@claude'
+      prompt_file: 'CLAUDE_CI.md'
+      max_turns: 20
+      model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
+      dx_claude_aws_region: 'eu-west-1'

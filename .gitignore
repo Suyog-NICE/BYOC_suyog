@@ -4,7 +4,11 @@
 # Keep these
 !.gitignore
 !.gitkeep
+!.github/
+!.github/*
+!.github/**/*
 !CLAUDE.md
+!CLAUDE_CI.md
 !SUPERVISOR.md
 !CODEOWNERS
 !.mcp.json.dist
