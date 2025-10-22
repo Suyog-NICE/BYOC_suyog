@@ -1,0 +1,77 @@
+# Skills
+
+Skills are modular capabilities that extend Claude's functionality in Claude Code. They provide step-by-step guides, specialized knowledge, and tool permissions for performing specific tasks within our development workflow.
+
+## Repository-Specific Skills
+
+When working on a particular repository, you should check if it has its own skills directory. The `scripts/update-repository-skills.sh` script automatically aggregates repository-specific skills:
+
+```
+<repository>/
+├── .claude/skills/
+│   ├── platform-backend-feature-toggle-removal/ (symlink, built using <repo-name>-<skill-name>)
+│   ├── jira-story-creation/
+│   └── kibana-general-usage/
+```
+
+Repository skills are automatically prefixed and symlinked to the global skills directory:
+- `repos/platform-backend/.claude/skills/feature-toggle-removal/` → `skills/platform-backend-feature-toggle-removal/`
+
+Instructions from repository-specific skills have greater weight than global skills.
+
+## Available Skills
+
+### Getting Started
+- **[user-onboarding](user-onboarding/SKILL.md)**: Interactive guide to onboard new users to the dx-claude development environment, showcasing powerful multi-repo and parallel task capabilities with step-by-step guidance.
+- **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
+
+### JIRA Workflows
+- **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
+
+### Kibana & Log Analysis
+- **[kibana-general-instructions](kibana-general-instructions/SKILL.md)**: Foundation instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns.
+- **[kibana-chat-flow-investigation](kibana-chat-flow-investigation/SKILL.md)**: Investigate chat flow issues across multiple services (chat-window, lambda-chat-gateway, channel-integration-chat, platform-backend) using specialized Elasticsearch queries with tracing patterns and troubleshooting workflows.
+- **[kibana-error-discovery](kibana-error-discovery/SKILL.md)**: Systematically discover all unique error types in Kibana logs using iterative exclusion search while optimizing token usage.
+
+### Memory & Knowledge Management
+- **[memory-long-term-management](memory-long-term-management/SKILL.md)**: Use Chroma MCP to maintain Claude's long-term institutional memory, including learnings from code reviews, work history documentation, and temporary information storage with proper categorization and metadata management.
+
+### GitHub & Code Review
+- **[github-pr-comment-analysis](github-pr-comment-analysis/SKILL.md)**: Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage.
+
+## How Skills Work
+
+Skills are automatically discovered by Claude Code when:
+1. **Directory structure**: Each skill has its own directory with a `SKILL.md` file
+2. **YAML frontmatter**: Contains `name`, `description`, `when_to_use`, and `allowed-tools`
+3. **Tool permissions**: Comma-separated list of allowed tools for security
+4. **Discovery mechanism**: Claude automatically determines when to use each skill
+
+## Skill Management
+
+### Adding New Global Skills
+1. Create new directory: `skills/skill-name/`
+2. Add `SKILL.md` with proper YAML frontmatter
+3. **IMPORTANT**: Add the new skill directory to `skills/.gitignore` whitelist (e.g., `!skill-name/`)
+4. Include comprehensive instructions and examples
+5. Test the skill functionality
+
+**Note**: Repository-specific skills are handled automatically by the aggregation script and don't need to be added to .gitignore.
+
+### Repository Skills
+1. Create skills in repository: `<repo>/skills/skill-name/`
+2. Run aggregation script: `scripts/update-repository-skills.sh`
+3. Skills appear as `<repo-name>-<skill-name>` in global directory
+
+### Updating Skills
+1. Edit the `SKILL.md` file directly
+2. Skills are automatically reloaded by Claude Code
+3. Test functionality after changes
+
+## Best Practices
+
+- **Single responsibility**: Each skill should focus on one specific capability
+- **Clear descriptions**: Help Claude understand when to use the skill
+- **Tool restrictions**: Only include necessary tools in `allowed-tools`
+- **Comprehensive content**: Include examples, patterns, and troubleshooting
+- **Repository context**: Use repository-specific skills for specialized workflows
