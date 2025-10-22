@@ -108,6 +108,30 @@ Start `claude` only with the `SUPERVISOR.md` context and instructions to recover
 ./start-supervisor-and-recover-session.sh
 ```
 
+## 🤖 GitHub Integration - Invoke Claude with @mentions
+
+You can also invoke Claude directly from GitHub issues and pull requests! Simply mention `@claude` in a comment to get assistance without setting up a local environment.
+
+### ✨ How it works
+- **In Issues**: Comment with `@claude` to get help with bug analysis, feature suggestions, or code investigations
+- **In Pull Requests**: Mention `@claude` to request code reviews, architectural feedback, or implementation suggestions
+- **Quick turnaround**: Claude responds directly in the GitHub thread within minutes
+
+### ⚠️ Limitations compared to local usage
+- **Limited MCP access**: Only GitHub MCP is available (no JIRA, Kibana, database queries, or other external services)
+- **Repository scope**: Claude can only work with the specific repository where it's mentioned
+- **No persistent sessions**: Each mention starts a fresh conversation
+- **Reduced capabilities**: Complex multi-repo workflows and advanced debugging are better suited for local usage
+
+### 💡 Best use cases for GitHub mentions
+- Quick code reviews and suggestions
+- Bug identification from error logs or stack traces
+- Documentation updates and clarifications
+- Simple configuration changes
+- PR feedback and architectural discussions
+
+*For complex tasks involving multiple repositories, database operations, or extensive debugging, consider using the full local dx-claude environment instead.*
+
 ## Common pitfalls
 If your are on Mac OS and you get `Error: Raw mode is not supported on the current process.stdin` you probably have some wrappers interfering with the command itself, or you are trying to pipe in some input into `claude`, ie `echo "Say hello!" | claude`.
 
