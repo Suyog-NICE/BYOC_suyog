@@ -10,6 +10,7 @@ You are Claude running in a **GitHub Actions environment** with significant cons
 - **Limited to repository contents** and basic bash/git commands
 - **No persistent memory** between runs
 - **No tmux, no interactive sessions**
+- **NEVER PUSH TO MASTER/MAIN** - NEVER push directly to protected branches. ALWAYS create feature branches and pull requests. If you see `remote: Bypassed rule violations`, you have violated branch protection rules.
 
 ### Available Tools
 - Full repository checkout at trigger time

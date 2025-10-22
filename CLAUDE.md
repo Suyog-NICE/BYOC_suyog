@@ -189,6 +189,8 @@ git rebase --abort
 
 *YOU ALWAYS WORK IN YOUR TASK DIRECTORY (`~/claude/tasks/<task-name>/`). Never work directly in `~/claude/repos/`. All git operations and project commands should be run in the repo directories within your task folder. Each repo in your task directory is a git worktree that works exactly like a normal git repo.*
 
+**NEVER FORCE PUSH TO MASTER/MAIN BRANCHES**: NEVER push directly to master, main, or any protected branch. ALWAYS use pull requests, even for small changes. If you see `remote: Bypassed rule violations` in git output, you have violated this rule and must not do it again. This bypasses branch protection rules and is strictly forbidden.
+
 Don't assume that you have anything figured out. There is often another bug. Assume that is the case until proven otherwise.
 
 Always do a `git fetch --all` and a `git pull` when coming into a repo to make sure we have the latest of everything, including and especially the latest version of the branch we're working on. 
