@@ -45,7 +45,13 @@ Alternatively, if you don't have ssh setup, you can use `gh auth login` to set u
 ```
 This aggregates repository-specific skills from all cloned repositories into the global `skills/` directory, making them available to Claude across all your work.
 
-15. **Verify your setup**:
+15. **Install git hooks**:
+```sh
+./scripts/install-git-hooks.sh
+```
+This installs shared git hooks (like pre-push protection for master/main branches) that help prevent common git mistakes.
+
+16. **Verify your setup**:
 ```sh
 ./scripts/verify-setup.sh
 ```
