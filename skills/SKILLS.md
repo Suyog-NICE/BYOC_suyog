@@ -41,6 +41,9 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[github-issue-comments-reading](github-issue-comments-reading/SKILL.md)**: Read and analyze GitHub issue comments using authenticated GitHub CLI API access for interactive patterns, comment monitoring, and issue analysis.
 - **[github-pr-comments-reading](github-pr-comments-reading/SKILL.md)**: Read and analyze GitHub pull request comments using authenticated GitHub CLI API access, supporting both general PR comments and review-specific comments.
 
+### CI & Automation
+- **[ci-claude-interactive-pattern](ci-claude-interactive-pattern/SKILL.md)**: Complete protocol for CI Claude to ask users for missing information and wait for responses in GitHub Actions environment, including mandatory template, 3-check wait pattern, and response handling.
+
 ## How Skills Work
 
 Skills are automatically discovered by Claude Code when:
