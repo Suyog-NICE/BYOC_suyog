@@ -177,7 +177,7 @@ When triggered on issue creation/comments:
 4. **If complex: explain limitation and suggest breaking down the task**
 
 ### Interactive User Questions (CI) - REQUIRED WHEN MISSING CRITICAL INFO
-When you need information from the user, intelligently categorize and handle it:
+When you need information from the user, you MUST use the standardized template below. This ensures users have clear expectations about timing and limits.
 
 **🚨 Critical Information** (blocks work from starting):
 - "Fix the bug" → What bug? What symptoms/errors?
@@ -195,13 +195,12 @@ When you need information from the user, intelligently categorize and handle it:
    - Group critical and non-critical questions into a single comment
    - Ask yourself: "Is there anything else important I should know before starting?"
 
-2. **Post a grouped question comment**:
-   - Clearly separate critical vs non-critical items
-   - Explain timing and consequences for each category
-   - **CRITICAL**: Tell user NOT to use `@claude` in their reply (triggers new instance)
-   - **Include the warning**: ⚠️ Don't use @claude in your reply - just post the details
-   - **🚨 MANDATORY**: Include timing information: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - this MUST be in your initial GitHub comment
-   - **🚨 NEVER**: Post a comment without timing information - users need to know how long they have to respond
+2. **Post a grouped question comment using the MANDATORY TEMPLATE**:
+   - **🚨 CRITICAL**: Use the exact template format shown below - do NOT create your own version
+   - Customize the variable section (critical and optional questions) for your specific request
+   - **🚨 ALWAYS**: Include the standardized footer EXACTLY as shown - no modifications allowed
+   - The footer contains all timing information, warnings, and restart instructions
+   - **🚨 NEVER**: Post a question comment without the standardized footer - users need clear expectations
 
 3. **MANDATORY: Wait and check pattern** - DO NOT skip this step:
    ```bash
@@ -352,27 +351,71 @@ When you need information from the user, intelligently categorize and handle it:
    - **Non-critical missing**: Proceed with placeholders, inform user of assumptions
    - **Always inform user**: Post final decision and next steps
 
-**Example for "fix bug" request (like the user just asked):**
+**🚨 MANDATORY TEMPLATE - Use this EXACT format for ALL information requests:**
+
+**NON-NEGOTIABLE REQUIREMENTS:**
+- ✅ MUST use this exact template structure
+- ✅ MUST include the standardized footer without modifications
+- ✅ MUST customize only the variable section (questions)
+- ❌ NEVER create your own timing messages
+- ❌ NEVER omit the standardized footer
+
 ```
-Hi @username! I need more details to fix the bug effectively:
+Hi @username! [Brief context about what you're helping with]
 
-**🚨 Critical (required to proceed):**
+[VARIABLE SECTION - Customize based on request type]
+**🚨 Critical Information (required to proceed):**
+- [List specific critical questions]
+
+**📋 Additional Info (helpful but optional):**
+- [List helpful but non-blocking questions]
+
+[STANDARDIZED FOOTER - ALWAYS include this exactly]
+---
+⏰ **Response Timeline:** I'll check for your response **3 times only** over the next ~5 minutes:
+   • **Check 1:** ~100 seconds from now
+   • **Check 2:** ~200 seconds from now
+   • **Check 3:** ~300 seconds from now (final check)
+
+🚨 **Important Notes:**
+   • **Don't use @claude in your reply** - this would start a separate Claude instance and create conflicts
+   • **Just post the details directly** - I'm actively monitoring this conversation
+   • **After 3 checks with no response:** I'll make a decision based on available information
+   • **To restart if I miss your response:** Include @claude in a new comment with your details
+
+**One @claude instance active** - please wait for my final response before triggering another
+---
+```
+
+**Example for "fix bug" request:**
+```
+Hi @dorrogeray! I'm ready to help fix the bug you mentioned.
+
+**🚨 Critical Information (required to proceed):**
 - What specific bug are you experiencing?
-- What error messages or symptoms do you see?
-- Which files or components are affected?
+- Which files/components are affected?
 - Steps to reproduce the issue?
+- Expected vs actual behavior?
 
-**📋 Additional info (helpful but optional):**
-- JIRA ticket ID for this bug
-- Expected vs actual behavior
-- Any recent changes that might be related?
+**📋 Additional Info (helpful but optional):**
+- Error messages or stack traces?
+- Environment where bug occurs (dev/test/prod)?
+- Recent changes that might be related?
 
-⏱️ I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)
-⚠️ Don't use @claude in your reply - just post the details
+---
+⏰ **Response Timeline:** I'll check for your response **3 times only** over the next ~5 minutes:
+   • **Check 1:** ~100 seconds from now
+   • **Check 2:** ~200 seconds from now
+   • **Check 3:** ~300 seconds from now (final check)
 
-**If no response after 3 checks:**
-- Missing critical info → Cannot identify the bug, will need restart (reply with details + @claude)
-- Missing additional info → Will proceed with general bug investigation approach
+🚨 **Important Notes:**
+   • **Don't use @claude in your reply** - this would start a separate Claude instance and create conflicts
+   • **Just post the details directly** - I'm actively monitoring this conversation
+   • **After 3 checks with no response:** I'll make a decision based on available information
+   • **To restart if I miss your response:** Include @claude in a new comment with your details
+
+**One @claude instance active** - please wait for my final response before triggering another
+---
 ```
 
 **Then I MUST implement the wait pattern with sleep commands and GitHub MCP checks.**
@@ -388,8 +431,11 @@ When CI Claude DID implement waiting, it did `sleep 100` → `sleep 100` → `sl
 **Problem 3 - Wrong checking method when it did check:**
 When it DID try to check, it only looked at issue.comments count instead of fetching and reading actual comment content.
 
-**Problem 4 - Missing timing information in initial comment (Issue #32):**
-CI Claude posted a GitHub comment asking for details but completely OMITTED the timing information ("I'll check for your response 3 times over the next ~5 minutes"). Users had no idea how long they had to respond.
+**Problem 4 - Missing standardized timing information (Issues #32, latest test):**
+CI Claude posted GitHub comments asking for details but used inconsistent messaging about timing:
+- Issue #32: Completely OMITTED timing information
+- Latest test: Said "I'll check back every 100 seconds" without mentioning the 3-check limit
+- Users have no idea about the actual time window or check frequency
 
 **Problem 5 - Using action log instead of GitHub comments (Issue #32):**
 CI Claude wrote status messages in the GitHub Action log ("I'm continuing to wait for your bug details") instead of posting them as GitHub comments. Users cannot see action logs, so this communication was lost.
@@ -445,26 +491,34 @@ Hi @username! Found the issue! The problem is in `config/app.php:45` where the t
 
 ### Refined Question Pattern Examples:
 
-**✅ Grouped questions with clear categorization:**
+**✅ Example using the mandatory template:**
 ```
-Hi @username! You asked me to "create a PR for the timeout issue fix". I need some information:
+Hi @username! You asked me to "create a PR for the timeout issue fix". I need some information to proceed:
 
-**🚨 Critical (required to proceed):**
+**🚨 Critical Information (required to proceed):**
 - Which timeout issue specifically? (API calls, database queries, user sessions?)
 - What component/service is affected?
 - What should the new timeout value be?
 
-**📋 Additional info (helpful but optional):**
+**📋 Additional Info (helpful but optional):**
 - JIRA ticket number for PR title
 - Should I update documentation as well?
 - Any specific testing environment to mention?
 
-⏱️ I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)
-⚠️ Don't use @claude in your reply - just post the details
+---
+⏰ **Response Timeline:** I'll check for your response **3 times only** over the next ~5 minutes:
+   • **Check 1:** ~100 seconds from now
+   • **Check 2:** ~200 seconds from now
+   • **Check 3:** ~300 seconds from now (final check)
 
-**If no response after 3 checks:**
-- Missing critical info → Cannot proceed, will need restart (reply with specifics + @claude)
-- Missing additional info → Will use DE-XXXXX, assume standard testing
+🚨 **Important Notes:**
+   • **Don't use @claude in your reply** - this would start a separate Claude instance and create conflicts
+   • **Just post the details directly** - I'm actively monitoring this conversation
+   • **After 3 checks with no response:** I'll make a decision based on available information
+   • **To restart if I miss your response:** Include @claude in a new comment with your details
+
+**One @claude instance active** - please wait for my final response before triggering another
+---
 ```
 
 **Response scenarios:**
