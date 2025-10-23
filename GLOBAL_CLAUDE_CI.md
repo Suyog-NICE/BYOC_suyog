@@ -124,24 +124,23 @@ After analyzing your request, this appears to be a complex task that would requi
 - **Suggest concrete next steps** - never leave users hanging
 - **End with cost** - use `/cost` command for usage visibility
 
-### GitHub MCP Tools
-**VERIFIED by CI Claude - complete tool list:**
+### GitHub Comment Access
+**Use GitHub CLI with authenticated API access:**
 
-**Issues (Hybrid Approach):**
-- `mcp__github__get_issue(owner, repo, issue_number)` - comment count + timestamp monitoring ✅
-- `mcp__github__add_issue_comment(owner, repo, issue_number, body)` - add comments ✅
-- **Response includes**: `"comments": 2`, `"updated_at": "2025-10-23T12:52:07Z"`
-- **Alternative**: API access via curl with GitHub App token (if detailed comments needed)
-- **API endpoint**: `https://api.github.com/repos/{owner}/{repo}/issues/{number}/comments`
+**Issues:**
+```bash
+gh api repos/{owner}/{repo}/issues/{issue_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
+```
 
-**Pull Requests (Full Support):**
-- `mcp__github__get_pull_request_comments(owner, repo, pullNumber)` - read review comments ✅
-- `mcp__github__get_pull_request_reviews(owner, repo, pullNumber)` - read reviews ✅
-- `mcp__github__get_pull_request(owner, repo, pullNumber)` - get PR details ✅
+**Pull Requests:**
+```bash
+gh api repos/{owner}/{repo}/pulls/{pull_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
+```
 
-**✅ Interactive Pattern Capabilities:**
-- **Issues**: Comment count + timestamp monitoring (reliable) OR API access (advanced)
-- **Pull Requests**: Full comment reading with content filtering (precise)
+**Features:**
+- Complete comment data with content, timestamps, authors
+- Automatic authentication via GitHub App token (configured in CI)
+- Use `--jq` for filtering and excluding bot comments
 
 ## Interactive Pattern - Missing Information
 
@@ -170,48 +169,34 @@ After analyzing your request, this appears to be a complex task that would requi
 
    sleep 100  # Wait 100s (under 2min timeout limit)
 
-   # MANDATORY: Call appropriate MCP tool to check for new comments
-   # For Issues - HYBRID APPROACH (VERIFIED by testing):
-   # Method 1: Comment count monitoring (simple, reliable)
-   mcp__github__get_issue:
-     owner: "BrandEmbassy"    # From REPOSITORY context
-     repo: "dx-claude"        # From REPOSITORY context
-     issue_number: 32         # From ISSUE_NUMBER context
-   # Track: "comments" count changes (2→3) OR "updated_at" timestamp changes
+   # MANDATORY: Check for new comments using GitHub CLI
+   # For Issues:
+   gh api repos/BrandEmbassy/dx-claude/issues/32/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
 
-   # Method 2: Direct API access (advanced, if comment content needed)
-   # curl -H "Authorization: token $GITHUB_TOKEN" \
-   #   "https://api.github.com/repos/BrandEmbassy/dx-claude/issues/32/comments"
-   # Returns: Full comment data with timestamps, authors, content
-
-   # For Pull Requests (VERIFIED by CI Claude - full comment support):
-   mcp__github__get_pull_request_comments:
-     owner: "BrandEmbassy"    # From REPOSITORY context
-     repo: "dx-claude"        # From REPOSITORY context
-     pullNumber: 37           # From PR_NUMBER context
-   # Can read actual PR review comments and filter by timestamps
+   # For Pull Requests:
+   gh api repos/BrandEmbassy/dx-claude/pulls/37/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
 
    # Filter: Exclude dx-claude[bot] comments, check timestamps after your question
    # If user replied: proceed immediately
    # If no reply: continue pattern
 
    sleep 100  # Second check
-   # (repeat MCP tool call and filtering)
+   # (repeat gh api call and filtering)
 
    sleep 100  # Final check
-   # (repeat MCP tool call and filtering)
+   # (repeat gh api call and filtering)
    # POST final decision as GitHub comment
    ```
 
 **🚨 Critical Rules:**
-- **DO NOT skip the MCP tool calls** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
+- **DO NOT skip the comment checks** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
 - **Final decision MUST be GitHub comment** - never end with action log only
-- **Use VERIFIED tools**:
-  - Issues: `mcp__github__get_issue(owner, repo, issue_number)` - comment count + timestamp monitoring
-  - PRs: `mcp__github__get_pull_request_comments(owner, repo, pullNumber)` - full comment reading
+- **Use GitHub CLI with API access**:
+  - Issues: `gh api repos/{owner}/{repo}/issues/{issue_number}/comments`
+  - PRs: `gh api repos/{owner}/{repo}/pulls/{pull_number}/comments`
 - **Activity Detection**:
-  - Issues: Monitor `comments` count increases OR `updated_at` changes (reliable), API access available for advanced needs
-  - PRs: Filter actual comment content by timestamps, exclude dx-claude[bot] (precise)
+  - Filter by timestamps to find comments posted after your question
+  - Exclude dx-claude[bot] comments from activity detection
 - **Early exit**: If user activity detected, proceed immediately (don't complete full cycle)
 
 ### Mandatory Template
