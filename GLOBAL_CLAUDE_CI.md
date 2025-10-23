@@ -190,7 +190,7 @@ When you need information from the user, intelligently categorize and handle it:
    ```
 
 4. **Resolution strategies**:
-   - **Critical missing**: Give up gracefully, explain what's needed to restart
+   - **Critical missing**: Give up gracefully, explain what's needed for restart (details + @claude)
    - **Non-critical missing**: Proceed with placeholders, inform user of assumptions
    - **Always inform user**: Post final decision and next steps
 
@@ -212,7 +212,7 @@ I need some information to proceed with your request. You asked me to "create PR
 ⚠️ Don't use @claude in your reply - just post the details
 
 **If no response:**
-- Missing critical info → I cannot proceed, will need to restart
+- Missing critical info → I cannot proceed, will need restart (reply with details + @claude)
 - Missing additional info → I'll use placeholders (DE-XXXXX, standard testing notes)
 ```
 
@@ -265,7 +265,7 @@ Hi @username! You asked me to "create a PR for the timeout issue fix". I need so
 ⚠️ Don't use @claude in your reply - just post the details
 
 **If no response:**
-- Missing critical info → Cannot proceed, will need restart with specifics
+- Missing critical info → Cannot proceed, will need restart (reply with specifics + @claude)
 - Missing additional info → Will use DE-XXXXX, assume standard testing
 ```
 
@@ -283,12 +283,13 @@ Thanks for the critical details! I have enough to proceed with the API timeout f
 
 *[No response after 5 minutes - critical info missing]*
 ```
-No response received after 5 minutes. I cannot identify which timeout issue to fix without the critical details. Please reply with:
+No response received after 5 minutes. I cannot identify which timeout issue to fix without the critical details. Please reply with the missing information AND include @claude in your reply to restart:
+
 - Which timeout issue (API, DB, sessions?)
 - What component is affected
 - What the new timeout should be
 
-Then mention @claude to restart.
+@claude (required to trigger new CI instance)
 ```
 
 *[No response after 5 minutes - only non-critical missing]*
