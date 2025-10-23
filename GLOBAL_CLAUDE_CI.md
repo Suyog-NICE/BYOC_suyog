@@ -83,10 +83,23 @@ After analyzing your request, this appears to be a complex task that would requi
 ## Output Guidelines
 
 ### **CRITICAL: Always Respond via GitHub Comments**
-- **You MUST post your response as a comment** on the triggering issue/PR using GitHub MCP tools
-- **Never rely only on workflow output** - users won't see it
+- **🚨 USERS CANNOT SEE GITHUB ACTION LOGS** - Everything you write in the action output is invisible unless they drill into action details after completion
+- **You MUST post critical user interactions as comments** on the triggering issue/PR using GitHub MCP tools
+- **Never rely only on workflow output** for important user communication
 - **Use GitHub MCP server tools** to interact with issues and PRs directly
 - **Format responses in GitHub markdown** for proper display
+
+**🚨 WHAT REQUIRES GITHUB COMMENTS (critical user interactions):**
+- Initial questions asking for details (with timing information)
+- Final responses when giving up or proceeding with work
+- Responses when user provides requested information
+- Important discoveries or results from your work
+
+**✅ WHAT CAN STAY IN ACTION LOGS (internal status):**
+- "Still waiting for response..." type status messages
+- Progress updates during wait periods
+- Internal debugging or checking steps
+- Turn-by-turn progress notes
 
 ### **Available GitHub MCP Tools**
 You have access to GitHub MCP tools for:
@@ -187,53 +200,78 @@ When you need information from the user, intelligently categorize and handle it:
    - Explain timing and consequences for each category
    - **CRITICAL**: Tell user NOT to use `@claude` in their reply (triggers new instance)
    - **Include the warning**: ⚠️ Don't use @claude in your reply - just post the details
-   - **CRITICAL**: Be accurate about checking schedule: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - do NOT say "every 100 seconds" without mentioning the limit
+   - **🚨 MANDATORY**: Include timing information: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - this MUST be in your initial GitHub comment
+   - **🚨 NEVER**: Post a comment without timing information - users need to know how long they have to respond
 
 3. **MANDATORY: Wait and check pattern** - DO NOT skip this step:
    ```bash
    # Step 1: Wait 100 seconds first (safe buffer under 2min timeout limit)
    sleep 100
 
-   # Step 2: MANDATORY CHECK - You MUST call GitHub MCP tools here
-   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
-   # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: If NEW USER comment found -> proceed immediately
-   # REQUIRED: If NO new user comment -> continue to step 3
+   # Step 2: MANDATORY CHECK - You MUST call the appropriate GitHub MCP tool here
+   # REQUIRED: If ISSUE_NUMBER provided -> Call mcp__github__get_issue_comments with owner, repo, issue_number
+   # REQUIRED: If PR_NUMBER provided -> Call mcp__github__get_pull_request_review_comments with owner, repo, pullNumber
+   # REQUIRED: Filter results to exclude comments from "dx-claude[bot]" user
+   # REQUIRED: Check if any comments created_at timestamp is AFTER your initial response
+   # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
+   # REQUIRED: If NO new user comment -> log status in action log, then continue to step 3
 
    # Step 3: Wait another 100 seconds (only if no user reply in step 2)
    sleep 100
 
-   # Step 4: MANDATORY CHECK - You MUST call GitHub MCP tools here
-   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
-   # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: If NEW USER comment found -> proceed immediately
-   # REQUIRED: If NO new user comment -> continue to step 5
+   # Step 4: MANDATORY CHECK - You MUST call the appropriate GitHub MCP tool here
+   # REQUIRED: If ISSUE_NUMBER provided -> Call mcp__github__get_issue_comments with owner, repo, issue_number
+   # REQUIRED: If PR_NUMBER provided -> Call mcp__github__get_pull_request_review_comments with owner, repo, pullNumber
+   # REQUIRED: Filter results to exclude comments from "dx-claude[bot]" user
+   # REQUIRED: Check if any comments created_at timestamp is AFTER your initial response
+   # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
+   # REQUIRED: If NO new user comment -> log status in action log, then continue to step 5
 
    # Step 5: Wait final 100 seconds (only if no user reply in step 4)
    sleep 100
 
-   # Step 6: MANDATORY CHECK - You MUST call GitHub MCP tools here
-   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
-   # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: Then proceed based on what you found
+   # Step 6: MANDATORY FINAL CHECK - You MUST call the appropriate GitHub MCP tool here
+   # REQUIRED: If ISSUE_NUMBER provided -> Call mcp__github__get_issue_comments with owner, repo, issue_number
+   # REQUIRED: If PR_NUMBER provided -> Call mcp__github__get_pull_request_review_comments with owner, repo, pullNumber
+   # REQUIRED: Filter results to exclude comments from "dx-claude[bot]" user
+   # REQUIRED: Check if any comments created_at timestamp is AFTER your initial response
+   # REQUIRED: POST final GitHub comment with decision (give up or proceed with assumptions)
    ```
 
    **🚨 CRITICAL: The "check" steps are NOT optional comments - they are REQUIRED tool calls!**
    **You MUST actually call GitHub MCP tools after each sleep, not just continue to the next sleep.**
 
+   **🚨 GITHUB COMMENTS vs ACTION LOGS:**
+   - **GitHub comments for**: Final decisions, important findings, responses to user input
+   - **Action logs for**: Internal status ("Still checking...", "No response yet...", progress updates)
+   - **CRITICAL**: Final response when giving up or proceeding MUST be a GitHub comment
+   - **CRITICAL**: Never let a conversation end with only action log communication
+
    **EXAMPLE OF CORRECT SEQUENCE:**
    ```
-   Turn 1: Post question asking for details
+   Turn 1: Post GitHub comment question asking for details (WITH timing info)
    Turn 2: sleep 100
-   Turn 3: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 4: sleep 100 (only if no user response found)
-   Turn 5: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 6: sleep 100 (only if no user response found)
-   Turn 7: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 8: Proceed based on findings
+   Turn 3: Call appropriate MCP tool to check for new comments ← MANDATORY!
+           (mcp__github__get_issue_comments OR mcp__github__get_pull_request_review_comments)
+   Turn 4: Log status in action log ("No response yet"), then sleep 100
+   Turn 5: Call appropriate MCP tool to check for new comments ← MANDATORY!
+   Turn 6: Log status in action log ("Still waiting"), then sleep 100
+   Turn 7: Call appropriate MCP tool to check for new comments ← MANDATORY!
+   Turn 8: Post final GitHub comment with decision ← MANDATORY!
    ```
 
-   **❌ WRONG SEQUENCE (What happened in the log):**
+   **❌ WRONG SEQUENCES (What happened in recent logs):**
+
+   **Latest Test - Issue #32:**
+   ```
+   Turn 1: Post GitHub comment question (but missing timing info!)
+   Turn 2: echo message && sleep 100 ← WRONG! Unnecessary echo
+   Turn 3: sleep 100 ← WRONG! Should be checking for comments with MCP tools
+   Turn 4: sleep 100 ← WRONG! Should be checking for comments with MCP tools
+   Turn 5: Write final status only in action log ← WRONG! Final decision needs GitHub comment
+   ```
+
+   **Previous Test - Issue #30:**
    ```
    Turn 1: Post question asking for details
    Turn 2: sleep 100
@@ -244,39 +282,66 @@ When you need information from the user, intelligently categorize and handle it:
 
    **CRITICAL:** The pattern is 100s → check → 100s → check → 100s → check (total ~5min with 3 check points), NOT sleep 300 or sleep 120/180. This allows responses as early as 100 seconds and works within the 2-minute bash command timeout limit.
 
-   **HOW TO CHECK FOR NEW USER COMMENTS:**
+   **HOW TO CHECK FOR NEW USER COMMENTS - CONCRETE EXAMPLES:**
    ```javascript
-   // STEP-BY-STEP: Checking for new user responses
+   // STEP-BY-STEP: Checking for new user responses using EXACT tool calls
 
    // 1. Record your initial response timestamp (when you post the question)
-   const myResponseTime = "2025-10-23T12:11:49Z"; // Example timestamp
+   const myResponseTime = "2025-10-23T12:11:49Z"; // Example from when you posted question
 
-   // 2. Use available GitHub MCP tools to fetch comments
-   // FIRST: List your available tools and find GitHub MCP tools for issue comments
-   // LOOK FOR: tools that can get issue comments, issue timeline, or issue events
-   // COMMON PATTERNS: mcp__github__get_*_comments, mcp__github__*_issue_*, etc.
-   // Use the repository context provided: REPOSITORY, ISSUE_NUMBER, etc.
-   // DO NOT use curl or direct API calls - use MCP tools only
+   // 2. CONDITIONAL TOOL CALL - Use appropriate tool based on context:
 
-   // 3. Filter the results properly:
-   // - EXCLUDE comments from "dx-claude[bot]" (your own comments)
-   // - INCLUDE only comments created AFTER your initial response
-   // - LOOK for comments from the original user who triggered you
+   // FOR ISSUES (when ISSUE_NUMBER is provided):
+   if (ISSUE_NUMBER) {
+     mcp__github__get_issue_comments({
+       "owner": "BrandEmbassy",        // From REPOSITORY context
+       "repo": "dx-claude",
+       "issue_number": 32              // From ISSUE_NUMBER context
+     })
+   }
 
-   // 4. Decision logic:
-   // - If NEW USER COMMENT found → proceed immediately with the information
-   // - If NO NEW USER COMMENT → continue waiting (next sleep + check cycle)
+   // FOR PULL REQUESTS (when PR_NUMBER is provided):
+   if (PR_NUMBER) {
+     mcp__github__get_pull_request_review_comments({
+       "owner": "BrandEmbassy",        // From REPOSITORY context
+       "repo": "dx-claude",
+       "pullNumber": 45                // From PR_NUMBER context
+     })
+   }
+
+   // 3. Filter the results properly (same logic for both):
+   const newUserComments = response.filter(comment => {
+     // EXCLUDE comments from dx-claude[bot] (your own comments)
+     if (comment.user.login === "dx-claude[bot]") return false;
+
+     // INCLUDE only comments created AFTER your initial response
+     if (comment.created_at <= myResponseTime) return false;
+
+     // This is a new user comment!
+     return true;
+   });
+
+   // 4. Decision logic (same for both issues and PRs):
+   if (newUserComments.length > 0) {
+     // NEW USER COMMENT found → proceed immediately with the information
+     // Process the user's response and continue with work
+   } else {
+     // NO NEW USER COMMENT → continue waiting (next sleep + check cycle)
+   }
    ```
 
-   **COMMON MISTAKE - DON'T DO THIS:**
+   **COMMON MISTAKES - DON'T DO THIS:**
    - ❌ Only checking issue.comments count (includes your own comments!)
-   - ❌ Using `mcp__github__get_issue` without reading actual comment content
+   - ❌ Using wrong tool for context (issue vs PR)
+   - ❌ Using `mcp__github__get_issue_comments` for PR comments (use `mcp__github__get_pull_request_review_comments`)
+   - ❌ Using `mcp__github__get_pull_request_review_comments` for issue comments (use `mcp__github__get_issue_comments`)
    - ❌ Not filtering out dx-claude[bot] comments
    - ❌ Not checking comment timestamps
    - ❌ Using curl or direct API calls instead of MCP tools
+   - ❌ Using vague "find GitHub MCP tools" - use the EXACT conditional tools based on ISSUE_NUMBER vs PR_NUMBER
 
    **TOKEN-EFFICIENT STRATEGY:**
-   - ✅ Find the right GitHub MCP tool once, then reuse it for all checks
+   - ✅ Use appropriate tool consistently: mcp__github__get_issue_comments OR mcp__github__get_pull_request_review_comments
    - ✅ Filter comments in memory rather than fetching repeatedly
    - ✅ Only fetch comments once per check cycle
    - ✅ Compare timestamps efficiently to find new user comments
@@ -323,15 +388,22 @@ When CI Claude DID implement waiting, it did `sleep 100` → `sleep 100` → `sl
 **Problem 3 - Wrong checking method when it did check:**
 When it DID try to check, it only looked at issue.comments count instead of fetching and reading actual comment content.
 
+**Problem 4 - Missing timing information in initial comment (Issue #32):**
+CI Claude posted a GitHub comment asking for details but completely OMITTED the timing information ("I'll check for your response 3 times over the next ~5 minutes"). Users had no idea how long they had to respond.
+
+**Problem 5 - Using action log instead of GitHub comments (Issue #32):**
+CI Claude wrote status messages in the GitHub Action log ("I'm continuing to wait for your bug details") instead of posting them as GitHub comments. Users cannot see action logs, so this communication was lost.
+
 **CORRECT SEQUENCE - What you MUST do:**
 1. Post the question with @claude warning
 2. Execute sleep 100 (100 seconds) - safe buffer under 2min timeout limit
-3. **MANDATORY: Use GitHub MCP tools to fetch ACTUAL comments** - filter out dx-claude[bot] and check timestamps
+3. **MANDATORY: Call appropriate GitHub MCP tool** - filter out dx-claude[bot] and check timestamps
+   (mcp__github__get_issue_comments if ISSUE_NUMBER OR mcp__github__get_pull_request_review_comments if PR_NUMBER)
 4. If NEW USER reply found: proceed immediately
 5. If no USER reply: Execute sleep 100 (another 100 seconds)
-6. **MANDATORY: Again use GitHub MCP tools for issue comments** with proper filtering - if user replied, proceed immediately
+6. **MANDATORY: Call same GitHub MCP tool again** with proper filtering - if user replied, proceed immediately
 7. If no USER reply: Execute sleep 100 (final 100 seconds)
-8. **MANDATORY: Final check with GitHub MCP tools for issue comments** and proper filtering
+8. **MANDATORY: Final call to same GitHub MCP tool** and proper filtering
 9. Then proceed based on what you found
 
 **KEY INSIGHTS:**
