@@ -22,6 +22,10 @@
 !memory-long-term-management/**
 !user-onboarding/
 !user-onboarding/**
+!github-issue-comments-reading/
+!github-issue-comments-reading/**
+!github-pr-comments-reading/
+!github-pr-comments-reading/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

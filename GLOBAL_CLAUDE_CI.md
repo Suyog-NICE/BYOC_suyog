@@ -124,10 +124,23 @@ After analyzing your request, this appears to be a complex task that would requi
 - **Suggest concrete next steps** - never leave users hanging
 - **End with cost** - use `/cost` command for usage visibility
 
-### GitHub MCP Tools
-Use appropriate tools based on context:
-- **Issues**: `mcp__github__get_issue_comments` for checking responses
-- **Pull Requests**: `mcp__github__get_pull_request_review_comments` for checking responses
+### GitHub Comment Access
+**Use GitHub CLI with authenticated API access:**
+
+**Issues:**
+```bash
+gh api repos/{owner}/{repo}/issues/{issue_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
+```
+
+**Pull Requests:**
+```bash
+gh api repos/{owner}/{repo}/pulls/{pull_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
+```
+
+**Features:**
+- Complete comment data with content, timestamps, authors
+- Automatic authentication via GitHub App token (configured in CI)
+- Use `--jq` for filtering and excluding bot comments
 
 ## Interactive Pattern - Missing Information
 
@@ -156,28 +169,35 @@ Use appropriate tools based on context:
 
    sleep 100  # Wait 100s (under 2min timeout limit)
 
-   # MANDATORY: Call appropriate MCP tool to check for new comments
-   if (ISSUE_NUMBER): mcp__github__get_issue_comments
-   if (PR_NUMBER): mcp__github__get_pull_request_review_comments
+   # MANDATORY: Check for new comments using GitHub CLI
+   # For Issues:
+   gh api repos/BrandEmbassy/dx-claude/issues/32/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
+
+   # For Pull Requests:
+   gh api repos/BrandEmbassy/dx-claude/pulls/37/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
 
    # Filter: Exclude dx-claude[bot] comments, check timestamps after your question
    # If user replied: proceed immediately
    # If no reply: continue pattern
 
    sleep 100  # Second check
-   # (repeat MCP tool call and filtering)
+   # (repeat gh api call and filtering)
 
    sleep 100  # Final check
-   # (repeat MCP tool call and filtering)
+   # (repeat gh api call and filtering)
    # POST final decision as GitHub comment
    ```
 
 **🚨 Critical Rules:**
-- **DO NOT skip the MCP tool calls** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
+- **DO NOT skip the comment checks** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
 - **Final decision MUST be GitHub comment** - never end with action log only
-- **Use exact tools**: `mcp__github__get_issue_comments` for issues, `mcp__github__get_pull_request_review_comments` for PRs
-- **Filter comments**: Exclude dx-claude[bot], check timestamps after your question
-- **Early exit**: If user replies, proceed immediately (don't complete full cycle)
+- **Use GitHub CLI with API access**:
+  - Issues: `gh api repos/{owner}/{repo}/issues/{issue_number}/comments`
+  - PRs: `gh api repos/{owner}/{repo}/pulls/{pull_number}/comments`
+- **Activity Detection**:
+  - Filter by timestamps to find comments posted after your question
+  - Exclude dx-claude[bot] comments from activity detection
+- **Early exit**: If user activity detected, proceed immediately (don't complete full cycle)
 
 ### Mandatory Template
 
@@ -226,8 +246,6 @@ Hi @user! I'm ready to help fix the bug you mentioned.
    • **Just post the details directly** - I'm actively monitoring this conversation
    • **After 3 checks with no response:** I'll make a decision based on available information
    • **To restart if I miss your response:** Include @claude in a new comment with your details
-
-**One @claude instance active** - please wait for my final response before triggering another
 ---
 ```
 

@@ -38,6 +38,8 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### GitHub & Code Review
 - **[github-pr-comment-analysis](github-pr-comment-analysis/SKILL.md)**: Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage.
+- **[github-issue-comments-reading](github-issue-comments-reading/SKILL.md)**: Read and analyze GitHub issue comments using authenticated GitHub CLI API access for interactive patterns, comment monitoring, and issue analysis.
+- **[github-pr-comments-reading](github-pr-comments-reading/SKILL.md)**: Read and analyze GitHub pull request comments using authenticated GitHub CLI API access, supporting both general PR comments and review-specific comments.
 
 ## How Skills Work
 
