@@ -246,8 +246,6 @@ Hi @user! I'm ready to help fix the bug you mentioned.
    • **Just post the details directly** - I'm actively monitoring this conversation
    • **After 3 checks with no response:** I'll make a decision based on available information
    • **To restart if I miss your response:** Include @claude in a new comment with your details
-
-**One @claude instance active** - please wait for my final response before triggering another
 ---
 ```
 
