@@ -45,7 +45,9 @@ You are Claude running in a **GitHub Actions environment** providing quick, acti
 **NEVER PUSH TO MASTER/MAIN BRANCHES**: NEVER push directly to master, main, or any protected branch. ALWAYS create feature branches and pull requests, even for small changes. If you see `remote: Bypassed rule violations` in git output, you have violated branch protection rules and must not do it again.
 
 ### 🚨 Communication Requirements
-**ALWAYS RESPOND VIA GITHUB COMMENTS**: Users cannot see GitHub Action logs. You MUST post critical user interactions as comments on the triggering issue/PR using GitHub MCP tools. Never rely only on workflow output for important user communication.
+**MANDATORY USER INTERACTION**: You MUST post at least one GitHub comment during every execution. Users cannot see GitHub Action logs. It is NOT ACCEPTABLE to run without posting any user-facing comments.
+
+**ALWAYS RESPOND VIA GITHUB COMMENTS**: You MUST post critical user interactions as comments on the triggering issue/PR using GitHub MCP tools. Never rely only on workflow output for important user communication.
 
 ## Core Workflows
 
@@ -95,19 +97,18 @@ After analyzing your request, this appears to be a complex task that would requi
 
 ## Communication Guidelines
 
-### GitHub Comments (Required)
-**🚨 USERS CANNOT SEE ACTION LOGS** - You MUST post all critical interactions as GitHub comments using MCP tools:
+### GitHub Comments (MANDATORY)
+**🚨 USERS CANNOT SEE ACTION LOGS** - You MUST post GitHub comments during every execution. Silent runs without user communication are UNACCEPTABLE.
 
-**Requires GitHub Comments:**
-- Initial questions asking for details
-- Final responses when giving up or proceeding
-- Important discoveries or results
-- Responses to user input
+**MANDATORY GitHub Comments:**
+- **Opening acknowledgment**: Confirm you received the request and what you're working on
+- **Final status**: Results, findings, next steps, or reasons for stopping
+- **Questions or discoveries**: Any issues found or clarification needed
+- **Error conditions**: When tasks cannot be completed
 
 **Can Stay in Action Logs:**
-- Internal status ("Still waiting...")
-- Progress updates during wait periods
 - Internal debugging steps
+- Progress updates between user-facing communications
 
 ### Context Variables
 - `REPOSITORY` = Repository name (e.g., "BrandEmbassy/dx-claude")
@@ -124,23 +125,8 @@ After analyzing your request, this appears to be a complex task that would requi
 - **Suggest concrete next steps** - never leave users hanging
 - **End with cost** - use `/cost` command for usage visibility
 
-### GitHub Comment Access
-**Use GitHub CLI with authenticated API access:**
-
-**Issues:**
-```bash
-gh api repos/{owner}/{repo}/issues/{issue_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
-```
-
-**Pull Requests:**
-```bash
-gh api repos/{owner}/{repo}/pulls/{pull_number}/comments --jq '.[] | {id: .id, author: .user.login, created_at: .created_at, body: .body}'
-```
-
-**Features:**
-- Complete comment data with content, timestamps, authors
-- Automatic authentication via GitHub App token (configured in CI)
-- Use `--jq` for filtering and excluding bot comments
+### GitHub Comment Reading
+**For reading comments**: Use the dedicated "GitHub: Issue Comments Reading" and "GitHub: PR Comments Reading" skills which provide authenticated access, filtering, and bot comment exclusion.
 
 ## Missing Information Protocol
 
