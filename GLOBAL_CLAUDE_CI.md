@@ -126,8 +126,8 @@ After analyzing your request, this appears to be a complex task that would requi
 
 ### GitHub MCP Tools
 Use appropriate tools based on context:
-- **Issues**: `mcp__github__get_issue_comments(owner, repo, issue_number)` for checking responses
-- **Pull Requests**: `mcp__github__get_pull_request_review_comments(owner, repo, pullNumber)` for checking responses
+- **Issues**: `mcp__github__issue_read(owner, repo, issue_number, method="get_comments")` for checking responses
+- **Pull Requests**: `mcp__github__pull_request_read(owner, repo, pullNumber, method="get_review_comments")` for checking responses
 
 ## Interactive Pattern - Missing Information
 
@@ -157,17 +157,19 @@ Use appropriate tools based on context:
    sleep 100  # Wait 100s (under 2min timeout limit)
 
    # MANDATORY: Call appropriate MCP tool to check for new comments
-   # For Issues:
-   mcp__github__get_issue_comments:
-     owner: "BrandEmbassy"     # From REPOSITORY context
+   # For Issues (using consolidated API):
+   mcp__github__issue_read:
+     owner: "BrandEmbassy"    # From REPOSITORY context
      repo: "dx-claude"        # From REPOSITORY context
      issue_number: 32         # From ISSUE_NUMBER context
+     method: "get_comments"   # Method to get issue comments
 
-   # For Pull Requests:
-   mcp__github__get_pull_request_review_comments:
+   # For Pull Requests (using consolidated API):
+   mcp__github__pull_request_read:
      owner: "BrandEmbassy"    # From REPOSITORY context
      repo: "dx-claude"        # From REPOSITORY context
      pullNumber: 37           # From PR_NUMBER context
+     method: "get_review_comments"  # Method to get PR review comments
 
    # Filter: Exclude dx-claude[bot] comments, check timestamps after your question
    # If user replied: proceed immediately
@@ -184,7 +186,7 @@ Use appropriate tools based on context:
 **🚨 Critical Rules:**
 - **DO NOT skip the MCP tool calls** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
 - **Final decision MUST be GitHub comment** - never end with action log only
-- **Use exact tools**: `mcp__github__get_issue_comments(owner, repo, issue_number)` for issues, `mcp__github__get_pull_request_review_comments(owner, repo, pullNumber)` for PRs
+- **Use exact tools**: `mcp__github__issue_read(method="get_comments")` for issues, `mcp__github__pull_request_read(method="get_review_comments")` for PRs
 - **Filter comments**: Exclude dx-claude[bot], check timestamps after your question
 - **Early exit**: If user replies, proceed immediately (don't complete full cycle)
 
