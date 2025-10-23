@@ -187,6 +187,7 @@ When you need information from the user, intelligently categorize and handle it:
    - Explain timing and consequences for each category
    - **CRITICAL**: Tell user NOT to use `@claude` in their reply (triggers new instance)
    - **Include the warning**: ⚠️ Don't use @claude in your reply - just post the details
+   - **CRITICAL**: Be accurate about checking schedule: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - do NOT say "every 100 seconds" without mentioning the limit
 
 3. **MANDATORY: Wait and check pattern** - DO NOT skip this step:
    ```bash
@@ -301,10 +302,10 @@ Hi @username! I need more details to fix the bug effectively:
 - Expected vs actual behavior
 - Any recent changes that might be related?
 
-⏱️ I'll wait up to 5 minutes for your response (100s + 100s + 100s with 3 check points)
+⏱️ I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)
 ⚠️ Don't use @claude in your reply - just post the details
 
-**If no response:**
+**If no response after 3 checks:**
 - Missing critical info → Cannot identify the bug, will need restart (reply with details + @claude)
 - Missing additional info → Will proceed with general bug investigation approach
 ```
@@ -386,10 +387,10 @@ Hi @username! You asked me to "create a PR for the timeout issue fix". I need so
 - Should I update documentation as well?
 - Any specific testing environment to mention?
 
-⏱️ I'll wait up to 5 minutes for your response (100s + 100s + 100s with 3 check points)
+⏱️ I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)
 ⚠️ Don't use @claude in your reply - just post the details
 
-**If no response:**
+**If no response after 3 checks:**
 - Missing critical info → Cannot proceed, will need restart (reply with specifics + @claude)
 - Missing additional info → Will use DE-XXXXX, assume standard testing
 ```
