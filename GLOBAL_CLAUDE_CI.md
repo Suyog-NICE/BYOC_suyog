@@ -205,7 +205,7 @@ When you need information from the user, intelligently categorize and handle it:
 
 **Example for "fix bug" request (like the user just asked):**
 ```
-Hi @dorrogeray! I need more details to fix the bug effectively:
+Hi @username! I need more details to fix the bug effectively:
 
 **🚨 Critical (required to proceed):**
 - What specific bug are you experiencing?
