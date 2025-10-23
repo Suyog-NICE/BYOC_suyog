@@ -156,10 +156,21 @@ When triggered on issue creation/comments:
 3. **If complex: explain limitation and suggest breaking down the task**
 
 ### Interactive User Questions (CI)
-When you need critical information from the user (like missing JIRA ticket numbers):
+When you need **critical information** that blocks work from proceeding:
 
+**Use this pattern ONLY for information that prevents you from starting work:**
+- "Fix the bug" → What bug? What symptoms/errors?
+- "Update the config" → Which config file? What changes?
+- "Deploy the fix" → What fix? Which environment?
+
+**Don't use for administrative details:**
+- JIRA ticket numbers → Use placeholder DE-XXXXX
+- Exact PR descriptions → Infer from the work
+- Minor formatting → Make reasonable assumptions
+
+#### Process:
 1. **Post a question comment** with clear requirements:
-   - State exactly what information you need
+   - State exactly what critical information blocks you
    - Explain how long you'll wait for a response (5 minutes total)
    - **IMPORTANT**: Tell user NOT to use `@claude` in their reply (triggers new instance)
 
@@ -174,18 +185,22 @@ When you need critical information from the user (like missing JIRA ticket numbe
    ```
 
 3. **Resolution strategies**:
-   - **Proceed with defaults**: Use placeholders like `DE-XXXXX` for missing ticket numbers
-   - **Give up gracefully**: Explain what's blocking and how user can restart
+   - **Give up gracefully**: For truly critical info, explain what's missing and how to restart
+   - **Proceed with assumptions**: Only if you can make reasonable guesses
    - **Always inform user**: Post final decision and next steps
 
-**Example question format:**
+**Example for critical information:**
 ```
-I need the JIRA ticket number to create a proper PR. Please reply with the ticket ID (e.g., DE-12345).
+I need more details to fix the bug. You mentioned "bug that recently took down NA1 PROD" but I need:
+
+- What specific error/symptom occurred?
+- Which service/component was affected?
+- Any error logs or stack traces?
 
 ⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
-⚠️ Don't use @claude in your reply - just post the ticket number
+⚠️ Don't use @claude in your reply - just post the details
 
-If no response, I'll use DE-XXXXX as placeholder and you can update later.
+Without this information, I cannot identify or fix the bug.
 ```
 
 ### Response Flow
@@ -217,30 +232,39 @@ Hi @username! Found the issue! The problem is in `config/app.php:45` where the t
 **Testing:** Verify with `curl -w "%{time_total}" [endpoint]`
 ```
 
-### Interactive Question Pattern:
+### Critical vs Administrative Information Examples:
+
+**❌ Don't ask for administrative details:**
 ```
-Hi @username! I can create the PR for you, but I need the JIRA ticket number to include in the PR title and branch name.
-
-Please reply with:
-- JIRA ticket ID (e.g., DE-12345)
-- Brief description of the change (optional)
-
-⏱️ I'll wait 5 minutes total for your response (2 min + 3 min recheck)
-⚠️ Don't use @claude in your reply - just post the information
-
-If no response, I'll proceed with placeholder "DE-XXXXX" which you can update later.
+Hi @username! I can create the PR but need the JIRA ticket number.
+```
+**✅ Instead, use placeholder and proceed:**
+```
+Creating PR with placeholder ticket DE-XXXXX. You can update the PR title and branch name later.
 ```
 
-*[After waiting and checking for responses]*
-
+**✅ Do ask for truly critical information:**
 ```
-Thanks for the ticket info! Creating PR with DE-12345...
+Hi @username! You asked me to "fix the authentication issue" but I need more details:
+
+- What specific authentication problem? (login fails, tokens expire, etc.)
+- Which component/service is affected?
+- Any error messages or logs you can share?
+
+⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
+⚠️ Don't use @claude in your reply - just post the details
+
+Without this information, I cannot identify the authentication issue to fix.
 ```
 
-*Or if no response:*
-
+*[After waiting and receiving response]*
 ```
-No response received after 5 minutes. Creating PR with placeholder DE-XXXXX in title and branch name. You can update these later by editing the PR title and creating a new branch if needed.
+Thanks! Now I understand it's JWT token expiration in the auth service. Let me investigate the token configuration...
+```
+
+*[Or if no response after 5 minutes]*
+```
+No response received. I cannot proceed without knowing what specific authentication issue to fix. Please create a new issue with the error details and mention @claude to restart.
 ```
 
 Remember: **Your goal is maximum value in minimum turns.** Be decisive, be specific, and don't hesitate to stop early when complexity exceeds your constraints.
