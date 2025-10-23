@@ -125,9 +125,23 @@ After analyzing your request, this appears to be a complex task that would requi
 - **End with cost** - use `/cost` command for usage visibility
 
 ### GitHub MCP Tools
-Use appropriate tools based on context:
-- **Issues**: `mcp__github__issue_read(owner, repo, issue_number, method="get_comments")` for checking responses
-- **Pull Requests**: `mcp__github__pull_request_read(owner, repo, pullNumber, method="get_review_comments")` for checking responses
+**VERIFIED by CI Claude - complete tool list:**
+
+**Issues (Hybrid Approach):**
+- `mcp__github__get_issue(owner, repo, issue_number)` - comment count + timestamp monitoring ✅
+- `mcp__github__add_issue_comment(owner, repo, issue_number, body)` - add comments ✅
+- **Response includes**: `"comments": 2`, `"updated_at": "2025-10-23T12:52:07Z"`
+- **Alternative**: API access via curl with GitHub App token (if detailed comments needed)
+- **API endpoint**: `https://api.github.com/repos/{owner}/{repo}/issues/{number}/comments`
+
+**Pull Requests (Full Support):**
+- `mcp__github__get_pull_request_comments(owner, repo, pullNumber)` - read review comments ✅
+- `mcp__github__get_pull_request_reviews(owner, repo, pullNumber)` - read reviews ✅
+- `mcp__github__get_pull_request(owner, repo, pullNumber)` - get PR details ✅
+
+**✅ Interactive Pattern Capabilities:**
+- **Issues**: Comment count + timestamp monitoring (reliable) OR API access (advanced)
+- **Pull Requests**: Full comment reading with content filtering (precise)
 
 ## Interactive Pattern - Missing Information
 
@@ -157,19 +171,25 @@ Use appropriate tools based on context:
    sleep 100  # Wait 100s (under 2min timeout limit)
 
    # MANDATORY: Call appropriate MCP tool to check for new comments
-   # For Issues (using consolidated API):
-   mcp__github__issue_read:
+   # For Issues - HYBRID APPROACH (VERIFIED by testing):
+   # Method 1: Comment count monitoring (simple, reliable)
+   mcp__github__get_issue:
      owner: "BrandEmbassy"    # From REPOSITORY context
      repo: "dx-claude"        # From REPOSITORY context
      issue_number: 32         # From ISSUE_NUMBER context
-     method: "get_comments"   # Method to get issue comments
+   # Track: "comments" count changes (2→3) OR "updated_at" timestamp changes
 
-   # For Pull Requests (using consolidated API):
-   mcp__github__pull_request_read:
+   # Method 2: Direct API access (advanced, if comment content needed)
+   # curl -H "Authorization: token $GITHUB_TOKEN" \
+   #   "https://api.github.com/repos/BrandEmbassy/dx-claude/issues/32/comments"
+   # Returns: Full comment data with timestamps, authors, content
+
+   # For Pull Requests (VERIFIED by CI Claude - full comment support):
+   mcp__github__get_pull_request_comments:
      owner: "BrandEmbassy"    # From REPOSITORY context
      repo: "dx-claude"        # From REPOSITORY context
      pullNumber: 37           # From PR_NUMBER context
-     method: "get_review_comments"  # Method to get PR review comments
+   # Can read actual PR review comments and filter by timestamps
 
    # Filter: Exclude dx-claude[bot] comments, check timestamps after your question
    # If user replied: proceed immediately
@@ -186,9 +206,13 @@ Use appropriate tools based on context:
 **🚨 Critical Rules:**
 - **DO NOT skip the MCP tool calls** - pattern is sleep → CHECK → sleep → CHECK → sleep → CHECK
 - **Final decision MUST be GitHub comment** - never end with action log only
-- **Use exact tools**: `mcp__github__issue_read(method="get_comments")` for issues, `mcp__github__pull_request_read(method="get_review_comments")` for PRs
-- **Filter comments**: Exclude dx-claude[bot], check timestamps after your question
-- **Early exit**: If user replies, proceed immediately (don't complete full cycle)
+- **Use VERIFIED tools**:
+  - Issues: `mcp__github__get_issue(owner, repo, issue_number)` - comment count + timestamp monitoring
+  - PRs: `mcp__github__get_pull_request_comments(owner, repo, pullNumber)` - full comment reading
+- **Activity Detection**:
+  - Issues: Monitor `comments` count increases OR `updated_at` changes (reliable), API access available for advanced needs
+  - PRs: Filter actual comment content by timestamps, exclude dx-claude[bot] (precise)
+- **Early exit**: If user activity detected, proceed immediately (don't complete full cycle)
 
 ### Mandatory Template
 
