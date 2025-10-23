@@ -23,7 +23,6 @@ jobs:
       dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
     with:
       trigger_phrase: '@claude'
-      system_prompt_files: 'dx-claude:GLOBAL_CLAUDE_CI.md;CLAUDE_CI.md'
       max_turns: 20
       model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
       dx_claude_aws_region: 'eu-west-1'
