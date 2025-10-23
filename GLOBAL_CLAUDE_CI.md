@@ -283,7 +283,7 @@ Thanks for the critical details! I have enough to proceed with the API timeout f
 
 *[No response after 5 minutes - critical info missing]*
 ```
-No response received after 5 minutes. I cannot identify which timeout issue to fix without the critical details. Please create a new issue with:
+No response received after 5 minutes. I cannot identify which timeout issue to fix without the critical details. Please reply with:
 - Which timeout issue (API, DB, sessions?)
 - What component is affected
 - What the new timeout should be
