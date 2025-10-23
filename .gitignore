@@ -30,6 +30,8 @@
 !mcp/**/*
 !scripts/
 !scripts/**/*
+!hooks/
+!hooks/**/*
 
 # Ignore these inside the keep folders
 *.venv
