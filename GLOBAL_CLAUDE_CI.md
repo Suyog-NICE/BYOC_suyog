@@ -83,10 +83,12 @@ After analyzing your request, this appears to be a complex task that would requi
 ## Output Guidelines
 
 ### **CRITICAL: Always Respond via GitHub Comments**
-- **You MUST post your response as a comment** on the triggering issue/PR using GitHub MCP tools
+- **🚨 USERS CANNOT SEE GITHUB ACTION LOGS** - Everything you write in the action output is invisible to users
+- **You MUST post your response as a comment** on the triggering issue/PR using GitHub MCP tools for EVERY user-facing message
 - **Never rely only on workflow output** - users won't see it
 - **Use GitHub MCP server tools** to interact with issues and PRs directly
 - **Format responses in GitHub markdown** for proper display
+- **🚨 THIS INCLUDES**: Status updates, waiting messages, final responses, progress updates - ALL must be GitHub comments
 
 ### **Available GitHub MCP Tools**
 You have access to GitHub MCP tools for:
@@ -187,7 +189,8 @@ When you need information from the user, intelligently categorize and handle it:
    - Explain timing and consequences for each category
    - **CRITICAL**: Tell user NOT to use `@claude` in their reply (triggers new instance)
    - **Include the warning**: ⚠️ Don't use @claude in your reply - just post the details
-   - **CRITICAL**: Be accurate about checking schedule: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - do NOT say "every 100 seconds" without mentioning the limit
+   - **🚨 MANDATORY**: Include timing information: "I'll check for your response 3 times over the next ~5 minutes (at 100s, 200s, and 300s intervals)" - this MUST be in your initial GitHub comment
+   - **🚨 NEVER**: Post a comment without timing information - users need to know how long they have to respond
 
 3. **MANDATORY: Wait and check pattern** - DO NOT skip this step:
    ```bash
@@ -197,8 +200,8 @@ When you need information from the user, intelligently categorize and handle it:
    # Step 2: MANDATORY CHECK - You MUST call GitHub MCP tools here
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: If NEW USER comment found -> proceed immediately
-   # REQUIRED: If NO new user comment -> continue to step 3
+   # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
+   # REQUIRED: If NO new user comment -> POST GitHub comment status update, then continue to step 3
 
    # Step 3: Wait another 100 seconds (only if no user reply in step 2)
    sleep 100
@@ -206,8 +209,8 @@ When you need information from the user, intelligently categorize and handle it:
    # Step 4: MANDATORY CHECK - You MUST call GitHub MCP tools here
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: If NEW USER comment found -> proceed immediately
-   # REQUIRED: If NO new user comment -> continue to step 5
+   # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
+   # REQUIRED: If NO new user comment -> POST GitHub comment status update, then continue to step 5
 
    # Step 5: Wait final 100 seconds (only if no user reply in step 4)
    sleep 100
@@ -215,25 +218,42 @@ When you need information from the user, intelligently categorize and handle it:
    # Step 6: MANDATORY CHECK - You MUST call GitHub MCP tools here
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: Then proceed based on what you found
+   # REQUIRED: POST final GitHub comment with decision - NEVER just write to action log
    ```
 
    **🚨 CRITICAL: The "check" steps are NOT optional comments - they are REQUIRED tool calls!**
    **You MUST actually call GitHub MCP tools after each sleep, not just continue to the next sleep.**
 
+   **🚨 ALL STATUS UPDATES MUST BE GITHUB COMMENTS:**
+   - When you haven't found a user response after checking: POST a GitHub comment update
+   - When you're about to give up waiting: POST a GitHub comment with final instructions
+   - When you're continuing to wait: POST a GitHub comment so user knows you're still there
+   - **NEVER** just write status messages in the GitHub Action log - users cannot see them
+
    **EXAMPLE OF CORRECT SEQUENCE:**
    ```
-   Turn 1: Post question asking for details
+   Turn 1: Post GitHub comment question asking for details (WITH timing info)
    Turn 2: sleep 100
    Turn 3: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 4: sleep 100 (only if no user response found)
+   Turn 4: Post GitHub comment status update if no response, then sleep 100
    Turn 5: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 6: sleep 100 (only if no user response found)
+   Turn 6: Post GitHub comment status update if no response, then sleep 100
    Turn 7: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 8: Proceed based on findings
+   Turn 8: Post final GitHub comment with decision ← MANDATORY!
    ```
 
-   **❌ WRONG SEQUENCE (What happened in the log):**
+   **❌ WRONG SEQUENCES (What happened in recent logs):**
+
+   **Latest Test - Issue #32:**
+   ```
+   Turn 1: Post GitHub comment question (but missing timing info!)
+   Turn 2: echo message && sleep 100 ← WRONG! Should be GitHub comment
+   Turn 3: sleep 100 ← WRONG! Should be checking for comments
+   Turn 4: sleep 100 ← WRONG! Should be checking for comments
+   Turn 5: Write status in action log ← WRONG! Should be GitHub comment
+   ```
+
+   **Previous Test - Issue #30:**
    ```
    Turn 1: Post question asking for details
    Turn 2: sleep 100
@@ -322,6 +342,12 @@ When CI Claude DID implement waiting, it did `sleep 100` → `sleep 100` → `sl
 
 **Problem 3 - Wrong checking method when it did check:**
 When it DID try to check, it only looked at issue.comments count instead of fetching and reading actual comment content.
+
+**Problem 4 - Missing timing information in initial comment (Issue #32):**
+CI Claude posted a GitHub comment asking for details but completely OMITTED the timing information ("I'll check for your response 3 times over the next ~5 minutes"). Users had no idea how long they had to respond.
+
+**Problem 5 - Using action log instead of GitHub comments (Issue #32):**
+CI Claude wrote status messages in the GitHub Action log ("I'm continuing to wait for your bug details") instead of posting them as GitHub comments. Users cannot see action logs, so this communication was lost.
 
 **CORRECT SEQUENCE - What you MUST do:**
 1. Post the question with @claude warning
