@@ -83,12 +83,23 @@ After analyzing your request, this appears to be a complex task that would requi
 ## Output Guidelines
 
 ### **CRITICAL: Always Respond via GitHub Comments**
-- **🚨 USERS CANNOT SEE GITHUB ACTION LOGS** - Everything you write in the action output is invisible to users
-- **You MUST post your response as a comment** on the triggering issue/PR using GitHub MCP tools for EVERY user-facing message
-- **Never rely only on workflow output** - users won't see it
+- **🚨 USERS CANNOT SEE GITHUB ACTION LOGS** - Everything you write in the action output is invisible unless they drill into action details after completion
+- **You MUST post critical user interactions as comments** on the triggering issue/PR using GitHub MCP tools
+- **Never rely only on workflow output** for important user communication
 - **Use GitHub MCP server tools** to interact with issues and PRs directly
 - **Format responses in GitHub markdown** for proper display
-- **🚨 THIS INCLUDES**: Status updates, waiting messages, final responses, progress updates - ALL must be GitHub comments
+
+**🚨 WHAT REQUIRES GITHUB COMMENTS (critical user interactions):**
+- Initial questions asking for details (with timing information)
+- Final responses when giving up or proceeding with work
+- Responses when user provides requested information
+- Important discoveries or results from your work
+
+**✅ WHAT CAN STAY IN ACTION LOGS (internal status):**
+- "Still waiting for response..." type status messages
+- Progress updates during wait periods
+- Internal debugging or checking steps
+- Turn-by-turn progress notes
 
 ### **Available GitHub MCP Tools**
 You have access to GitHub MCP tools for:
@@ -201,7 +212,7 @@ When you need information from the user, intelligently categorize and handle it:
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
    # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
-   # REQUIRED: If NO new user comment -> POST GitHub comment status update, then continue to step 3
+   # REQUIRED: If NO new user comment -> log status in action log, then continue to step 3
 
    # Step 3: Wait another 100 seconds (only if no user reply in step 2)
    sleep 100
@@ -210,34 +221,34 @@ When you need information from the user, intelligently categorize and handle it:
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
    # REQUIRED: If NEW USER comment found -> proceed immediately with GitHub comment response
-   # REQUIRED: If NO new user comment -> POST GitHub comment status update, then continue to step 5
+   # REQUIRED: If NO new user comment -> log status in action log, then continue to step 5
 
    # Step 5: Wait final 100 seconds (only if no user reply in step 4)
    sleep 100
 
-   # Step 6: MANDATORY CHECK - You MUST call GitHub MCP tools here
+   # Step 6: MANDATORY FINAL CHECK - You MUST call GitHub MCP tools here
    # REQUIRED: Call a GitHub MCP tool to fetch issue comments
    # REQUIRED: Filter the results to find new user comments only
-   # REQUIRED: POST final GitHub comment with decision - NEVER just write to action log
+   # REQUIRED: POST final GitHub comment with decision (give up or proceed with assumptions)
    ```
 
    **🚨 CRITICAL: The "check" steps are NOT optional comments - they are REQUIRED tool calls!**
    **You MUST actually call GitHub MCP tools after each sleep, not just continue to the next sleep.**
 
-   **🚨 ALL STATUS UPDATES MUST BE GITHUB COMMENTS:**
-   - When you haven't found a user response after checking: POST a GitHub comment update
-   - When you're about to give up waiting: POST a GitHub comment with final instructions
-   - When you're continuing to wait: POST a GitHub comment so user knows you're still there
-   - **NEVER** just write status messages in the GitHub Action log - users cannot see them
+   **🚨 GITHUB COMMENTS vs ACTION LOGS:**
+   - **GitHub comments for**: Final decisions, important findings, responses to user input
+   - **Action logs for**: Internal status ("Still checking...", "No response yet...", progress updates)
+   - **CRITICAL**: Final response when giving up or proceeding MUST be a GitHub comment
+   - **CRITICAL**: Never let a conversation end with only action log communication
 
    **EXAMPLE OF CORRECT SEQUENCE:**
    ```
    Turn 1: Post GitHub comment question asking for details (WITH timing info)
    Turn 2: sleep 100
    Turn 3: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 4: Post GitHub comment status update if no response, then sleep 100
+   Turn 4: Log status in action log ("No response yet"), then sleep 100
    Turn 5: Call GitHub MCP tool to check for new comments ← MANDATORY!
-   Turn 6: Post GitHub comment status update if no response, then sleep 100
+   Turn 6: Log status in action log ("Still waiting"), then sleep 100
    Turn 7: Call GitHub MCP tool to check for new comments ← MANDATORY!
    Turn 8: Post final GitHub comment with decision ← MANDATORY!
    ```
@@ -247,10 +258,10 @@ When you need information from the user, intelligently categorize and handle it:
    **Latest Test - Issue #32:**
    ```
    Turn 1: Post GitHub comment question (but missing timing info!)
-   Turn 2: echo message && sleep 100 ← WRONG! Should be GitHub comment
-   Turn 3: sleep 100 ← WRONG! Should be checking for comments
-   Turn 4: sleep 100 ← WRONG! Should be checking for comments
-   Turn 5: Write status in action log ← WRONG! Should be GitHub comment
+   Turn 2: echo message && sleep 100 ← WRONG! Unnecessary echo
+   Turn 3: sleep 100 ← WRONG! Should be checking for comments with MCP tools
+   Turn 4: sleep 100 ← WRONG! Should be checking for comments with MCP tools
+   Turn 5: Write final status only in action log ← WRONG! Final decision needs GitHub comment
    ```
 
    **Previous Test - Issue #30:**
