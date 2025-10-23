@@ -45,10 +45,10 @@ Hi @username! [Brief context about what you're helping with]
 ⏰ **Response Timeline:** I'll check **3 times only** at 100s intervals over ~5 minutes
 
 🚨 **Important Notes:**
-   • **Don't use @claude in your reply** - this would start a separate Claude instance and create conflicts
-   • **Just post the details directly** - I'm actively monitoring this conversation
-   • **After 3 checks with no response:** I'll make a decision based on available information
-   • **To restart if I miss your response:** Include @claude in a new comment with your details
+- **Don't use @claude in your reply** - this would start a separate Claude instance and create conflicts
+- **Just post the details directly** - I'm actively monitoring this conversation
+- **After 3 checks with no response:** I'll make a decision based on available information
+- **To restart if I miss your response:** Include @claude in a new comment with your details
 ---
 ```
 
