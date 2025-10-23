@@ -25,15 +25,7 @@ npm install -g @anthropic-ai/claude-code
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
 ```
-13. **Verify your setup**:
-```sh
-./scripts/verify-setup.sh
-```
-
-### Cloning repositories that you plan to work with
-All repositories that you want Claude to work with need to be cloned to `repos` directory.
-
-Here is a starter pack:
+13. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
 cd repos
 git clone git@github.com:BrandEmbassy/channel-integrations.git
@@ -45,8 +37,18 @@ git clone git@github.com:BrandEmbassy/platform-backend.git
 git clone git@github.com:BrandEmbassy/platform-domain-types.git
 git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
+Alternatively, if you don't have ssh setup, you can use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
 
-Alternatively, if you don't have ssh setup, you can also use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
+14. **Update repository skills**:
+```sh
+./scripts/update-repository-skills.sh
+```
+This aggregates repository-specific skills from all cloned repositories into the global `skills/` directory, making them available to Claude across all your work.
+
+15. **Verify your setup**:
+```sh
+./scripts/verify-setup.sh
+```
 
 ### Configuring MCP servers
 
