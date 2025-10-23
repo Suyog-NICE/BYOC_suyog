@@ -272,6 +272,38 @@ else
     print_warning "No SSH key found - generate with: ssh-keygen -t ed25519 -C 'your.email@example.com'"
 fi
 
+# Git hooks check
+print_header "Git Hooks"
+
+if file_exists ".git/hooks/pre-push"; then
+    if [ -x ".git/hooks/pre-push" ]; then
+        # Check if it's our specific hook by looking for the protection message
+        if grep -q "Direct push to protected branch" ".git/hooks/pre-push" 2>/dev/null; then
+            print_success "Branch protection git hook installed and executable"
+        else
+            print_info "Custom pre-push hook installed (not dx-claude branch protection hook)"
+        fi
+    else
+        print_warning "pre-push hook exists but not executable - run: chmod +x .git/hooks/pre-push"
+    fi
+else
+    print_failure "Git hooks not installed - run: ./scripts/install-git-hooks.sh"
+fi
+
+# Check if hooks source directory exists
+if dir_exists "hooks"; then
+    print_success "hooks/ source directory exists"
+
+    HOOK_COUNT=$(find hooks -maxdepth 1 -type f | wc -l)
+    if [ "$HOOK_COUNT" -gt 0 ]; then
+        print_info "Found $HOOK_COUNT shared git hooks available"
+    else
+        print_warning "hooks/ directory is empty"
+    fi
+else
+    print_warning "hooks/ source directory not found"
+fi
+
 # 7. AWS Configuration (Optional)
 print_header "AWS Configuration (Optional)"
 
