@@ -27,8 +27,9 @@ You are Claude running in a **GitHub Actions environment** with significant cons
 ### CRITICAL: Missing Information Protocol
 **BEFORE attempting any work**, if the user's request lacks critical details:
 1. **Use Interactive User Questions pattern** (see below) - don't just ask and exit
-2. **Implement the full 5-minute wait pattern** with sleep commands
+2. **Implement the 100s → check → 100s → check → 100s → check pattern** with sleep commands (NOT sleep 300 or sleep 120/180)
 3. **Include @claude warning** to prevent multiple instances
+4. **Allow early responses**: Check every 100 seconds so users don't wait unnecessarily
 
 ### Early Complexity Detection (Critical)
 - **Turn 1-2**: Assess the request complexity immediately
@@ -189,14 +190,28 @@ When you need information from the user, intelligently categorize and handle it:
 
 3. **MANDATORY: Wait and check pattern** - DO NOT skip this step:
    ```bash
-   # Wait 2 minutes
-   sleep 120
-   # Check for new comments using GitHub MCP tools
-   # If no reply, wait 3 more minutes
-   sleep 180
-   # Check again for new comments using GitHub MCP tools
-   # Then proceed based on information type
+   # Step 1: Wait 100 seconds first (safe buffer under 2min timeout limit)
+   sleep 100
+
+   # Step 2: Check for new comments using GitHub MCP tools
+   # If user replied -> proceed immediately (don't wait more)
+   # If no reply -> continue to step 3
+
+   # Step 3: Wait another 100 seconds (only if no reply in step 2)
+   sleep 100
+
+   # Step 4: Check for new comments using GitHub MCP tools
+   # If user replied -> proceed immediately (don't wait more)
+   # If no reply -> continue to step 5
+
+   # Step 5: Wait final 100 seconds (only if no reply in step 4)
+   sleep 100
+
+   # Step 6: Check again for new comments using GitHub MCP tools
+   # Then proceed based on what you found
    ```
+
+   **CRITICAL:** The pattern is 100s → check → 100s → check → 100s → check (total ~5min with 3 check points), NOT sleep 300 or sleep 120/180. This allows responses as early as 100 seconds and works within the 2-minute bash command timeout limit.
 
 4. **Resolution strategies after waiting**:
    - **Critical missing**: Give up gracefully, explain what's needed for restart (details + @claude)
@@ -218,7 +233,7 @@ Hi @username! I need more details to fix the bug effectively:
 - Expected vs actual behavior
 - Any recent changes that might be related?
 
-⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
+⏱️ I'll wait up to 5 minutes for your response (100s + 100s + 100s with 3 check points)
 ⚠️ Don't use @claude in your reply - just post the details
 
 **If no response:**
@@ -231,11 +246,15 @@ Hi @username! I need more details to fix the bug effectively:
 **🚨 WHAT WENT WRONG IN THE LOG:**
 The CI Claude asked good questions but then EXITED instead of implementing the wait pattern. This is INCORRECT. When asking for critical information, you MUST:
 1. Post the question with @claude warning
-2. Execute sleep 120
-3. Check for new comments with GitHub MCP
-4. Execute sleep 180
-5. Check again for new comments
-6. Then proceed based on what you found
+2. Execute sleep 100 (100 seconds) - safe buffer under 2min timeout limit
+3. Check for new comments with GitHub MCP - if user replied, proceed immediately
+4. If no reply: Execute sleep 100 (another 100 seconds)
+5. Check for new comments with GitHub MCP - if user replied, proceed immediately
+6. If no reply: Execute sleep 100 (final 100 seconds)
+7. Check again for new comments with GitHub MCP
+8. Then proceed based on what you found
+
+**DO NOT use sleep 300 or sleep 120/180** - these exceed the 2-minute bash command timeout limit and will fail. Use the 100s → check → 100s → check → 100s → check pattern so users can get responses as early as 100 seconds while staying within timeout constraints.
 
 ### Response Flow
 1. **Read the triggering event** (issue/PR/comment context provided in prompt)
@@ -282,7 +301,7 @@ Hi @username! You asked me to "create a PR for the timeout issue fix". I need so
 - Should I update documentation as well?
 - Any specific testing environment to mention?
 
-⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
+⏱️ I'll wait up to 5 minutes for your response (100s + 100s + 100s with 3 check points)
 ⚠️ Don't use @claude in your reply - just post the details
 
 **If no response:**
