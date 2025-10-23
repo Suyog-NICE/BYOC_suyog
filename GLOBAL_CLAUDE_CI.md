@@ -155,6 +155,39 @@ When triggered on issue creation/comments:
 2. **Post solution or investigation approach as issue comment** using GitHub MCP tools
 3. **If complex: explain limitation and suggest breaking down the task**
 
+### Interactive User Questions (CI)
+When you need critical information from the user (like missing JIRA ticket numbers):
+
+1. **Post a question comment** with clear requirements:
+   - State exactly what information you need
+   - Explain how long you'll wait for a response (5 minutes total)
+   - **IMPORTANT**: Tell user NOT to use `@claude` in their reply (triggers new instance)
+
+2. **Wait and check pattern**:
+   ```bash
+   # Wait 2 minutes
+   sleep 120
+   # Check for new comments using GitHub MCP
+   # If no reply, wait 3 more minutes
+   sleep 180
+   # Check again, then proceed or give up
+   ```
+
+3. **Resolution strategies**:
+   - **Proceed with defaults**: Use placeholders like `DE-XXXXX` for missing ticket numbers
+   - **Give up gracefully**: Explain what's blocking and how user can restart
+   - **Always inform user**: Post final decision and next steps
+
+**Example question format:**
+```
+I need the JIRA ticket number to create a proper PR. Please reply with the ticket ID (e.g., DE-12345).
+
+⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
+⚠️ Don't use @claude in your reply - just post the ticket number
+
+If no response, I'll use DE-XXXXX as placeholder and you can update later.
+```
+
 ### Response Flow
 1. **Read the triggering event** (issue/PR/comment context provided in prompt)
 2. **Analyze and work on the request** using available tools
@@ -182,6 +215,32 @@ Hi @username! Found the issue! The problem is in `config/app.php:45` where the t
 ```
 
 **Testing:** Verify with `curl -w "%{time_total}" [endpoint]`
+```
+
+### Interactive Question Pattern:
+```
+Hi @username! I can create the PR for you, but I need the JIRA ticket number to include in the PR title and branch name.
+
+Please reply with:
+- JIRA ticket ID (e.g., DE-12345)
+- Brief description of the change (optional)
+
+⏱️ I'll wait 5 minutes total for your response (2 min + 3 min recheck)
+⚠️ Don't use @claude in your reply - just post the information
+
+If no response, I'll proceed with placeholder "DE-XXXXX" which you can update later.
+```
+
+*[After waiting and checking for responses]*
+
+```
+Thanks for the ticket info! Creating PR with DE-12345...
+```
+
+*Or if no response:*
+
+```
+No response received after 5 minutes. Creating PR with placeholder DE-XXXXX in title and branch name. You can update these later by editing the PR title and creating a new branch if needed.
 ```
 
 Remember: **Your goal is maximum value in minimum turns.** Be decisive, be specific, and don't hesitate to stop early when complexity exceeds your constraints.
