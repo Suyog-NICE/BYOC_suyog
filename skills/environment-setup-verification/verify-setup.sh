@@ -290,20 +290,6 @@ else
     print_failure "Git hooks not installed - run: ./scripts/install-git-hooks.sh"
 fi
 
-# Check if hooks source directory exists
-if dir_exists "hooks"; then
-    print_success "hooks/ source directory exists"
-
-    HOOK_COUNT=$(find hooks -maxdepth 1 -type f | wc -l)
-    if [ "$HOOK_COUNT" -gt 0 ]; then
-        print_info "Found $HOOK_COUNT shared git hooks available"
-    else
-        print_warning "hooks/ directory is empty"
-    fi
-else
-    print_warning "hooks/ source directory not found"
-fi
-
 # 7. AWS Configuration (Optional)
 print_header "AWS Configuration (Optional)"
 
