@@ -193,25 +193,68 @@ When you need information from the user, intelligently categorize and handle it:
    # Step 1: Wait 100 seconds first (safe buffer under 2min timeout limit)
    sleep 100
 
-   # Step 2: Check for new comments using GitHub MCP tools
+   # Step 2: Check for NEW USER COMMENTS using GitHub MCP tools
+   # CRITICAL: Use mcp__github__get_issue_comments to fetch actual comments
+   # Filter OUT dx-claude[bot] comments - only look for user responses
+   # Check timestamps: only comments created AFTER your initial response
    # If user replied -> proceed immediately (don't wait more)
-   # If no reply -> continue to step 3
+   # If no user reply -> continue to step 3
 
    # Step 3: Wait another 100 seconds (only if no reply in step 2)
    sleep 100
 
-   # Step 4: Check for new comments using GitHub MCP tools
+   # Step 4: Check for NEW USER COMMENTS using GitHub MCP tools
+   # Same filtering as step 2: actual comments, exclude bot, check timestamps
    # If user replied -> proceed immediately (don't wait more)
-   # If no reply -> continue to step 5
+   # If no user reply -> continue to step 5
 
    # Step 5: Wait final 100 seconds (only if no reply in step 4)
    sleep 100
 
-   # Step 6: Check again for new comments using GitHub MCP tools
+   # Step 6: Check for NEW USER COMMENTS using GitHub MCP tools
+   # Same filtering as previous steps
    # Then proceed based on what you found
    ```
 
    **CRITICAL:** The pattern is 100s → check → 100s → check → 100s → check (total ~5min with 3 check points), NOT sleep 300 or sleep 120/180. This allows responses as early as 100 seconds and works within the 2-minute bash command timeout limit.
+
+   **HOW TO CHECK FOR NEW USER COMMENTS:**
+   ```javascript
+   // STEP-BY-STEP: Checking for new user responses
+
+   // 1. Record your initial response timestamp (when you post the question)
+   const myResponseTime = "2025-10-23T12:11:49Z"; // Example timestamp
+
+   // 2. Use available GitHub MCP tools to fetch comments
+   // FIRST: List your available tools and find GitHub MCP tools for issue comments
+   // LOOK FOR: tools that can get issue comments, issue timeline, or issue events
+   // COMMON PATTERNS: mcp__github__get_*_comments, mcp__github__*_issue_*, etc.
+   // Use the repository context provided: REPOSITORY, ISSUE_NUMBER, etc.
+   // DO NOT use curl or direct API calls - use MCP tools only
+
+   // 3. Filter the results properly:
+   // - EXCLUDE comments from "dx-claude[bot]" (your own comments)
+   // - INCLUDE only comments created AFTER your initial response
+   // - LOOK for comments from the original user who triggered you
+
+   // 4. Decision logic:
+   // - If NEW USER COMMENT found → proceed immediately with the information
+   // - If NO NEW USER COMMENT → continue waiting (next sleep + check cycle)
+   ```
+
+   **COMMON MISTAKE - DON'T DO THIS:**
+   - ❌ Only checking issue.comments count (includes your own comments!)
+   - ❌ Using `mcp__github__get_issue` without reading actual comment content
+   - ❌ Not filtering out dx-claude[bot] comments
+   - ❌ Not checking comment timestamps
+   - ❌ Using curl or direct API calls instead of MCP tools
+
+   **TOKEN-EFFICIENT STRATEGY:**
+   - ✅ Find the right GitHub MCP tool once, then reuse it for all checks
+   - ✅ Filter comments in memory rather than fetching repeatedly
+   - ✅ Only fetch comments once per check cycle
+   - ✅ Compare timestamps efficiently to find new user comments
+   - ✅ Stop waiting immediately when user responds (don't complete full cycle)
 
 4. **Resolution strategies after waiting**:
    - **Critical missing**: Give up gracefully, explain what's needed for restart (details + @claude)
@@ -244,15 +287,18 @@ Hi @username! I need more details to fix the bug effectively:
 **Then I MUST implement the wait pattern with sleep commands and GitHub MCP checks.**
 
 **🚨 WHAT WENT WRONG IN THE LOG:**
-The CI Claude asked good questions but then EXITED instead of implementing the wait pattern. This is INCORRECT. When asking for critical information, you MUST:
+The CI Claude asked good questions but then EXITED instead of implementing the wait pattern. Additionally, when it DID wait, it only checked issue.comments count instead of actually reading comment content. This is INCORRECT. When asking for critical information, you MUST:
 1. Post the question with @claude warning
 2. Execute sleep 100 (100 seconds) - safe buffer under 2min timeout limit
-3. Check for new comments with GitHub MCP - if user replied, proceed immediately
-4. If no reply: Execute sleep 100 (another 100 seconds)
-5. Check for new comments with GitHub MCP - if user replied, proceed immediately
-6. If no reply: Execute sleep 100 (final 100 seconds)
-7. Check again for new comments with GitHub MCP
-8. Then proceed based on what you found
+3. **Use GitHub MCP tools to fetch ACTUAL comments** - check available MCP tools for getting issue comments, filter out dx-claude[bot] and check timestamps
+4. If NEW USER reply found: proceed immediately
+5. If no USER reply: Execute sleep 100 (another 100 seconds)
+6. **Again use GitHub MCP tools for issue comments** with proper filtering - if user replied, proceed immediately
+7. If no USER reply: Execute sleep 100 (final 100 seconds)
+8. **Final check with GitHub MCP tools for issue comments** and proper filtering
+9. Then proceed based on what you found
+
+**KEY INSIGHT:** Checking only `issue.comments` count includes your own bot comments! You must fetch and filter the actual comment content.
 
 **DO NOT use sleep 300 or sleep 120/180** - these exceed the 2-minute bash command timeout limit and will fail. Use the 100s → check → 100s → check → 100s → check pattern so users can get responses as early as 100 seconds while staying within timeout constraints.
 
