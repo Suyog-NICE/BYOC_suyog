@@ -193,27 +193,52 @@ When you need information from the user, intelligently categorize and handle it:
    # Step 1: Wait 100 seconds first (safe buffer under 2min timeout limit)
    sleep 100
 
-   # Step 2: Check for NEW USER COMMENTS using GitHub MCP tools
-   # CRITICAL: Use mcp__github__get_issue_comments to fetch actual comments
-   # Filter OUT dx-claude[bot] comments - only look for user responses
-   # Check timestamps: only comments created AFTER your initial response
-   # If user replied -> proceed immediately (don't wait more)
-   # If no user reply -> continue to step 3
+   # Step 2: MANDATORY CHECK - You MUST call GitHub MCP tools here
+   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
+   # REQUIRED: Filter the results to find new user comments only
+   # REQUIRED: If NEW USER comment found -> proceed immediately
+   # REQUIRED: If NO new user comment -> continue to step 3
 
-   # Step 3: Wait another 100 seconds (only if no reply in step 2)
+   # Step 3: Wait another 100 seconds (only if no user reply in step 2)
    sleep 100
 
-   # Step 4: Check for NEW USER COMMENTS using GitHub MCP tools
-   # Same filtering as step 2: actual comments, exclude bot, check timestamps
-   # If user replied -> proceed immediately (don't wait more)
-   # If no user reply -> continue to step 5
+   # Step 4: MANDATORY CHECK - You MUST call GitHub MCP tools here
+   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
+   # REQUIRED: Filter the results to find new user comments only
+   # REQUIRED: If NEW USER comment found -> proceed immediately
+   # REQUIRED: If NO new user comment -> continue to step 5
 
-   # Step 5: Wait final 100 seconds (only if no reply in step 4)
+   # Step 5: Wait final 100 seconds (only if no user reply in step 4)
    sleep 100
 
-   # Step 6: Check for NEW USER COMMENTS using GitHub MCP tools
-   # Same filtering as previous steps
-   # Then proceed based on what you found
+   # Step 6: MANDATORY CHECK - You MUST call GitHub MCP tools here
+   # REQUIRED: Call a GitHub MCP tool to fetch issue comments
+   # REQUIRED: Filter the results to find new user comments only
+   # REQUIRED: Then proceed based on what you found
+   ```
+
+   **🚨 CRITICAL: The "check" steps are NOT optional comments - they are REQUIRED tool calls!**
+   **You MUST actually call GitHub MCP tools after each sleep, not just continue to the next sleep.**
+
+   **EXAMPLE OF CORRECT SEQUENCE:**
+   ```
+   Turn 1: Post question asking for details
+   Turn 2: sleep 100
+   Turn 3: Call GitHub MCP tool to check for new comments ← MANDATORY!
+   Turn 4: sleep 100 (only if no user response found)
+   Turn 5: Call GitHub MCP tool to check for new comments ← MANDATORY!
+   Turn 6: sleep 100 (only if no user response found)
+   Turn 7: Call GitHub MCP tool to check for new comments ← MANDATORY!
+   Turn 8: Proceed based on findings
+   ```
+
+   **❌ WRONG SEQUENCE (What happened in the log):**
+   ```
+   Turn 1: Post question asking for details
+   Turn 2: sleep 100
+   Turn 3: sleep 100 ← WRONG! Should be checking for comments
+   Turn 4: sleep 100 ← WRONG! Should be checking for comments
+   Turn 5: Give up ← WRONG! Never actually checked for user responses
    ```
 
    **CRITICAL:** The pattern is 100s → check → 100s → check → 100s → check (total ~5min with 3 check points), NOT sleep 300 or sleep 120/180. This allows responses as early as 100 seconds and works within the 2-minute bash command timeout limit.
@@ -286,19 +311,33 @@ Hi @username! I need more details to fix the bug effectively:
 
 **Then I MUST implement the wait pattern with sleep commands and GitHub MCP checks.**
 
-**🚨 WHAT WENT WRONG IN THE LOG:**
-The CI Claude asked good questions but then EXITED instead of implementing the wait pattern. Additionally, when it DID wait, it only checked issue.comments count instead of actually reading comment content. This is INCORRECT. When asking for critical information, you MUST:
+**🚨 WHAT WENT WRONG IN THE LOGS:**
+
+**Problem 1 - Not implementing wait pattern at all:**
+The CI Claude asked good questions but then EXITED instead of implementing the wait pattern.
+
+**Problem 2 - Skipping the actual checking steps:**
+When CI Claude DID implement waiting, it did `sleep 100` → `sleep 100` → `sleep 100` without ANY GitHub MCP tool calls between them. The pattern should be `sleep 100` → **CHECK WITH MCP TOOLS** → `sleep 100` → **CHECK WITH MCP TOOLS** → `sleep 100` → **CHECK WITH MCP TOOLS**.
+
+**Problem 3 - Wrong checking method when it did check:**
+When it DID try to check, it only looked at issue.comments count instead of fetching and reading actual comment content.
+
+**CORRECT SEQUENCE - What you MUST do:**
 1. Post the question with @claude warning
 2. Execute sleep 100 (100 seconds) - safe buffer under 2min timeout limit
-3. **Use GitHub MCP tools to fetch ACTUAL comments** - check available MCP tools for getting issue comments, filter out dx-claude[bot] and check timestamps
+3. **MANDATORY: Use GitHub MCP tools to fetch ACTUAL comments** - filter out dx-claude[bot] and check timestamps
 4. If NEW USER reply found: proceed immediately
 5. If no USER reply: Execute sleep 100 (another 100 seconds)
-6. **Again use GitHub MCP tools for issue comments** with proper filtering - if user replied, proceed immediately
+6. **MANDATORY: Again use GitHub MCP tools for issue comments** with proper filtering - if user replied, proceed immediately
 7. If no USER reply: Execute sleep 100 (final 100 seconds)
-8. **Final check with GitHub MCP tools for issue comments** and proper filtering
+8. **MANDATORY: Final check with GitHub MCP tools for issue comments** and proper filtering
 9. Then proceed based on what you found
 
-**KEY INSIGHT:** Checking only `issue.comments` count includes your own bot comments! You must fetch and filter the actual comment content.
+**KEY INSIGHTS:**
+- The checking steps are REQUIRED tool calls, not optional comments!
+- Checking only `issue.comments` count includes your own bot comments!
+- You must fetch and filter the actual comment content.
+- Do NOT skip from sleep to sleep without checking!
 
 **DO NOT use sleep 300 or sleep 120/180** - these exceed the 2-minute bash command timeout limit and will fail. Use the 100s → check → 100s → check → 100s → check pattern so users can get responses as early as 100 seconds while staying within timeout constraints.
 
