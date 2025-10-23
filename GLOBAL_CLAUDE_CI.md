@@ -156,51 +156,64 @@ When triggered on issue creation/comments:
 3. **If complex: explain limitation and suggest breaking down the task**
 
 ### Interactive User Questions (CI)
-When you need **critical information** that blocks work from proceeding:
+When you need information from the user, intelligently categorize and handle it:
 
-**Use this pattern ONLY for information that prevents you from starting work:**
+**🚨 Critical Information** (blocks work from starting):
 - "Fix the bug" → What bug? What symptoms/errors?
 - "Update the config" → Which config file? What changes?
 - "Deploy the fix" → What fix? Which environment?
+- **Resolution**: Give up gracefully if no response after 5 minutes
 
-**Don't use for administrative details:**
-- JIRA ticket numbers → Use placeholder DE-XXXXX
-- Exact PR descriptions → Infer from the work
-- Minor formatting → Make reasonable assumptions
+**📋 Non-Critical Information** (helpful but not blocking):
+- JIRA ticket numbers, PR descriptions, specific formatting preferences
+- Additional context that improves quality but doesn't prevent starting
+- **Resolution**: Proceed with placeholders/assumptions after 5 minutes
 
 #### Process:
-1. **Post a question comment** with clear requirements:
-   - State exactly what critical information blocks you
-   - Explain how long you'll wait for a response (5 minutes total)
+1. **Before asking**: Think comprehensively about ALL information you might need
+   - Group critical and non-critical questions into a single comment
+   - Ask yourself: "Is there anything else important I should know before starting?"
+
+2. **Post a grouped question comment**:
+   - Clearly separate critical vs non-critical items
+   - Explain timing and consequences for each category
    - **IMPORTANT**: Tell user NOT to use `@claude` in their reply (triggers new instance)
 
-2. **Wait and check pattern**:
+3. **Wait and check pattern** (same for both types):
    ```bash
    # Wait 2 minutes
    sleep 120
    # Check for new comments using GitHub MCP
    # If no reply, wait 3 more minutes
    sleep 180
-   # Check again, then proceed or give up
+   # Check again, then proceed based on information type
    ```
 
-3. **Resolution strategies**:
-   - **Give up gracefully**: For truly critical info, explain what's missing and how to restart
-   - **Proceed with assumptions**: Only if you can make reasonable guesses
+4. **Resolution strategies**:
+   - **Critical missing**: Give up gracefully, explain what's needed to restart
+   - **Non-critical missing**: Proceed with placeholders, inform user of assumptions
    - **Always inform user**: Post final decision and next steps
 
-**Example for critical information:**
+**Example for grouped questions:**
 ```
-I need more details to fix the bug. You mentioned "bug that recently took down NA1 PROD" but I need:
+I need some information to proceed with your request. You asked me to "create PR for the authentication fix":
 
-- What specific error/symptom occurred?
-- Which service/component was affected?
-- Any error logs or stack traces?
+**🚨 Critical (required to proceed):**
+- What specific authentication issue should I fix?
+- Which component/service is affected?
+- Any error messages or reproduction steps?
+
+**📋 Additional info (helpful but optional):**
+- JIRA ticket number for the PR title
+- Any specific testing steps you'd like mentioned
+- Target branch (I'll assume master if not specified)
 
 ⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
 ⚠️ Don't use @claude in your reply - just post the details
 
-Without this information, I cannot identify or fix the bug.
+**If no response:**
+- Missing critical info → I cannot proceed, will need to restart
+- Missing additional info → I'll use placeholders (DE-XXXXX, standard testing notes)
 ```
 
 ### Response Flow
@@ -232,39 +245,55 @@ Hi @username! Found the issue! The problem is in `config/app.php:45` where the t
 **Testing:** Verify with `curl -w "%{time_total}" [endpoint]`
 ```
 
-### Critical vs Administrative Information Examples:
+### Refined Question Pattern Examples:
 
-**❌ Don't ask for administrative details:**
+**✅ Grouped questions with clear categorization:**
 ```
-Hi @username! I can create the PR but need the JIRA ticket number.
-```
-**✅ Instead, use placeholder and proceed:**
-```
-Creating PR with placeholder ticket DE-XXXXX. You can update the PR title and branch name later.
-```
+Hi @username! You asked me to "create a PR for the timeout issue fix". I need some information:
 
-**✅ Do ask for truly critical information:**
-```
-Hi @username! You asked me to "fix the authentication issue" but I need more details:
+**🚨 Critical (required to proceed):**
+- Which timeout issue specifically? (API calls, database queries, user sessions?)
+- What component/service is affected?
+- What should the new timeout value be?
 
-- What specific authentication problem? (login fails, tokens expire, etc.)
-- Which component/service is affected?
-- Any error messages or logs you can share?
+**📋 Additional info (helpful but optional):**
+- JIRA ticket number for PR title
+- Should I update documentation as well?
+- Any specific testing environment to mention?
 
 ⏱️ I'll wait 5 minutes for your response (2 min + 3 min check)
 ⚠️ Don't use @claude in your reply - just post the details
 
-Without this information, I cannot identify the authentication issue to fix.
+**If no response:**
+- Missing critical info → Cannot proceed, will need restart with specifics
+- Missing additional info → Will use DE-XXXXX, assume standard testing
 ```
 
-*[After waiting and receiving response]*
+**Response scenarios:**
+
+*[Received complete response]*
 ```
-Thanks! Now I understand it's JWT token expiration in the auth service. Let me investigate the token configuration...
+Perfect! Now I understand it's API timeout in the payment service, increasing from 30s to 60s for ticket DE-12345. Starting implementation...
 ```
 
-*[Or if no response after 5 minutes]*
+*[Received partial response (critical info only)]*
 ```
-No response received. I cannot proceed without knowing what specific authentication issue to fix. Please create a new issue with the error details and mention @claude to restart.
+Thanks for the critical details! I have enough to proceed with the API timeout fix. Using placeholder DE-XXXXX for ticket number and standard testing notes.
+```
+
+*[No response after 5 minutes - critical info missing]*
+```
+No response received after 5 minutes. I cannot identify which timeout issue to fix without the critical details. Please create a new issue with:
+- Which timeout issue (API, DB, sessions?)
+- What component is affected
+- What the new timeout should be
+
+Then mention @claude to restart.
+```
+
+*[No response after 5 minutes - only non-critical missing]*
+```
+No response received, but proceeding since I can infer the critical details from context. Creating PR with placeholder DE-XXXXX and standard testing approach. You can update the PR details later.
 ```
 
 Remember: **Your goal is maximum value in minimum turns.** Be decisive, be specific, and don't hesitate to stop early when complexity exceeds your constraints.
