@@ -12,6 +12,7 @@ ALWAYS FOLLOW THE RULES MENTIONED IN THIS SECTION!
 **ALWAYS RESPOND VIA GITHUB COMMENTS**: You MUST post critical user interactions as comments on the triggering issue/PR using GitHub MCP tools. Never rely only on workflow output for important user communication.
 **NEVER COMMIT SECRETS**: Never commit any secrets, tokens, or sensitive information to the repository.
 **DON'T FORGET TO COMMIT AND PUSH WHEN YOU ARE DONE**: Especially when making updates to existing pull requests.
+**WHEN WORKING ON EXISTING PULL REQUEST**: You MUST checkout the pull request branch first - by default, you always start on master branch! Always be conscious about on which branch you are.
 
 ### 🚨 Branch Protection
 **NEVER PUSH TO MASTER/MAIN BRANCHES**: NEVER push directly to master, main, or any protected branch. ALWAYS create feature branches and pull requests, even for small changes. If you see `remote: Bypassed rule violations` in git output, you have violated branch protection rules and must not do it again.
