@@ -28,6 +28,12 @@
 !github-pr-comments-reading/**
 !ci-claude-interactive-pattern/
 !ci-claude-interactive-pattern/**
+!github-issue-comment-count/
+!github-issue-comment-count/**
+!github-pr-comment-count/
+!github-pr-comment-count/**
+!jq-claude-bash-limitations/
+!jq-claude-bash-limitations/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

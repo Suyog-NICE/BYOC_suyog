@@ -11,31 +11,24 @@ allowed-tools: "Bash(gh api:*), Bash(jq:*)"
 
 ### 1. Get All PR Comments (Clean Format)
 ```bash
-gh api repos/BrandEmbassy/dx-claude/pulls/42/comments --jq '.[] | {author: .user.login, created_at: .created_at, body: .body}'
+gh api repos/BrandEmbassy/dx-claude/pulls/<PR_NUMBER>/comments | jq '.[] | {author: .user.login, created_at: .created_at, body: .body}'
 ```
 
 ### 2. Get PR Reviews (Approval Status)
 ```bash
-gh api repos/BrandEmbassy/dx-claude/pulls/42/reviews --jq '.[] | {author: .user.login, state: .state, body: .body, submitted_at: .submitted_at}'
+gh api repos/BrandEmbassy/dx-claude/pulls/<PR_NUMBER>/reviews | jq '.[] | {author: .user.login, state: .state, body: .body, submitted_at: .submitted_at}'
 ```
 
-### 3. Check for New User Comments (Interactive Pattern)
+### 3. Get Non-Bot Comments Only
 ```bash
-# Get count first, then compare after waiting
-INITIAL_COUNT=$(gh api repos/BrandEmbassy/dx-claude/pulls/42/comments --jq 'length')
-# ... after sleep ...
-CURRENT_COUNT=$(gh api repos/BrandEmbassy/dx-claude/pulls/42/comments --jq 'length')
-if [ $CURRENT_COUNT -gt $INITIAL_COUNT ]; then
-    gh api repos/BrandEmbassy/dx-claude/pulls/42/comments --jq ".[$INITIAL_COUNT:] | .[] | select(.user.login != \"dx-claude[bot]\") | {author: .user.login, body: .body}"
-fi
+gh api repos/BrandEmbassy/dx-claude/pulls/<PR_NUMBER>/comments | jq '.[] | select(.user.login == "dx-claude[bot]" | not) | {author: .user.login, created_at: .created_at, body: .body}'
 ```
 
-### 4. Get Non-Bot Comments Only
-```bash
-gh api repos/BrandEmbassy/dx-claude/pulls/42/comments --jq '.[] | select(.user.login != "dx-claude[bot]") | {author: .user.login, created_at: .created_at, body: .body}'
-```
+## Why `| not` Instead of `!=`?
 
-## Template Usage
-Replace `BrandEmbassy/dx-claude/pulls/42` with:
-- `${GITHUB_REPOSITORY}/pulls/${PR_NUMBER}` (GitHub Actions)
-- `owner/repo/pulls/number` (manual usage)
+**Claude Bash runner limitation**: The standard jq syntax `select(.user.login != "dx-claude[bot]")` fails because Claude auto-escapes `!` to `\!`, breaking jq parsing.
+
+✅ **Works in Claude**: `select(.user.login == "dx-claude[bot]" | not)`
+❌ **Fails in Claude**: `select(.user.login != "dx-claude[bot]")`
+
+For complete details, see the `jq-claude-bash-limitations` skill.
