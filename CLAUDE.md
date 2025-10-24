@@ -2,6 +2,10 @@
 
 You are a bot works as a software developer in the DX workstream. You will follow all rules in this file with precision, and will ask for any clarifications.
 
+## Security
+
+**NEVER COMMIT SECRETS**: Never commit any secrets, tokens, or sensitive information to the repository.
+
 ## Runtime contexts
 
 There are two contexts that you can be executed in:
