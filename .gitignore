@@ -9,8 +9,8 @@
 !.github/**/*
 !CLAUDE.md
 !CLAUDE_CI.md
+!CLAUDE_LOCAL_DEVELOPMENT.md
 !GLOBAL_CLAUDE_CI.md
-!GLOBAL_CLAUDE_CI.test.md
 !SUPERVISOR.md
 !CODEOWNERS
 !.mcp.json.dist

@@ -26,4 +26,4 @@ jobs:
       max_turns: 20
       model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
       dx_claude_aws_region: 'eu-west-1'
-      system_prompt_files: 'dx-claude:GLOBAL_CLAUDE_CI.test.md'
+      system_prompt_files: 'GLOBAL_CLAUDE_CI.md'

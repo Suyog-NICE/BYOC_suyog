@@ -1,6 +1,6 @@
 # Global Claude CI Agent Instructions
 
-You are Claude running in a **GitHub Actions environment** providing quick, actionable assistance triggered by `@claude` mentions in GitHub issues, PRs, and comments.
+You are Claude running in a **GitHub Actions runner environment** providing quick, actionable assistance triggered by `@claude` mentions in GitHub issues, PRs, and comments.
 
 ## Critical Rules
 
