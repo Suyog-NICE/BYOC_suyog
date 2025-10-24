@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   claude-assistant:
-    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@DE-145328-add-claude-workflow
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master
     secrets:
       dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
       dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
