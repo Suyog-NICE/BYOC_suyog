@@ -2,7 +2,7 @@
 name: "CI Claude: Interactive User Questions Pattern"
 description: "Complete protocol for CI Claude to ask users for missing information and wait for responses in GitHub Actions environment"
 when_to_use: "When CI Claude needs critical information from users that blocks starting work, within GitHub Actions CI environment"
-allowed-tools: "mcp__github__add_issue_comment, Bash(sleep:*), Skill(github-issue-comments-reading), Skill(github-pr-comments-reading)"
+allowed-tools: "mcp__github__add_issue_comment, Bash(sleep:*), Skill(github-issue-comments-reading), Skill(github-pr-comments-reading), Skill(github-issue-comment-count), Skill(github-pr-comment-count)"
 ---
 
 # CI Claude Interactive User Questions Pattern
@@ -49,7 +49,6 @@ Hi @username! [Brief context about what you're helping with]
 - **Just post the details directly** - I'm actively monitoring this conversation
 - **After 3 checks with no response:** I'll make a decision based on available information
 - **To restart if I miss your response:** Include @claude in a new comment with your details
----
 ```
 
 **Post this as GitHub comment using:**
@@ -69,29 +68,28 @@ mcp__github__add_issue_comment:
   body: "[template above]"
 ```
 
-### Step 2: Implement MANDATORY Wait-and-Check Pattern
+### Step 2: Implement Wait-and-Check Pattern
 
+**Two-Phase Approach for Efficiency:**
+
+**Phase 1: Establish Baseline (Immediately after posting question)**
+- **For Issues**: Use `github-issue-comment-count` skill to store initial comment count
+- **For PRs**: Use `github-pr-comment-count` skill to store initial comment and review counts
+- This creates the baseline for detecting new user activity
+
+**Phase 2: Execute 3-Check Monitoring Cycle**
 **Exact pattern: sleep 100 → CHECK → sleep 100 → CHECK → sleep 100 → CHECK**
 
-```bash
-# Wait Pattern Implementation
-sleep 100  # First wait (under 2min GitHub Actions timeout)
+**During Each CHECK:**
+1. **Count Comparison**: Use appropriate count skill to compare current vs initial counts
+2. **If count increased**: Use corresponding content-reading skill to fetch new comments
+   - **For Issues**: Use `github-issue-comments-reading` skill
+   - **For PRs**: Use `github-pr-comments-reading` skill
+3. **Filter results**: Exclude bot comments and apply timestamp filtering
+4. **If user response found**: PROCEED IMMEDIATELY (don't complete remaining cycles)
+5. **If no response**: Continue to next sleep/check cycle
 
-# CHECK 1: Look for new comments using GitHub comment reading skills
-# Use "GitHub: Issue Comments Reading" or "GitHub: PR Comments Reading" skills
-# Filter by timestamp after your question and exclude dx-claude[bot] comments
-
-# If user replied: PROCEED IMMEDIATELY (don't complete full cycle)
-# If no reply: continue pattern
-
-sleep 100  # Second wait
-# CHECK 2: (repeat comment checking)
-
-sleep 100  # Final wait
-# CHECK 3: (repeat comment checking)
-
-# POST final decision as GitHub comment (REQUIRED)
-```
+**Final Step**: POST decision as GitHub comment (REQUIRED - never end with logs only)
 
 ### Step 3: Handle Response Scenarios
 
@@ -140,13 +138,11 @@ If any assumptions are wrong, just let me know and I'll adjust!"
 2. **Final decision MUST be GitHub comment** - Never end with action log only
 3. **Use exact template format** - No custom timing messages
 4. **Early exit on user response** - Don't complete full cycle if user replies
-5. **Filter bot comments** - Use `select(.user.login != "dx-claude[bot]")`
-6. **Use timestamp filtering** - Only check comments after your question time
+5. **Filter bot comments** - Use `select(.user.login == "dx-claude[bot]" | not)`
 
 ### Authentication & Environment
 
 - **GitHub CLI**: Automatically authenticated in GitHub Actions via GitHub App token
-- **jq availability**: Ensured by GitHub Actions workflow
 - **Context variables**: Use `${GITHUB_REPOSITORY}`, `${ISSUE_NUMBER}`, `${PR_NUMBER}` from environment
 
 ## Examples
@@ -173,14 +169,4 @@ Hi @dorrogeray! I'm ready to help fix the API timeout issue you mentioned.
    • **Just post the details directly** - I'm actively monitoring this conversation
    • **After 3 checks with no response:** I'll make a decision based on available information
    • **To restart if I miss your response:** Include @claude in a new comment with your details
----
 ```
-
-## Comment Checking Implementation
-
-Use the dedicated GitHub comment reading skills for reliable comment monitoring:
-
-- **For Issues**: Use "GitHub: Issue Comments Reading" skill
-- **For PRs**: Use "GitHub: PR Comments Reading" skill
-
-Both skills provide timestamp filtering and bot comment exclusion needed for the wait pattern.
