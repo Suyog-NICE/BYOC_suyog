@@ -43,6 +43,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### CI & Automation
 - **[ci-claude-interactive-pattern](ci-claude-interactive-pattern/SKILL.md)**: Complete protocol for CI Claude to ask users for missing information and wait for responses in GitHub Actions environment, including mandatory template, 3-check wait pattern, and response handling.
+- **[ci-sleep-command](ci-sleep-command/SKILL.md)**: Proper usage of sleep command in GitHub Actions runner environment with timeout considerations, including safe duration limits and best practices for waiting in CI contexts.
 
 ## How Skills Work
 
