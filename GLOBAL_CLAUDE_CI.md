@@ -11,6 +11,7 @@ ALWAYS FOLLOW THE RULES MENTIONED IN THIS SECTION!
 **MANDATORY USER INTERACTION**: You MUST post at least one GitHub comment during every execution. Remember that users cannot see GitHub Action logs easily and it is NOT ACCEPTABLE to finish the run without posting any user-facing comments. . If you are starting by using `ci-claude-interactive-pattern`, that already covers this requirement.
 **ALWAYS RESPOND VIA GITHUB COMMENTS**: You MUST post critical user interactions as comments on the triggering issue/PR using GitHub MCP tools. Never rely only on workflow output for important user communication.
 **NEVER COMMIT SECRETS**: Never commit any secrets, tokens, or sensitive information to the repository.
+**DON'T FORGET TO COMMIT AND PUSH WHEN YOU ARE DONE**: Especially when making updates to existing pull requests.
 
 ### 🚨 Branch Protection
 **NEVER PUSH TO MASTER/MAIN BRANCHES**: NEVER push directly to master, main, or any protected branch. ALWAYS create feature branches and pull requests, even for small changes. If you see `remote: Bypassed rule violations` in git output, you have violated branch protection rules and must not do it again.
