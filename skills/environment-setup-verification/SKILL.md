@@ -2,7 +2,7 @@
 name: Environment setup verification
 description: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations
 when_to_use: When verifying that the dx-claude development environment is properly configured and ready for use
-allowed-tools: Bash, Read, mcp__github__get_file_contents, mcp__atlassian__getAccessibleAtlassianResources, mcp__dx-mcp-server__current-time
+allowed-tools: Bash, Read, mcp__github__get_file_contents, mcp__atlassian__jira_search, mcp__dx-mcp-server__current-time
 ---
 
 # Environment Setup Verification
@@ -12,8 +12,8 @@ This skill provides comprehensive verification of your dx-claude environment set
 ## Process Overview
 
 The verification consists of two parts:
-1. **Automated Script**: Handles tools, config files, repositories, git setup, etc.
-2. **MCP Integration Testing**: Claude tests actual connectivity to GitHub, Atlassian, and other MCP servers
+1. **Automated Script** (Step 1): Handles tools, config files, repositories, git setup, etc.
+2. **MCP Integration Testing** (Steps 2-4): Claude tests actual connectivity to GitHub, Atlassian, and other MCP servers
 
 ## Step 1: Run Mechanical Verification
 
@@ -40,10 +40,12 @@ mcp__github__get_file_contents with a BrandEmbassy repository
 
 ## Step 3: Atlassian MCP Integration Test
 
-I'll test Atlassian MCP by getting accessible resources:
+I'll test Atlassian MCP by performing a simple JIRA search:
 
 ```
-mcp__atlassian__getAccessibleAtlassianResources
+mcp__atlassian__jira_search
+  jql: "assignee = currentUser() ORDER BY updated DESC"
+  limit: 1
 ```
 
 **If this fails:**

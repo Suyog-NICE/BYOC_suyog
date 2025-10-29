@@ -66,7 +66,7 @@ allowed-tools: "tool1, tool2, tool3" # Comma-separated string format ONLY
 - **Use comma-separated string format:** `"tool1, tool2"`
 - **Avoid YAML array format:** `["tool1"]` causes double-encoding bug
 - Supports wildcards: `"*"` allows all tools
-- Supports MCP tool names: `"mcp__atlassian__createJiraIssue"`
+- Supports MCP tool names: `"mcp__atlassian__jira_create_issue"`
 
 ## Fields That Don't Work
 
@@ -103,7 +103,7 @@ Step-by-step instructions for Claude...
 ### 3. Tool Specifications
 ```yaml
 # ✅ GOOD - Comma-separated string
-allowed-tools: "Read, Write, mcp__atlassian__createJiraIssue"
+allowed-tools: "Read, Write, mcp__atlassian__jira_create_issue"
 
 # ✅ GOOD - Wildcard for unrestricted access
 allowed-tools: "*"

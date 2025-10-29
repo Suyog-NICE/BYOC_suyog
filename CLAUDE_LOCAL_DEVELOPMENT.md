@@ -269,31 +269,23 @@ If you need to create a new story in JIRA, use the `jira-story-creation` skill w
 
 ## How to Retrieve a JIRA Ticket
 
-**IMPORTANT**: To fetch a JIRA ticket, you must follow this two-step process:
-
-### Step 1: Get the Cloud ID
-First, get the available Atlassian resources to obtain the `cloudId`:
+**SIMPLE**: To fetch a JIRA ticket, use the direct ticket retrieval method:
 
 ```bash
-mcp__atlassian__getAccessibleAtlassianResources
+mcp__atlassian__jira_get_issue
+  issue_key: "DE-123456"
 ```
 
-This will return resources including the cloud ID (usually `0e508bed-9911-4fa0-9106-53d761fb5715` for nice-ce-cxone-prod).
-
-### Step 2: Fetch the JIRA Ticket
-Use the cloud ID and JIRA ticket ID to fetch the ticket details:
-
-```bash
-mcp__atlassian__getJiraIssue
-  cloudId: "0e508bed-9911-4fa0-9106-53d761fb5715"
-  issueIdOrKey: "DE-123456"
-```
-
-**Common Mistake**: Do NOT call `mcp__atlassian__getJiraIssue` with only the `issueIdOrKey` parameter. It will fail with a misleading error suggesting the tool doesn't exist, when actually the `cloudId` parameter is required.
+This returns comprehensive JIRA ticket information including:
+- Issue summary, description, and status
+- Assignee and reporter details
+- Created/updated timestamps
+- Priority and issue type
+- Labels, components, and custom fields
 
 ### MCP Tool Troubleshooting
 
-**If MCP tools fail on first call**: Sometimes MCP tools (like `mcp__atlassian__getAccessibleAtlassianResources`) may fail on the first call with an error like "No such tool available" but work perfectly on retry. This is typically due to:
+**If MCP tools fail on first call**: Sometimes MCP tools may fail on the first call with an error like "No such tool available" but work perfectly on retry. This is typically due to:
 - MCP server initialization delays
 - Temporary connection issues
 - Tool registry loading timing
@@ -302,13 +294,9 @@ mcp__atlassian__getJiraIssue
 
 ### Example Workflow
 ```bash
-# 1. Get cloud resources
-mcp__atlassian__getAccessibleAtlassianResources
-
-# 2. Use the returned cloudId to fetch JIRA ticket
-mcp__atlassian__getJiraIssue
-  cloudId: "0e508bed-9911-4fa0-9106-53d761fb5715"
-  issueIdOrKey: "YOUR-JIRA-ID"
+# Fetch JIRA ticket directly
+mcp__atlassian__jira_get_issue
+  issue_key: "YOUR-JIRA-ID"
 ```
 
 ## Rules

@@ -65,9 +65,32 @@ For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.m
 ![dx-claude-fine-grained-token.png](docs/dx-claude-fine-grained-token.png)
 
 #### Atlassian MCP
-For `atlassian` MCP, you need to go through browser authentication flow. You can initiate it by running `claude`, using `/mcp` command, selecting `atlassian` MCP and following the authentication instructions.
+For `atlassian` MCP, you need to create API tokens for both JIRA and Confluence. The new MCP server uses direct API token authentication instead of browser flows.
 
-Here are some skills for general guidance when using Atlassian MCP:
+**Setup Steps:**
+1. **Create Atlassian API Token:**
+   - Go to [Atlassian Account Settings](https://id.atlassian.com/manage-profile/security/api-tokens)
+   - Click "Create API token"
+   - Enter a label (e.g., "dx-claude MCP")
+   - Copy the generated token
+
+   ![Atlassian API Token Setup](docs/atlassian-api-token.png)
+
+2. **Update .mcp.json configuration:**
+   ```bash
+   # Edit your .mcp.json file and replace the placeholder values:
+   "CONFLUENCE_USERNAME": "your.email@niceincontact.com",
+   "CONFLUENCE_API_TOKEN": "<your-api-token-here>",
+   "JIRA_USERNAME": "your.email@niceincontact.com",
+   "JIRA_API_TOKEN": "<your-api-token-here>"
+   ```
+
+**Important Notes:**
+- Use the same API token for both JIRA and Confluence (they share authentication)
+- Replace `<username>` in the config with your actual email address
+- Never commit your actual API tokens to git (they're already in .gitignore)
+
+**Skills for Atlassian MCP:**
 - [jira-story-creation](skills/jira-story-creation/SKILL.md)
 
 #### MySQL MCP
