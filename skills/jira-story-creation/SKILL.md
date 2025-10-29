@@ -2,7 +2,7 @@
 name: "JIRA: Create Story"
 description: "Create a new JIRA Story with proper structure, fields, and acceptance criteria for the Digital Prague team"
 when_to_use: "When user requests creating a new JIRA story or ticket for development work"
-allowed-tools: "mcp__atlassian__createJiraIssue, mcp__atlassian__getAccessibleAtlassianResources, AskUserQuestion"
+allowed-tools: "mcp__atlassian__jira_create_issue, AskUserQuestion"
 ---
 
 # Create Story in JIRA

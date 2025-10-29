@@ -145,6 +145,61 @@ if file_exists ".mcp.json"; then
     else
         print_warning ".mcp.json GitHub token validation skipped (jq not available)"
     fi
+
+    # Validate Atlassian tokens
+    if command_exists jq; then
+        CONFLUENCE_TOKEN=$(jq -r '.mcpServers.atlassian.env.CONFLUENCE_API_TOKEN // empty' .mcp.json 2>/dev/null)
+        JIRA_TOKEN=$(jq -r '.mcpServers.atlassian.env.JIRA_API_TOKEN // empty' .mcp.json 2>/dev/null)
+        CONFLUENCE_USER=$(jq -r '.mcpServers.atlassian.env.CONFLUENCE_USERNAME // empty' .mcp.json 2>/dev/null)
+        JIRA_USER=$(jq -r '.mcpServers.atlassian.env.JIRA_USERNAME // empty' .mcp.json 2>/dev/null)
+
+        # Check Confluence token
+        if [ -n "$CONFLUENCE_TOKEN" ] && [ "$CONFLUENCE_TOKEN" != "null" ] && [ "$CONFLUENCE_TOKEN" != "empty" ]; then
+            if [[ "$CONFLUENCE_TOKEN" == "*****"* ]] || [[ "$CONFLUENCE_TOKEN" == "******" ]] || [[ "$CONFLUENCE_TOKEN" == "<"*">" ]]; then
+                print_warning ".mcp.json contains placeholder CONFLUENCE_API_TOKEN - update with real Atlassian API token"
+            elif [ ${#CONFLUENCE_TOKEN} -le 10 ]; then
+                print_warning ".mcp.json CONFLUENCE_API_TOKEN appears to be placeholder (too short) - update with real token"
+            else
+                print_success ".mcp.json contains CONFLUENCE_API_TOKEN"
+            fi
+        else
+            print_warning ".mcp.json missing or empty CONFLUENCE_API_TOKEN"
+        fi
+
+        # Check JIRA token
+        if [ -n "$JIRA_TOKEN" ] && [ "$JIRA_TOKEN" != "null" ] && [ "$JIRA_TOKEN" != "empty" ]; then
+            if [[ "$JIRA_TOKEN" == "*****"* ]] || [[ "$JIRA_TOKEN" == "******" ]] || [[ "$JIRA_TOKEN" == "<"*">" ]]; then
+                print_warning ".mcp.json contains placeholder JIRA_API_TOKEN - update with real Atlassian API token"
+            elif [ ${#JIRA_TOKEN} -le 10 ]; then
+                print_warning ".mcp.json JIRA_API_TOKEN appears to be placeholder (too short) - update with real token"
+            else
+                print_success ".mcp.json contains JIRA_API_TOKEN (validation requires network access)"
+            fi
+        else
+            print_warning ".mcp.json missing or empty JIRA_API_TOKEN"
+        fi
+
+        # Check usernames
+        if [ -n "$CONFLUENCE_USER" ] && [ "$CONFLUENCE_USER" != "null" ] && [ "$CONFLUENCE_USER" != "empty" ]; then
+            if [[ "$CONFLUENCE_USER" == "<username>"* ]] || [[ "$CONFLUENCE_USER" == "your.email"* ]]; then
+                print_warning ".mcp.json contains placeholder CONFLUENCE_USERNAME - update with your @niceincontact.com email"
+            else
+                print_success ".mcp.json CONFLUENCE_USERNAME configured: $CONFLUENCE_USER"
+            fi
+        else
+            print_warning ".mcp.json missing or empty CONFLUENCE_USERNAME"
+        fi
+
+        if [ -n "$JIRA_USER" ] && [ "$JIRA_USER" != "null" ] && [ "$JIRA_USER" != "empty" ]; then
+            if [[ "$JIRA_USER" == "<username>"* ]] || [[ "$JIRA_USER" == "your.email"* ]]; then
+                print_warning ".mcp.json contains placeholder JIRA_USERNAME - update with your @niceincontact.com email"
+            else
+                print_success ".mcp.json JIRA_USERNAME configured: $JIRA_USER"
+            fi
+        else
+            print_warning ".mcp.json missing or empty JIRA_USERNAME"
+        fi
+    fi
 else
     print_failure ".mcp.json not found - copy from: cp .mcp.json.dist .mcp.json"
 fi
