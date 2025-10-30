@@ -2,7 +2,7 @@
 name: "GitHub: Pull Request Review by Jira Ticket"
 description: "AI agent that reviews Jira tickets and associated Pull Requests where the user is a reviewer, ensuring alignment with task requirements"
 when_to_use: "When you need to review Jira tickets and their related PRs to verify implementation matches requirements"
-allowed-tools: "mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__getJiraIssue, mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__github__pull_request_review_write, mcp__github__add_comment_to_pending_review, mcp__github__pull_request_review_write, mcp__github__add_issue_comment, mcp__github__search_code, mcp__github__get_file_contents"
+allowed-tools: "mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__getJiraIssue, mcp__atlassian__addCommentToJiraIssue, mcp__atlassian__editJiraIssue, mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__github__pull_request_review_write, mcp__github__add_comment_to_pending_review, mcp__github__pull_request_review_write, mcp__github__add_issue_comment, mcp__github__search_code, mcp__github__get_file_contents"
 ---
 
 # GitHub Pull Request Review by Jira Ticket
@@ -12,10 +12,18 @@ Reviews Jira tickets and related Pull Requests (PRs) where the current user is a
 
 ## Essential Workflow
 
-### 1. Access Jira Ticket
+### 1. Access and Validate Jira Ticket
 - Open the Jira ticket by ticket ID
 - Read task description, acceptance criteria, notes, and comments
-- Understand the full scope of required changes
+- **Validate content clarity before proceeding**:
+  - Check if description contains "TBD", is vague, or open to multiple interpretations
+  - Identify any requirements that could be implemented in multiple ways
+  - Look for ambiguous acceptance criteria or unclear implementation details
+- **Stop and clarify if needed**:
+  - If content is unclear, halt the review process immediately
+  - Ask user specific clarifying questions about unclear requirements
+  - **Propose JIRA updates**: Summarize what changes you want to make to the JIRA ticket and get user approval before updating
+- **Only proceed with PR review after JIRA content is validated and clarified**
 
 ### 2. Find Related PRs (Where User is Reviewer)
 - Filter only PRs where current user is assigned as reviewer
