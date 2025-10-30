@@ -80,7 +80,7 @@
         "--transport=streamablehttp",
         "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=kibana"
       ]
-    }
+    },
     "chroma": {
       "command": "uvx",
       "args": [

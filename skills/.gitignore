@@ -26,6 +26,8 @@
 !github-issue-comments-reading/**
 !github-pr-comments-reading/
 !github-pr-comments-reading/**
+!github-pr-review-by-jira-ticket
+!github-pr-review-by-jira-ticket/**
 !ci-claude-interactive-pattern/
 !ci-claude-interactive-pattern/**
 !github-issue-comment-count/
