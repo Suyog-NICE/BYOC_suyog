@@ -45,6 +45,11 @@ Alternatively, if you don't have ssh setup, you can use `gh auth login` to set u
 ```
 This aggregates repository-specific skills from all cloned repositories into the global `skills/` directory, making them available to Claude across all your work.
 
+**📝 Note**: The script automatically detects your environment:
+- **Interactive mode** (default in terminals): Allows SSH password prompts when needed
+- **Quiet mode** (default in CI/automation): Suppresses git output, may prevent SSH prompts
+- **Manual override**: Use `--quiet` or `--interactive` flags to force a specific mode
+
 15. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh

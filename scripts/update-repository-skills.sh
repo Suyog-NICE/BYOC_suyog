@@ -2,8 +2,45 @@
 
 # Update Repository Skills Script
 # Synchronizes repository-specific skills with global skills directory
+#
+# Usage: update-repository-skills.sh [--quiet|--interactive]
+#   --quiet        Force quiet mode (suppresses git output, prevents SSH password prompts)
+#   --interactive  Force interactive mode (allows SSH password prompts)
+#   (auto-detect)  Default behavior: quiet in CI/non-TTY environments, interactive otherwise
 
 set -e
+
+# Smart default mode detection with manual overrides
+detect_default_mode() {
+    # Auto-detect appropriate mode based on environment
+    if [[ "$CI" == "true" ]] || [[ "$GITHUB_ACTIONS" == "true" ]] || [[ "$JENKINS_URL" != "" ]] || [[ ! -t 0 ]] || [[ ! -t 1 ]]; then
+        # In CI environment or non-interactive terminal → quiet mode
+        echo "true"
+    else
+        # Interactive terminal → interactive mode (allows SSH prompts)
+        echo "false"
+    fi
+}
+
+# Parse command line arguments and determine mode
+QUIET_MODE=$(detect_default_mode)
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --quiet)
+            QUIET_MODE=true
+            shift
+            ;;
+        --interactive)
+            QUIET_MODE=false
+            shift
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Usage: $0 [--quiet|--interactive]"
+            exit 1
+            ;;
+    esac
+done
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DX_CLAUDE_DIR="$(dirname "$SCRIPT_DIR")"
@@ -14,6 +51,11 @@ echo "🔄 Updating repository skills..."
 echo "   DX Claude: $DX_CLAUDE_DIR"
 echo "   Repos: $REPOS_DIR"
 echo "   Global Skills: $GLOBAL_SKILLS_DIR"
+if [[ "$QUIET_MODE" == "true" ]]; then
+    echo "   Mode: Quiet (git output suppressed)"
+else
+    echo "   Mode: Interactive (SSH password prompts enabled)"
+fi
 
 # Create global skills directory if it doesn't exist
 mkdir -p "$GLOBAL_SKILLS_DIR"
@@ -33,7 +75,12 @@ update_repo() {
     cd "$repo_path"
 
     # Fetch latest changes with timeout
-    if ! timeout 30 git fetch --all --quiet; then
+    local fetch_cmd="git fetch --all"
+    if [[ "$QUIET_MODE" == true ]]; then
+        fetch_cmd="$fetch_cmd --quiet"
+    fi
+
+    if ! timeout 30 $fetch_cmd; then
         echo "   ⚠️  $repo_name fetch timed out. Skipping update."
         return
     fi
@@ -46,7 +93,12 @@ update_repo() {
     fi
 
     # Pull latest changes with timeout
-    if ! timeout 30 git pull origin "$current_branch" --quiet; then
+    local pull_cmd="git pull origin $current_branch"
+    if [[ "$QUIET_MODE" == true ]]; then
+        pull_cmd="$pull_cmd --quiet"
+    fi
+
+    if ! timeout 30 $pull_cmd; then
         echo "   ⚠️  $repo_name pull timed out. Skipping update."
         return
     fi
@@ -233,6 +285,11 @@ main() {
     echo "   2. Add SKILL.md file with proper YAML frontmatter"
     echo "   3. Run this script to sync: $0"
     echo "   4. Skill will appear as repo-name-skill-name in global skills"
+    echo ""
+    echo "🔧 Script options:"
+    echo "   --quiet        Force quiet mode (suppresses git output, prevents SSH password prompts)"
+    echo "   --interactive  Force interactive mode (allows SSH password prompts)"
+    echo "   (auto-detect)  Default: quiet in CI/non-TTY environments, interactive otherwise"
 }
 
 # Run main function
