@@ -7,6 +7,8 @@ allowed-tools: "mcp__atlassian__jira_create_issue, AskUserQuestion"
 
 # Create Story in JIRA
 
+**⚠️ Check for Specialized JIRA Skills First**: This is a general-purpose JIRA story creation skill. Before using this skill, check if there are more specific JIRA skills available for your particular use case (e.g., feature toggle removal, specific ticket archetypes, etc.). Use specialized skills when available as they provide tailored templates and guidance.
+
 When creating Story in JIRA, please ensure the ticket includes the following sections and details to facilitate clear understanding and execution of the task.
 The **Acceptance Criteria** belong only in the **JIRA Acceptance Criteria (customfield_10039)**, do not include them in the **JIRA Description**.
 
