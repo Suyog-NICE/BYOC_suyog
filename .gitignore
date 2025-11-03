@@ -14,6 +14,10 @@
 !SUPERVISOR.md
 !CODEOWNERS
 !.mcp.json.dist
+!.tmux.conf.dist
+!start-claude.sh
+!start-supervisor.sh
+!start-supervisor-and-recover-session.sh
 !.claude/
 !.claude/settings.json
 !.claude/settings.local.json.dist

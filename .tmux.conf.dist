@@ -1,0 +1,36 @@
+# DX Claude tmux Configuration Template
+# Copy this file to .tmux.conf and customize as needed
+# cp .tmux.conf.dist .tmux.conf
+
+# Enable mouse scrolling only
+set -g mouse on
+
+# Use vi-style keys in copy mode (required for copy-mode-vi bindings)
+setw -g mode-keys vi
+
+# Toggle mouse mode on/off with Ctrl+b then m
+bind m set -g mouse \; display "Mouse #{?mouse,ON,OFF}"
+
+# Increase scrollback buffer size
+set -g history-limit 50000
+
+# Copy to system clipboard (uncomment the appropriate section for your OS)
+
+# === Linux (requires wl-clipboard: sudo apt install wl-clipboard) ===
+# bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "wl-copy"
+# bind -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "wl-copy"
+# bind -T copy-mode-vi TripleClick1Pane select-pane \; send-keys -X select-line \; send-keys -X copy-pipe-and-cancel "wl-copy"
+# bind -T root TripleClick1Pane select-pane -t = \; copy-mode -H \; send-keys -X select-line \; send-keys -X copy-pipe-and-cancel "wl-copy"
+# # Right-click pastes from clipboard
+# bind -n MouseDown3Pane run-shell "wl-paste | tmux load-buffer - && tmux paste-buffer"
+
+# === macOS ===
+# bind -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "pbcopy"
+# bind -T copy-mode-vi MouseDragEnd1Pane send-keys -X copy-pipe-and-cancel "pbcopy"
+# bind -T copy-mode-vi TripleClick1Pane select-pane \; send-keys -X select-line \; send-keys -X copy-pipe-and-cancel "pbcopy"
+# bind -T root TripleClick1Pane select-pane -t = \; copy-mode -H \; send-keys -X select-line \; send-keys -X copy-pipe-and-cancel "pbcopy"
+# # Right-click pastes from clipboard
+# bind -n MouseDown3Pane run-shell "pbpaste | tmux load-buffer - && tmux paste-buffer"
+
+# If you don't want clipboard integration, just disable the right-click menu:
+# unbind-key -n MouseDown3Pane

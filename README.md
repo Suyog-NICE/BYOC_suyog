@@ -24,6 +24,7 @@ npm install -g @anthropic-ai/claude-code
 ```sh
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
+cp .tmux.conf.dist .tmux.conf
 ```
 13. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
@@ -184,6 +185,49 @@ set -g default-command '/bin/zsh -f'
 
 ### TMux tips
 
+#### Configuration
+tmux loads configuration from exactly one file, searching these locations in priority order when started via the `start-*.sh` scripts:
+
+1. **Project-specific config** (`.tmux.conf` in this dx-claude directory) - Used by the start-supervisor scripts when present
+2. **User config** (`~/.tmux.conf` in your home directory) - Used when no project-specific config exists
+3. **System defaults** - Used when no config files are found
+
+The DX Claude environment provides a template that you can customize for this project:
+
+```bash
+cp .tmux.conf.dist .tmux.conf
+```
+
+**Important:** tmux uses exactly ONE configuration file - it does not combine or merge multiple files. When the supervisor scripts find `.tmux.conf` in the dx-claude directory, they use `tmux -f .tmux.conf` which loads ONLY that file and ignores your `~/.tmux.conf`. If no local `.tmux.conf` exists, tmux will search for and use your `~/.tmux.conf` instead.
+
+#### Mouse Mode and Text Selection
+By default, mouse mode is enabled in the DX Claude tmux configuration to make scrolling through history work smoothly.
+
+**Selecting and Copying Text:**
+When mouse mode is enabled, **hold down Shift** while selecting text to suppress tmux from capturing the mouse input. This allows you to:
+- Select text normally with your mouse
+- Copy text using your terminal's standard copy functionality (Ctrl+Shift+C or right-click → Copy)
+
+**Clipboard Integration (Optional, Recommended):**
+The `.tmux.conf.dist` template includes enhanced clipboard integration that provides seamless copy/paste between tmux and your system clipboard when mouse mode is enabled. To enable this:
+
+1. **Choose your platform section** in `.tmux.conf` and uncomment the appropriate lines:
+   - **Linux:** Requires `wl-clipboard` (`sudo apt install wl-clipboard`)
+   - **macOS:** Uses built-in `pbcopy`/`pbpaste`
+
+2. **Enhanced clipboard features when enabled:**
+   - **Triple-click any line** → automatically copies to system clipboard
+   - **Drag-select text** → automatically copies to system clipboard
+   - **Press `y` in copy mode** → copies selection to system clipboard
+   - **Right-click** → pastes from system clipboard
+
+**Toggling Mouse Mode:**
+- **Ctrl+b then m** - Toggles mouse mode on/off
+- When toggled, tmux will display "Mouse ON" or "Mouse OFF" to confirm the current state
+
+**Note:** The clipboard integration requires the vi-style keys setting (`setw -g mode-keys vi`) which is included in the template. Without this setting, the clipboard bindings won't work properly.
+
+#### Basic Commands
 - `ctrl-b :` - start command mode
   - `kill-window` - kill current window
 - `ctrl-b n` - go to next window
