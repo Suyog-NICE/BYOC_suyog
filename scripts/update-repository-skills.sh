@@ -10,6 +10,8 @@ DX_CLAUDE_DIR="$(dirname "$SCRIPT_DIR")"
 REPOS_DIR="$DX_CLAUDE_DIR/repos"
 GLOBAL_SKILLS_DIR="$DX_CLAUDE_DIR/skills"
 
+source "$(dirname "$0")/lib/git_smart.sh"
+
 echo "🔄 Updating repository skills..."
 echo "   DX Claude: $DX_CLAUDE_DIR"
 echo "   Repos: $REPOS_DIR"
@@ -32,9 +34,9 @@ update_repo() {
 
     cd "$repo_path"
 
-    # Fetch latest changes with timeout
-    if ! timeout 30 git fetch --all --quiet; then
-        echo "   ⚠️  $repo_name fetch timed out. Skipping update."
+    # Fetch latest changes
+    if ! git_smart fetch --all; then
+        echo "   ⚠️  $repo_name fetch failed. Skipping update."
         return
     fi
 
@@ -45,9 +47,9 @@ update_repo() {
         return
     fi
 
-    # Pull latest changes with timeout
-    if ! timeout 30 git pull origin "$current_branch" --quiet; then
-        echo "   ⚠️  $repo_name pull timed out. Skipping update."
+    # Pull latest changes
+    if ! git_smart pull origin "$current_branch"; then
+        echo "   ⚠️  $repo_name pull failed. Skipping update."
         return
     fi
     echo "   ✅ $repo_name updated to latest $current_branch"
