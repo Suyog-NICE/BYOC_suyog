@@ -229,11 +229,6 @@ else
     print_failure ".tmux.conf not found - copy from: cp .tmux.conf.dist .tmux.conf"
 fi
 
-if file_exists ".tmux.conf.dist"; then
-    print_success ".tmux.conf.dist template available"
-else
-    print_warning ".tmux.conf.dist template missing"
-fi
 
 # 3. System Configuration
 print_header "System Configuration"
