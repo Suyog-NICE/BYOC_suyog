@@ -54,6 +54,14 @@ Analyze these file categories in order:
 - `.claude/settings*.json` - Tool permissions
 - `.mcp.json` (if exists) - Local overrides
 
+**Important Configuration File Distinction**:
+- `.mcp.json.dist` - Distribution template for shared/public MCP servers
+- `.mcp.json` - Local configuration (may contain personal/development servers)
+- `.claude/settings*.json` - Tool permissions and enabled server lists
+
+**Expected Behavior**: Local-only servers (like `dx-mcp-server`) appearing in `.mcp.json`
+but not in `.mcp.json.dist` is **normal and correct**, not an issue to fix.
+
 #### 2. Skills Documentation
 - `skills/*/SKILL.md` - All skill files
 - `skills/SKILLS.md` - Master skills index
@@ -84,14 +92,37 @@ Analyze these file categories in order:
 
 1. **Search for MCP tool references:**
    ```bash
-   grep -r "mcp__github__" **/*.md **/*.json
-   grep -r "mcp__atlassian__" **/*.md **/*.json
+   # Count references by server type
+   grep -r "mcp__github__" . --include="*.md" --include="*.json" 2>/dev/null | wc -l
+   grep -r "mcp__atlassian__" . --include="*.md" --include="*.json" 2>/dev/null | wc -l
+   grep -r "mcp__" . --include="*.md" --include="*.json" 2>/dev/null | grep -v "mcp__github__" | grep -v "mcp__atlassian__" | wc -l
+
+   # Find outdated patterns (exclude vendor/tasks/repos directories)
+   grep -r "github_get_pull_request\|github_search_pull_requests" . --include="*.md" --include="*.json" 2>/dev/null | grep -v "vendor/" | grep -v "tasks/" | grep -v "repos/"
+   grep -r "getJiraIssue\|CamelCase.*MCP" . --include="*.md" --include="*.json" 2>/dev/null | grep -v "vendor/" | grep -v "tasks/" | grep -v "repos/"
    ```
 
 2. **Update files systematically:**
    - Configuration files first (`.claude/settings*.json`)
    - Skills and agents
    - Documentation and examples
+
+### Search Scope Optimization
+
+**Include These Directories**:
+- Root documentation files (CLAUDE*.md, README.md, etc.)
+- `skills/` - Active skill definitions
+- `protocols/` - Reference documentation
+- `.claude/` - Configuration and agent files
+- `.github/` - Workflow documentation
+
+**Exclude These Directories**:
+- `vendor/` - Dependency artifacts (contains unrelated references)
+- `tasks/*/repos/` - Task-specific repository copies
+- `repos/*/vendor/` - Repository dependency caches
+
+**Reasoning**: Focus validation on actual configuration and documentation files,
+not cached dependencies that contain unrelated tool references.
 
 ### Phase 3: Verify Updates
 

@@ -133,7 +133,8 @@
       "Skill(kibana-efficiently-discover-unique-errors)",
       "Skill(kibana-general-usage)",
       "Skill(memory-long-term-management)",
-      "Skill(user-onboarding)"
+      "Skill(user-onboarding)",
+      "Skill(mcp-server-upgrade-validation)"
     ],
     "deny": [],
     "ask": []
