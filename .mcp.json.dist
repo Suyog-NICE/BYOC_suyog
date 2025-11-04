@@ -6,7 +6,7 @@
         "run", "-i", "--rm",
         "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
         "-e", "GITHUB_TOOLSETS",
-        "ghcr.io/github/github-mcp-server"
+        "ghcr.io/github/github-mcp-server:v0.20.1"
       ],
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_*****",
@@ -32,7 +32,7 @@
         "JIRA_USERNAME",
         "-e",
         "JIRA_API_TOKEN",
-        "ghcr.io/sooperset/mcp-atlassian:latest"
+        "ghcr.io/sooperset/mcp-atlassian:0.11"
       ],
       "env": {
         "CONFLUENCE_URL": "https://nice-ce-cxone-prod.atlassian.net/wiki",

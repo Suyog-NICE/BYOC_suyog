@@ -174,7 +174,7 @@ jobs:
 
 ```yaml
 with:
-  allowed_tools: 'mcp__github__create_issue_comment,mcp__github__get_issue'  # Minimal permissions
+  allowed_tools: 'mcp__github__add_issue_comment,mcp__github__issue_read'  # Minimal permissions
 ```
 
 ### Conservative Token Usage

@@ -12,6 +12,7 @@
 !CLAUDE_LOCAL_DEVELOPMENT.md
 !GLOBAL_CLAUDE_CI.md
 !SUPERVISOR.md
+!CONTRIBUTING.md
 !CODEOWNERS
 !.mcp.json.dist
 !.tmux.conf.dist

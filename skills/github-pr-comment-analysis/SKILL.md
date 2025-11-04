@@ -2,7 +2,7 @@
 name: "GitHub: PR Comment Analysis"
 description: "Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage"
 when_to_use: "When analyzing reviewer patterns, extracting technical insights from code reviews, or building knowledge from PR feedback"
-allowed-tools: "mcp__github__search_pull_requests, mcp__github__get_pull_request, mcp__github__get_pull_request_review_comments, mcp__chroma__chroma_add_documents, Write, AskUserQuestion"
+allowed-tools: "mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__chroma__chroma_add_documents, Write, AskUserQuestion"
 ---
 
 # Efficient PR Comment Analysis Protocol
