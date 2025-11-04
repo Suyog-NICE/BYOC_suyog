@@ -63,33 +63,7 @@ else
     mkdir -p "$HOOKS_TARGET_DIR"
 fi
 
-# Function to create safety hooks when no hooks/ directory exists
-create_safety_hooks() {
-    local target_dir="$1"
-    local lib_dir="$DX_CLAUDE_DIR/scripts/lib"
-
-    echo "   🛡️  Creating safety hooks (no hooks/ directory found)"
-
-    # Install pre-commit hook
-    if [[ -f "$lib_dir/pre-commit-hook.sh" ]]; then
-        cp "$lib_dir/pre-commit-hook.sh" "$target_dir/pre-commit"
-        chmod +x "$target_dir/pre-commit"
-        echo "   ✅ pre-commit (security check)"
-    else
-        echo "   ⚠️  pre-commit hook template not found at $lib_dir/pre-commit-hook.sh"
-    fi
-
-    # Install pre-push hook
-    if [[ -f "$lib_dir/pre-push-hook.sh" ]]; then
-        cp "$lib_dir/pre-push-hook.sh" "$target_dir/pre-push"
-        chmod +x "$target_dir/pre-push"
-        echo "   ✅ pre-push (branch protection)"
-    else
-        echo "   ⚠️  pre-push hook template not found at $lib_dir/pre-push-hook.sh"
-    fi
-}
-
-# Install hooks from hooks/ directory or create safety hooks
+# Install hooks from hooks/ directory
 if [[ -d "$HOOKS_SOURCE_DIR" && -n "$(ls -A "$HOOKS_SOURCE_DIR" 2>/dev/null)" ]]; then
     # Install each hook from hooks/ directory
     for hook_file in "$HOOKS_SOURCE_DIR"/*; do
@@ -105,8 +79,8 @@ if [[ -d "$HOOKS_SOURCE_DIR" && -n "$(ls -A "$HOOKS_SOURCE_DIR" 2>/dev/null)" ]]
         fi
     done
 else
-    # No hooks directory or empty - create safety hooks
-    create_safety_hooks "$HOOKS_TARGET_DIR"
+    echo "   ⚠️  No hooks found in $HOOKS_SOURCE_DIR"
+    echo "   💡 Create hook files in hooks/ directory to enable git hooks"
 fi
 
 echo ""
