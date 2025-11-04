@@ -5,6 +5,35 @@
 
 set -e
 
+# Default options
+NO_FETCH=false
+
+# Parse command line arguments
+while [[ $# -gt 0 ]]; do
+    case $1 in
+        --no-fetch)
+            NO_FETCH=true
+            shift
+            ;;
+        -h|--help)
+            echo "Usage: $0 [OPTIONS]"
+            echo ""
+            echo "Options:"
+            echo "  --no-fetch    Skip git fetch/pull operations (assume repos are up to date)"
+            echo "  -h, --help    Show this help message"
+            echo ""
+            echo "This script synchronizes repository-specific skills with the global skills directory."
+            echo "It creates symlinks for repository skills using the pattern: <repo-name>-<skill-name>"
+            exit 0
+            ;;
+        *)
+            echo "Unknown option: $1"
+            echo "Use -h or --help for usage information"
+            exit 1
+            ;;
+    esac
+done
+
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 DX_CLAUDE_DIR="$(dirname "$SCRIPT_DIR")"
 REPOS_DIR="$DX_CLAUDE_DIR/repos"
@@ -186,18 +215,28 @@ main() {
         exit 1
     fi
 
-    # Update all repositories
-    echo ""
-    echo "📡 Step 1: Updating repositories to latest master..."
-    for repo_path in "$REPOS_DIR"/*; do
-        if [[ -d "$repo_path" ]]; then
-            update_repo "$repo_path"
-        fi
-    done
+    # Update all repositories (unless --no-fetch is specified)
+    if [[ "$NO_FETCH" == true ]]; then
+        echo ""
+        echo "⏭️  Skipping repository updates (--no-fetch specified)"
+        echo "   📡 Assuming all repositories are already up to date"
+    else
+        echo ""
+        echo "📡 Step 1: Updating repositories to latest master..."
+        for repo_path in "$REPOS_DIR"/*; do
+            if [[ -d "$repo_path" ]]; then
+                update_repo "$repo_path"
+            fi
+        done
+    fi
 
     # Process skills from all repositories
     echo ""
-    echo "🔗 Step 2: Creating skill symlinks..."
+    if [[ "$NO_FETCH" == true ]]; then
+        echo "🔗 Step 1: Creating skill symlinks..."
+    else
+        echo "🔗 Step 2: Creating skill symlinks..."
+    fi
     for repo_path in "$REPOS_DIR"/*; do
         if [[ -d "$repo_path" ]]; then
             process_repo_skills "$repo_path"
@@ -206,7 +245,11 @@ main() {
 
     # Clean up broken symlinks
     echo ""
-    echo "🧹 Step 3: Cleaning up..."
+    if [[ "$NO_FETCH" == true ]]; then
+        echo "🧹 Step 2: Cleaning up..."
+    else
+        echo "🧹 Step 3: Cleaning up..."
+    fi
     cleanup_broken_symlinks
 
     # Summary
