@@ -61,14 +61,9 @@
       }
     },
     "mcp-server-docker": {
-        "command": "docker",
+        "command": "uvx",
         "args": [
-          "run",
-          "-i",
-          "--rm",
-          "-v",
-          "/var/run/docker.sock:/var/run/docker.sock",
-          "mcp-server-docker:latest"
+            "mcp-server-docker==0.2.1"
         ]
     },
     "dev-prometheus-mcp-server": {
