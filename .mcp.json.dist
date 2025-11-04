@@ -60,6 +60,12 @@
         "ALLOW_DELETE_OPERATION": "false"
       }
     },
+    "mcp-server-docker": {
+        "command": "uvx",
+        "args": [
+            "mcp-server-docker==0.2.1"
+        ]
+    },
     "dev-prometheus-mcp-server": {
       "command": "mcp-proxy",
       "args": [
