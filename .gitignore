@@ -31,8 +31,6 @@
 !docs/*
 !memory/code-reviews/**/*
 !memory/learnings/**/*
-!protocols/
-!protocols/**/*
 !mcp/
 !mcp/**/*
 !scripts/

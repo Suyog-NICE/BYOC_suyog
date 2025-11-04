@@ -112,7 +112,6 @@ but not in `.mcp.json.dist` is **normal and correct**, not an issue to fix.
 **Include These Directories**:
 - Root documentation files (CLAUDE*.md, README.md, etc.)
 - `skills/` - Active skill definitions
-- `protocols/` - Reference documentation
 - `.claude/` - Configuration and agent files
 - `.github/` - Workflow documentation
 
