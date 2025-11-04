@@ -66,72 +66,27 @@ fi
 # Function to create safety hooks when no hooks/ directory exists
 create_safety_hooks() {
     local target_dir="$1"
+    local lib_dir="$DX_CLAUDE_DIR/scripts/lib"
 
     echo "   🛡️  Creating safety hooks (no hooks/ directory found)"
 
-    # Create global pre-commit hook
-    cat > "$target_dir/pre-commit" << 'EOF'
-#!/bin/bash
-# Global pre-commit hook to prevent committing sensitive files
-# List of sensitive files that should never be committed
-sensitive_files=(
-  "mcp-config.json"
-  ".mcp.json"
-  "*.env"
-  "*.pem"
-  "*.key"
-  "*.p12"
-  "*.pfx"
-  "**/credentials.json"
-  "**/secrets.json"
-  "**/config.json"
-)
+    # Install pre-commit hook
+    if [[ -f "$lib_dir/pre-commit-hook.sh" ]]; then
+        cp "$lib_dir/pre-commit-hook.sh" "$target_dir/pre-commit"
+        chmod +x "$target_dir/pre-commit"
+        echo "   ✅ pre-commit (security check)"
+    else
+        echo "   ⚠️  pre-commit hook template not found at $lib_dir/pre-commit-hook.sh"
+    fi
 
-echo "🔍 Checking for sensitive files in commit..."
-
-# Check staged files against sensitive patterns
-for pattern in "${sensitive_files[@]}"; do
-  if git diff --cached --name-only | grep -E "^${pattern//\*/.*}$" >/dev/null 2>&1; then
-    echo ""
-    echo "🚫 SECURITY ERROR: Attempting to commit sensitive file matching pattern '$pattern'"
-    echo "📋 Staged files matching this pattern:"
-    git diff --cached --name-only | grep -E "^${pattern//\*/.*}$" | sed 's/^/   - /'
-    echo ""
-    echo "💡 These files contain sensitive information (tokens, keys, credentials)"
-    echo "🔒 Please remove them from the commit or add to .gitignore"
-    echo ""
-    echo "To unstage: git reset HEAD <filename>"
-    echo "To remove completely: git rm --cached <filename>"
-    exit 1
-  fi
-done
-
-echo "✅ No sensitive files detected in commit"
-EOF
-
-    # Create global pre-push hook
-    cat > "$target_dir/pre-push" << 'EOF'
-#!/bin/bash
-# Global pre-push hook to prevent dangerous operations
-protected_branches="master main"
-current_branch=$(git symbolic-ref HEAD | sed -e 's,.*/\(.*\),\1,')
-
-# Check for protected branch push
-for branch in $protected_branches; do
-  if [[ "$current_branch" == "$branch" ]]; then
-    echo "🚫 ERROR: Direct push to protected branch '$branch' is forbidden!"
-    echo "🔀 Please create a feature branch and use a pull request."
-    exit 1
-  fi
-done
-EOF
-
-    # Make hooks executable
-    chmod +x "$target_dir/pre-commit"
-    chmod +x "$target_dir/pre-push"
-
-    echo "   ✅ pre-commit (security check)"
-    echo "   ✅ pre-push (branch protection)"
+    # Install pre-push hook
+    if [[ -f "$lib_dir/pre-push-hook.sh" ]]; then
+        cp "$lib_dir/pre-push-hook.sh" "$target_dir/pre-push"
+        chmod +x "$target_dir/pre-push"
+        echo "   ✅ pre-push (branch protection)"
+    else
+        echo "   ⚠️  pre-push hook template not found at $lib_dir/pre-push-hook.sh"
+    fi
 }
 
 # Install hooks from hooks/ directory or create safety hooks
