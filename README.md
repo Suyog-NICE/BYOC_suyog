@@ -46,6 +46,8 @@ Alternatively, if you don't have ssh setup, you can use `gh auth login` to set u
 ```
 This aggregates repository-specific skills from all cloned repositories into the global `skills/` directory, making them available to Claude across all your work.
 
+*Note: If you have SSH key passwords and encounter repeated password prompts when running this script, see the [SSH Key Password Management](#ssh-key-password-management) section below.*
+
 15. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh
@@ -173,6 +175,67 @@ Add this to your `~/.tmux.conf`  to make `tmux` start new shells without any wra
 set -g default-shell /bin/zsh
 set -g default-command '/bin/zsh -f'
 ```
+
+## SSH Key Password Management
+
+If you have SSH keys protected with passwords and encounter repeated password prompts when running scripts like `scripts/update-repository-skills.sh`, you should consider using **keychain** to manage your SSH agent sessions.
+
+### Problem
+Scripts that perform multiple git operations (like `update-repository-skills.sh`) may prompt for your SSH key password multiple times, which can be frustrating and time-consuming.
+
+### Solution: Install and Configure Keychain
+
+**Important Note:** Keychain is sensitive to SSH key filenames. It expects standard naming conventions like:
+- `id_ed25519` (for Ed25519 keys)
+- `id_rsa` (for RSA keys)
+- `id_ecdsa` (for ECDSA keys)
+- `id_dsa` (for DSA keys, though deprecated)
+
+#### Setup Steps
+
+1. **Install keychain:**
+   ```bash
+   sudo apt update
+   sudo apt install keychain
+   ```
+
+2. **Add keychain initialization to your shell configuration** (add to `~/.bashrc` or `~/.zshrc`):
+   ```bash
+   # Initialize keychain lazily – will only prompt when SSH key is first needed
+   if [ -x "$(command -v keychain)" ]; then
+     eval "$(keychain --quiet --eval --agents ssh id_ed25519)"
+   fi
+   ```
+
+   **Replace `id_ed25519` with your actual SSH key filename**. Check your `~/.ssh/` directory to confirm the correct filename.
+
+3. **Reload your shell:**
+   ```bash
+   source ~/.bashrc
+   # or
+   source ~/.zshrc
+   ```
+
+#### How It Works
+
+- **First terminal session:** No prompt when opening a new terminal
+- **First git/SSH operation:** You'll be prompted once for your SSH key password
+- **Subsequent operations:** No additional prompts for the same WSL/terminal session
+- **Persistence:** The SSH agent runs in the background and persists until you shut down WSL (`wsl --shutdown`) or reboot
+
+#### Optional: Quieter Output
+
+If you don't want keychain to display status messages when opening terminals, use:
+```bash
+eval "$(keychain --quiet --eval --agents ssh id_ed25519)" >/dev/null 2>&1
+```
+
+#### Benefits
+
+✅ **Single password prompt per session**
+✅ **No prompts when opening new terminals**
+✅ **Works until WSL shutdown or system reboot**
+✅ **Eliminates repeated prompts during script execution**
 
 ## Useful tips
 - IMPORTANT - when you are done with the task, use `scripts/remove-task.sh <DE-12345>` to remove the task from tasks directory and clean up git worktrees
