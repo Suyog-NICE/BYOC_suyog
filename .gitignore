@@ -15,6 +15,7 @@
 !CONTRIBUTING.md
 !CODEOWNERS
 !.mcp.json.dist
+!.mcp.json.ci.dist
 !.tmux.conf.dist
 !start-claude.sh
 !start-supervisor.sh
