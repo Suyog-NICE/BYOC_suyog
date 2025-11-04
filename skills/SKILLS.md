@@ -28,6 +28,11 @@ Instructions from repository-specific skills have greater weight than global ski
 ### JIRA Workflows
 - **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
 
+### PHP Development
+- **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
+- **[php-ecs-diff](php-ecs-diff/SKILL.md)**: Performance-optimized Easy Coding Standard tool using diff commands that only process changed files instead of entire codebase for faster coding standards enforcement.
+- **[php-rector-diff](php-rector-diff/SKILL.md)**: Performance-optimized Rector refactoring tool using diff commands that only process changed files instead of entire codebase for faster refactoring workflow.
+
 ### Kibana & Log Analysis
 - **[kibana-general-instructions](kibana-general-instructions/SKILL.md)**: Foundation instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns.
 - **[kibana-chat-flow-investigation](kibana-chat-flow-investigation/SKILL.md)**: Investigate chat flow issues across multiple services (chat-window, lambda-chat-gateway, channel-integration-chat, platform-backend) using specialized Elasticsearch queries with tracing patterns and troubleshooting workflows.
