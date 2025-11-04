@@ -40,6 +40,12 @@
 !ci-sleep-command/**
 !mcp-server-upgrade-validation/
 !mcp-server-upgrade-validation/**
+!php-phpstan-analysis/
+!php-phpstan-analysis/**
+!php-ecs-diff/
+!php-ecs-diff/**
+!php-rector-diff/
+!php-rector-diff/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
