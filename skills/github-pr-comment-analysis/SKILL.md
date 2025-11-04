@@ -2,7 +2,7 @@
 name: "GitHub: PR Comment Analysis"
 description: "Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage"
 when_to_use: "When analyzing reviewer patterns, extracting technical insights from code reviews, or building knowledge from PR feedback"
-allowed-tools: "mcp__github__search_pull_requests, mcp__github__get_pull_request, mcp__github__get_pull_request_review_comments, mcp__chroma__chroma_add_documents, Write, AskUserQuestion"
+allowed-tools: "mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__chroma__chroma_add_documents, Write, AskUserQuestion"
 ---
 
 # Efficient PR Comment Analysis Protocol
@@ -18,7 +18,7 @@ Large pull requests cause "API Error: 400 Input is too long for requested model"
 ### Step 1: Search for Small PRs with Specific Reviewer (PREFERRED API)
 ```bash
 # Use search_pull_requests (5x more token-efficient than list_pull_requests)
-github_search_pull_requests(
+mcp__github__search_pull_requests(
   query: "repo:OWNER/REPO reviewed-by:REVIEWER_HANDLE -author:REVIEWER_HANDLE is:closed comments:>0",
   sort: "updated",
   perPage: 15  # Reasonable batch size with efficient search API
@@ -38,7 +38,7 @@ github_search_pull_requests(
 Before requesting review comments, check PR metadata first:
 
 ```bash
-github_get_pull_request(owner, repo, pullNumber)
+mcp__github__pull_request_read(owner, repo, pullNumber, method="get")
 ```
 
 **Filter by these metrics** (in order of importance):
@@ -59,7 +59,7 @@ github_get_pull_request(owner, repo, pullNumber)
 # Process 5-8 small PRs per session for pattern recognition
 for pr in filtered_small_prs[:8]:
     if pr.review_comments > 0 and pr.additions + pr.deletions < 300:
-        comments = github_get_pull_request_review_comments(pr.number)
+        comments = mcp__github__pull_request_read(owner, repo, pr.number, method="get_review_comments")
         analyze_patterns(comments, target_reviewer)
 ```
 
@@ -154,21 +154,21 @@ See `memory/code-reviews/platform-backend/petr-zdenek/functional-programming-cha
 
 ```bash
 # 1. Get manageable PR list with pre-filtering (using efficient search API)
-search_results = github_search_pull_requests(
+search_results = mcp__github__search_pull_requests(
   query: "repo:OWNER/REPO reviewed-by:REVIEWER_HANDLE -author:REVIEWER_HANDLE is:closed comments:>0",
   perPage: 15  # Reasonable batch with search API efficiency
 )
 
 # 2. Pre-filter by metadata before requesting comments:
 for pr in search_results[:15]:
-    pr_details = github_get_pull_request(pr.number)
+    pr_details = mcp__github__pull_request_read(owner, repo, pr.number, method="get")
 
     # Skip if no review comments or too large
     if pr_details.review_comments == 0 or pr_details.additions + pr_details.deletions > 500:
         continue
 
     # Safe to get comments - pre-filtered for size and comment existence
-    comments = github_get_pull_request_review_comments(pr.number)
+    comments = mcp__github__pull_request_read(owner, repo, pr.number, method="get_review_comments")
 
     # Filter human vs bot comments
     human_comments = filter_human_comments(comments, target_reviewer=REVIEWER_HANDLE)

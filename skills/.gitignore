@@ -38,6 +38,8 @@
 !jq-claude-bash-limitations/**
 !ci-sleep-command/
 !ci-sleep-command/**
+!mcp-server-upgrade-validation/
+!mcp-server-upgrade-validation/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

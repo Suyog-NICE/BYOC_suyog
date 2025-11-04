@@ -2,7 +2,7 @@
 name: "GitHub: Pull Request Review by Jira Ticket"
 description: "AI agent that reviews Jira tickets and associated Pull Requests where the user is a reviewer, ensuring alignment with task requirements"
 when_to_use: "When you need to review Jira tickets and their related PRs to verify implementation matches requirements"
-allowed-tools: "mcp__atlassian__getAccessibleAtlassianResources, mcp__atlassian__getJiraIssue, mcp__atlassian__addCommentToJiraIssue, mcp__atlassian__editJiraIssue, mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__github__pull_request_review_write, mcp__github__add_comment_to_pending_review, mcp__github__pull_request_review_write, mcp__github__add_issue_comment, mcp__github__search_code, mcp__github__get_file_contents"
+allowed-tools: "mcp__atlassian__jira_get_issue, mcp__atlassian__jira_add_comment, mcp__atlassian__jira_update_issue, mcp__github__search_pull_requests, mcp__github__pull_request_read, mcp__github__pull_request_review_write, mcp__github__add_comment_to_pending_review, mcp__github__add_issue_comment, mcp__github__search_code, mcp__github__get_file_contents"
 ---
 
 # GitHub Pull Request Review by Jira Ticket
