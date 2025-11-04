@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "github": {
+      "command": "mcp-server-github",
+      "args": ["--toolsets", "repos,issues,pull_requests,actions"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "$GITHUB_TOKEN"
+      }
+    },
+    "atlassian": {
+      "type": "stdio",
+      "command": "docker",
+      "args": [
+        "run",
+        "-i",
+        "--rm",
+        "-e", "CONFLUENCE_URL",
+        "-e", "CONFLUENCE_USERNAME",
+        "-e", "CONFLUENCE_API_TOKEN",
+        "-e", "JIRA_URL",
+        "-e", "JIRA_USERNAME",
+        "-e", "JIRA_API_TOKEN",
+        "ghcr.io/sooperset/mcp-atlassian:0.11"
+      ],
+      "env": {
+        "CONFLUENCE_URL": "https://nice-ce-cxone-prod.atlassian.net/wiki",
+        "CONFLUENCE_USERNAME": "dx-claude@niceincontact.com",
+        "CONFLUENCE_API_TOKEN": "$CONFLUENCE_API_TOKEN",
+        "JIRA_URL": "https://nice-ce-cxone-prod.atlassian.net",
+        "JIRA_USERNAME": "dx-claude@niceincontact.com",
+        "JIRA_API_TOKEN": "$JIRA_API_TOKEN"
+      }
+    }
+  }
+}
