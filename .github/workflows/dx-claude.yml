@@ -28,7 +28,7 @@ jobs:
           dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
           dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
           dx_claude_aws_region: 'eu-west-1'
-          atlassian_user_tokens: ${{ secrets.ATLASSIAN_USER_TOKENS }}
+          dx_claude_atlassian_user_tokens: ${{ secrets.DX_CLAUDE_ATLASSIAN_USER_TOKENS }}
 
       - name: Run Claude Assistant
         uses: BrandEmbassy/github-actions/.github/actions/dx-claude-assistant@master
