@@ -16,14 +16,26 @@ permissions:
 
 jobs:
   claude-assistant:
-    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master
-    secrets:
-      dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
-      dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
-      dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
-    with:
-      trigger_phrase: '@claude'
-      max_turns: 20
-      model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
-      dx_claude_aws_region: 'eu-west-1'
-      system_prompt_files: 'GLOBAL_CLAUDE_CI.md'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Setup DX Claude Environment
+        id: setup
+        uses: BrandEmbassy/github-actions/.github/actions/dx-claude-setup@master
+        with:
+          target_repositories: ''  # Don't clone any additional repositories
+          dx_claude_ref: ${{ github.ref_name }}
+          dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
+          dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
+          dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
+          dx_claude_aws_region: 'eu-west-1'
+          atlassian_user_tokens: ${{ secrets.ATLASSIAN_USER_TOKENS }}
+
+      - name: Run Claude Assistant
+        uses: BrandEmbassy/github-actions/.github/actions/dx-claude-assistant@master
+        with:
+          trigger_phrase: '@claude'
+          max_turns: 20
+          model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
+          system_prompt_files: 'GLOBAL_CLAUDE_CI.md'
+          github_token: ${{ steps.setup.outputs.github_token }}
+          mcp_config_file: ${{ steps.setup.outputs.mcp_config_file }}
