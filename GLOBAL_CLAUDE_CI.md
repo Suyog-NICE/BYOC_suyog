@@ -133,4 +133,4 @@ After analyzing your request, this appears to be a complex task that would requi
 - Standard Unix tools (grep, jq, find, sed, awk, git, etc.)
 - File read/write operations
 - **GitHub MCP server** - Full GitHub API access for posting comments, reading repository data, and managing issues/PRs
-- **Atlassian MCP server** - JIRA and Confluence access (read-only + comment creation) - **Available only if your GitHub username is configured in the `DX_CLAUDE_ATLASSIAN_USER_TOKENS` organization secret** - if you need Atlassian access and don't have it, ask user to read https://github.com/BrandEmbassy/dx-claude?tab=readme-ov-file#dx-claude, in particular section "Getting Atlassian MCP Access for CI Claude".
+- **Atlassian MCP server** - JIRA and Confluence access (read-only + comment creation) - **Available only if your GitHub username is configured in the `DX_CLAUDE_ATLASSIAN_USER_TOKENS` organization secret** - if you need Atlassian access and don't have it, ask user to read https://github.com/BrandEmbassy/dx-claude?tab=readme-ov-file#-getting-atlassian-mcp-access-for-ci-claude, in particular section "Getting Atlassian MCP Access for CI Claude".
