@@ -152,7 +152,7 @@ You can also invoke Claude directly from GitHub issues and pull requests! Simply
 - **Quick turnaround**: Claude responds directly in the GitHub thread within minutes
 
 ### ⚠️ Limitations compared to local usage
-- **Limited MCP access**: Only GitHub MCP is available (no JIRA, Kibana, database queries, or other external services)
+- **Limited MCP access**: GitHub MCP is always available; Atlassian MCP (JIRA/Confluence) is available only if you're configured in the system (see below)
 - **Repository scope**: Claude can only work with the specific repository where it's mentioned
 - **No persistent sessions**: Each mention starts a fresh conversation
 - **Reduced capabilities**: Complex multi-repo workflows and advanced debugging are better suited for local usage
@@ -163,6 +163,26 @@ You can also invoke Claude directly from GitHub issues and pull requests! Simply
 - Documentation updates and clarifications
 - Simple configuration changes
 - PR feedback and architectural discussions
+- JIRA ticket analysis (if Atlassian MCP access is configured)
+- Confluence documentation lookup (if Atlassian MCP access is configured)
+
+### 🔐 Getting Atlassian MCP Access for CI Claude
+
+To enable CI Claude to access JIRA and Confluence when you mention `@claude` in GitHub issues or PR comments, you need to be added to the system configuration.
+
+**📧 Contact Jiri Bok on Teams with the following information:**
+1. **Your GitHub username** (e.g., `johndoe`)
+2. **Your Atlassian username/email** (e.g., `john.doe@niceincontact.com`)
+3. **Your Atlassian API token** (create one at [Atlassian Account Settings](https://id.atlassian.com/manage-profile/security/api-tokens))
+
+**⚡ Once configured, CI Claude will have read-only access to:**
+- **JIRA**: Read tickets, search issues, browse sprints/boards, add comments to tickets
+- **Confluence**: Read pages, search documentation, browse team wikis
+
+**🔍 How to verify access:**
+When CI Claude runs, check the setup logs in the GitHub Actions workflow. You'll see either:
+- ✅ `User yourname has Atlassian credentials - including Atlassian MCP`
+- ⚠️ `User yourname has no Atlassian credentials - removing Atlassian MCP`
 
 *For complex tasks involving multiple repositories, database operations, or extensive debugging, consider using the full local dx-claude environment instead.*
 
