@@ -23,7 +23,10 @@ First, I'll run the automated verification script:
 bash skills/environment-setup-verification/verify-setup.sh
 ```
 
-This script checks all the mechanical aspects (tools, configuration files, repositories, etc.) and provides specific guidance for any issues found.
+This script checks all the mechanical aspects (tools, configuration files, repositories, AWS configuration, etc.) and provides specific guidance for any issues found.
+
+**IMPORTANT - AWS Credentials Check:**
+The script will check for a common issue where Claude Code uses `[default]` AWS credentials instead of the `awsCredentialExport` command from `.claude/settings.json`. If a `[default]` section exists in `~/.aws/credentials`, the script will warn you to remove or rename it, as this can cause AWS Bedrock permission errors.
 
 ## Step 2: GitHub MCP Integration Test
 
@@ -67,6 +70,20 @@ mcp__dx-mcp-server__current-time
 - SSH tunnel not active → `ssh <user-name>@34.212.153.83 -L 10002:do-de-mcp-server:80`
 - /etc/hosts missing → Script would have caught this
 - Server unreachable → Check VPN connectivity
+
+## AWS Configuration Issues
+
+**Common Problem: `[default]` Profile in ~/.aws/credentials**
+
+If Claude Code is not using the correct AWS credentials (indicated by permission errors with AWS Bedrock), check for this log message in `.claude/debug/latest`:
+```
+Fetched AWS caller identity, skipping AWS credential export command
+```
+
+This means Claude Code found existing AWS credentials (typically from a `[default]` profile) and is NOT running your `awsCredentialExport` command.
+
+**Solution:**
+Remove or rename the `[default]` section from `~/.aws/credentials`. The verification script will detect this issue and provide guidance.
 
 ## MCP Troubleshooting
 
