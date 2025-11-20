@@ -352,13 +352,27 @@ else
     print_failure "Git hooks not installed - run: ./scripts/install-git-hooks.sh"
 fi
 
-# 7. AWS Configuration (Optional)
-print_header "AWS Configuration (Optional)"
+# 7. AWS Configuration
+print_header "AWS Configuration"
 
 if command_exists aws; then
     print_success "AWS CLI installed"
 else
-    print_info "AWS CLI not installed (optional for some features)"
+    print_info "AWS CLI not installed (optional, but recommended)"
+fi
+
+# Check for [default] section in ~/.aws/credentials
+AWS_CREDS_FILE="$HOME/.aws/credentials"
+if [ -f "$AWS_CREDS_FILE" ]; then
+    if grep -q "^\[default\]" "$AWS_CREDS_FILE" 2>/dev/null; then
+        print_failure "~/.aws/credentials contains [default] section - Claude Code will use these credentials instead of awsCredentialExport"
+        print_info "  Remove or rename the [default] section to ensure Claude Code uses awsCredentialExport from .claude/settings.json"
+        print_info "  This prevents AWS Bedrock permission errors. See README.md 'AWS Configuration Troubleshooting' for details"
+    else
+        print_success "~/.aws/credentials has no [default] section (correct - Claude Code will use awsCredentialExport)"
+    fi
+else
+    print_info "~/.aws/credentials not found (Claude Code will use awsCredentialExport command)"
 fi
 
 if command_exists aws-vault && aws-vault list >/dev/null 2>&1; then
