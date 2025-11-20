@@ -8,25 +8,26 @@ This repo contains context and settings for using Claude Code for multi-repo DX 
 npm install -g @anthropic-ai/claude-code
 ```
 2. Follow setup steps at https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/local-environment.md#aws-cli-and-aws-sdk to have your aws config setup correctly
-3. Install [aws-vault](https://github.com/99designs/aws-vault)
-4. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
+3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` file. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
+4. Install [aws-vault](https://github.com/99designs/aws-vault)
+5. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
    - [pass](https://www.passwordstore.org/)
    - [Gnome Keyring](https://wiki.gnome.org/Projects/GnomeKeyring)
    - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac) (usually already available on macOS)
-5. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
-6. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
-7. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
-8. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
-9. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
-10. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
-11. Add `127.0.0.1        do-de-mcp-server.digeng.dev.internal` to your /etc/hosts file
-12. Copy dist files
+6. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
+7. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
+8. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
+9. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
+10. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
+11. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
+12. Add `127.0.0.1        do-de-mcp-server.digeng.dev.internal` to your /etc/hosts file
+13. Copy dist files
 ```sh
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
 cp .tmux.conf.dist .tmux.conf
 ```
-13. **Clone repositories** that you plan to work with to `repos` directory:
+14. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
 cd repos
 git clone git@github.com:BrandEmbassy/channel-integrations.git
@@ -40,7 +41,7 @@ git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
 Alternatively, if you don't have ssh setup, you can use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
 
-14. **Update repository skills**:
+15. **Update repository skills**:
 ```sh
 ./scripts/update-repository-skills.sh
 ```
@@ -48,16 +49,40 @@ This aggregates repository-specific skills from all cloned repositories into the
 
 *Note: If you have SSH key passwords and encounter repeated password prompts when running this script, see the [SSH Key Password Management](#ssh-key-password-management) section below.*
 
-15. **Install git hooks**:
+16. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh
 ```
 This installs shared git hooks (like pre-push protection for master/main branches) that help prevent common git mistakes.
 
-16. **Verify your setup**:
+17. **Verify your setup**:
 ```sh
 ./scripts/verify-setup.sh
 ```
+
+### AWS Configuration Troubleshooting
+
+**IMPORTANT**: If Claude Code is not using your `awsCredentialExport` command from `.claude/settings.json`, check your `~/.aws/credentials` file for a `[default]` section.
+
+**The Problem:**
+Claude Code prioritizes AWS credentials in this order:
+1. Existing valid AWS credentials in environment (including `[default]` profile)
+2. The `awsCredentialExport` command from `.claude/settings.json`
+
+If you have a `[default]` section in `~/.aws/credentials`, Claude Code will use those credentials and skip running your `awsCredentialExport` command. This often leads to AWS Bedrock permission errors because the default credentials don't have the necessary permissions.
+
+**How to Detect:**
+Look for this log message in `~/.claude/debug/latest`:
+```
+Fetched AWS caller identity, skipping AWS credential export command
+```
+
+This indicates Claude Code found existing AWS credentials and is NOT using your `awsCredentialExport` command.
+
+**Solution:**
+Remove or rename the `[default]` section from `~/.aws/credentials`:
+
+After making this change, restart Claude Code to ensure it uses the `awsCredentialExport` command from your settings.
 
 ### Configuring MCP servers
 
