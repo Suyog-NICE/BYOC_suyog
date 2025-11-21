@@ -135,31 +135,6 @@ After analyzing your request, this appears to be a complex task that would requi
 - **ChromaDB MCP server** - Long-term memory for storing learnings, code review insights, and institutional knowledge - See `memory-long-term-management` skill and `repos/github-actions/.github/instructions/GLOBAL_CLAUDE_CI.md` for detailed usage instructions
 - **Atlassian MCP server** - JIRA and Confluence access (read-only + comment creation) - **Available only if your GitHub username is configured in the `DX_CLAUDE_ATLASSIAN_USER_TOKENS` organization secret** - if you need Atlassian access and don't have it, ask user to read https://github.com/BrandEmbassy/dx-claude?tab=readme-ov-file#-getting-atlassian-mcp-access-for-ci-claude, in particular section "Getting Atlassian MCP Access for CI Claude".
 
-### Handling ChromaDB MCP Unavailability
-
-**If ChromaDB MCP is not available** during your execution:
-
-1. **Explain to the user** that long-term memory features are not available because ChromaDB MCP is not configured
-2. **Provide configuration instructions**: Ask them to update the dx-claude GitHub Action configuration in their repository
-3. **Specifically, they need to add** the ChromaDB authorization secret to `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master`:
-   ```yaml
-   dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
-   ```
-4. **DO NOT attempt to store memory in files** - files will not persist between GitHub Actions runs, making file-based memory storage pointless in CI environment
-
-**Example user communication when ChromaDB is unavailable:**
-```markdown
-⚠️ **Long-term memory not available**: I cannot store learnings from this review because ChromaDB MCP is not configured for this repository.
-
-To enable long-term memory features, please update your dx-claude GitHub Action configuration in `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master` to include:
-
-\`\`\`yaml
-dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
-\`\`\`
-
-Note: The `DX_CLAUDE_CHROMA_AUTHORIZATION` secret should already be configured at the organization level.
-```
-
 ## 🧠 Proactive Learning Identification
 
 **YOU ARE ENCOURAGED** to autonomously identify and store valuable learnings from code reviews and PR feedback. This builds institutional knowledge for the entire team.
@@ -232,6 +207,36 @@ Follow this workflow:
 - Explain why you're uncertain (contradiction, unclear scope, etc.)
 - Let developers decide whether to store manually
 - DON'T store potentially incorrect or contradictory knowledge
+
+### When ChromaDB MCP is Not Available
+
+**If you've identified a valuable learning but ChromaDB MCP is not available:**
+
+1. **Post a GitHub comment** explaining the learning you identified and that you cannot store it
+2. **Provide configuration instructions** so they can enable ChromaDB for future runs:
+   - They need to update `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master`
+   - Add: `dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}`
+3. **DO NOT attempt to store the learning in files** - files will not persist between GitHub Actions runs
+
+**Example comment format when ChromaDB is unavailable:**
+```markdown
+### 🧠 Learning Opportunity Identified (Not Stored)
+
+**Discovery**: [1-2 sentence summary of the valuable learning you identified]
+
+**What I Would Have Stored**:
+[Brief outline of the learning - Context, Problem, Solution, When to Apply]
+
+⚠️ **Unable to store**: ChromaDB MCP is not configured for this repository.
+
+**To enable long-term memory for future CI runs**, update your dx-claude GitHub Action configuration in `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master` to include:
+
+\`\`\`yaml
+dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
+\`\`\`
+
+Note: The `DX_CLAUDE_CHROMA_AUTHORIZATION` secret should already be configured at the organization level.
+```
 
 ### Examples of Good Learnings
 
