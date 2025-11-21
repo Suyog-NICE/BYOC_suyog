@@ -110,6 +110,7 @@ Use the `memory-long-term-management` skill to search for:
 - Technical patterns and best practices
 - Historical decisions and their reasoning
 - Component relationships and dependencies
+- Expert knowledge (explicit statements like "Person X is expert in Y, Z")
 - Expert attribution from code review learnings (who provided the insight)
 ```
 
@@ -118,6 +119,7 @@ Use the `memory-long-term-management` skill to search for:
 - Architecture and design questions
 - Best practices and patterns
 - Technical decisions and trade-offs
+- Finding who is expert in specific areas
 - Finding who provided specific architectural insights or patterns
 
 **Example searches:**
@@ -125,6 +127,7 @@ Use the `memory-long-term-management` skill to search for:
 - "feature toggle removal process"
 - "elasticsearch query patterns"
 - "oauth authentication flow"
+- "expert authentication" or "expert oauth" (to find stored expertise)
 - Search for specific area/pattern to see which reviewers provided insights
 
 #### 2. Confluence Search (If Available)
@@ -202,11 +205,14 @@ For knowledge base questions, follow this workflow:
 5. **Cite Sources**: Always reference where information came from (ChromaDB, Confluence URL, file:line)
 
 #### Expert Identification Questions ("Who is the expert in X?")
-1. **ChromaDB First**: Search for learnings in that area to see who provided insights
+1. **ChromaDB First**: Search for:
+   - Explicit expertise statements (e.g., "Person X is expert in authentication")
+   - Learnings in that area to see who provided insights
+   - Area-specific knowledge with author attribution
 2. **Git History**: Analyze commit history for frequent contributors
 3. **Confluence**: Search for team ownership pages (if available)
-4. **Synthesize**: Combine git stats with learning attribution
-5. **Provide Context**: Include both activity level and expertise evidence
+4. **Synthesize**: Combine explicit expertise, git stats, and learning attribution
+5. **Provide Context**: Include both stated expertise and activity evidence
 
 **Example (General Knowledge):**
 ```markdown
@@ -226,18 +232,19 @@ For knowledge base questions, follow this workflow:
 
 **Example (Expert Identification):**
 ```markdown
-@username Based on git history and institutional knowledge:
+@username Based on institutional knowledge and git history:
+
+**From ChromaDB learnings** (explicit expertise):
+- Found learning stating: "@developer2 is expert in authentication flows, OAuth, and JWT implementation"
+- @developer1 provided insights on "Constructor Visibility and Inheritance Patterns"
+- @developer2 also authored "Functional Programming Patterns" and "Performance Optimization" learnings
 
 **Top contributors to authentication module** (git log analysis):
 1. @developer1 - 67 commits, most recent work on OAuth flows
 2. @developer2 - 43 commits, JWT implementation and token validation
 3. @developer3 - 38 commits, authentication middleware refactoring
 
-**From ChromaDB learnings**:
-- @developer2 provided insights on "Functional Programming Patterns" and "Performance Optimization"
-- @developer1 reviewed "Constructor Visibility and Inheritance Patterns"
-
-**Recommendation**: For authentication architecture questions, @developer2 or @developer1 would be excellent resources based on their commit history and code review insights.
+**Recommendation**: @developer2 is the documented expert in authentication (per stored knowledge). For recent implementation details, @developer1 has been most active. Both would be excellent resources depending on whether you need architectural guidance (developer2) or current implementation details (developer1).
 ```
 
 ### When No Knowledge Found
