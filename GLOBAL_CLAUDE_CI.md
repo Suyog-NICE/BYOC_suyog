@@ -216,3 +216,33 @@ See `memory/code-reviews/platform-backend/` for reference patterns:
 - "Naming Clarity and Middleware Design Patterns" - Avoiding misleading names
 
 These capture **expert reasoning**, **trade-offs**, and **context** - not just rules.
+
+### When ChromaDB MCP is Not Available
+
+**If you've identified a valuable learning but ChromaDB MCP is not available:**
+
+1. **Post a GitHub comment** explaining the learning you identified and that you cannot store it
+2. **Provide configuration instructions** so they can enable ChromaDB for future runs:
+   - They need to update `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master`
+   - Add: `dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}`
+3. **DO NOT attempt to store the learning in files** - files will not persist between GitHub Actions runs
+
+**Example comment format when ChromaDB is unavailable:**
+```markdown
+### 🧠 Learning Opportunity Identified (Not Stored)
+
+**Discovery**: [1-2 sentence summary of the valuable learning you identified]
+
+**What I Would Have Stored**:
+[Brief outline of the learning - Context, Problem, Solution, When to Apply]
+
+⚠️ **Unable to store**: ChromaDB MCP is not configured for this repository.
+
+**To enable long-term memory for future CI runs**, update your dx-claude GitHub Action configuration in `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master` to include:
+
+\`\`\`yaml
+dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
+\`\`\`
+
+Note: The `DX_CLAUDE_CHROMA_AUTHORIZATION` secret should already be configured at the organization level.
+```
