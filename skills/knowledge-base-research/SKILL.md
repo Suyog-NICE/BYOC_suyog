@@ -33,16 +33,28 @@ Use this skill when users ask:
    - Check if other documentation defines it
 
 3. **Maximum 2 attempts total** - Don't spend excessive time on acronym lookup
-   - If still unclear after 2 attempts, ask the user for clarification
+   - If still unclear after 2 attempts, **explicitly admit** you couldn't resolve the acronym
    - Don't guess or make assumptions about undefined acronyms
+   - Suggest to the user that if the acronym is relevant, it should be added to the DX Dictionary: https://nice-ce-cxone-prod.atlassian.net/wiki/spaces/IN/pages/2635726898/DX+Dictionary
 
-**Example workflow:**
+**Example workflow (acronym found):**
 ```
 User asks: "How does the DFO integrate with ACD?"
 
 1. Check DX Dictionary for "DFO" and "ACD"
 2. Found: DFO = Digital First Omnichannel, ACD = Automatic Call Distribution
 3. Now proceed with main research using correct terminology
+```
+
+**Example workflow (acronym not found):**
+```
+User asks: "How does the XYZ module work with authentication?"
+
+1. Check DX Dictionary for "XYZ" - not found
+2. Confluence search for "XYZ" - no relevant results
+3. Response: "I couldn't find a definition for 'XYZ' in the DX Dictionary or Confluence.
+   Could you clarify what XYZ refers to? If this is a relevant acronym used in your team,
+   consider adding it to the DX Dictionary: https://nice-ce-cxone-prod.atlassian.net/wiki/spaces/IN/pages/2635726898/DX+Dictionary"
 ```
 
 **Note**: This only applies if Atlassian MCP is available. If not, skip acronym lookup and proceed with research or ask user for clarification.
