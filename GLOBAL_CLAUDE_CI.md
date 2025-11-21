@@ -208,6 +208,15 @@ Follow this workflow:
 - Let developers decide whether to store manually
 - DON'T store potentially incorrect or contradictory knowledge
 
+### Examples of Good Learnings
+
+See `memory/code-reviews/platform-backend/` for reference patterns:
+- "Functional Programming Chain Optimization" - When to use foreach over array_map chains
+- "Constructor Visibility and Inheritance Patterns" - Protected vs public based on inheritance
+- "Naming Clarity and Middleware Design Patterns" - Avoiding misleading names
+
+These capture **expert reasoning**, **trade-offs**, and **context** - not just rules.
+
 ### When ChromaDB MCP is Not Available
 
 **If you've identified a valuable learning but ChromaDB MCP is not available:**
@@ -237,12 +246,3 @@ dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
 
 Note: The `DX_CLAUDE_CHROMA_AUTHORIZATION` secret should already be configured at the organization level.
 ```
-
-### Examples of Good Learnings
-
-See `memory/code-reviews/platform-backend/` for reference patterns:
-- "Functional Programming Chain Optimization" - When to use foreach over array_map chains
-- "Constructor Visibility and Inheritance Patterns" - Protected vs public based on inheritance
-- "Naming Clarity and Middleware Design Patterns" - Avoiding misleading names
-
-These capture **expert reasoning**, **trade-offs**, and **context** - not just rules.
