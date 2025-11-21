@@ -36,12 +36,13 @@ The long-term memory system serves as Claude's institutional memory, storing kno
   "category": "code_review|architecture|process|team_preference|technical_solution",
   "source_person": "Name of person who provided the information",
   "source_type": "user_feedback|code_review|documentation|meeting|observation",
+  "source_url": "REQUIRED: Full GitHub PR/issue URL or 'user:username' for direct requests",
   "validation_status": "user_approved|claude_inferred|needs_validation",
   "created_date": "YYYY-MM-DD",
   "last_updated": "YYYY-MM-DD",
   "project_context": "platform-backend|general|specific-project-name",
   "confidence_level": "high|medium|low",
-  "tags": "comma,separated,tags"
+  "tags": "REQUIRED: Rich comma-separated keywords for discoverability"
 }
 ```
 
@@ -115,6 +116,8 @@ This ensures all memory content is transparent, reviewable, and editable before 
 
 ### Adding Learnings
 
+#### For Interactive Sessions (Local Development)
+
 1. **Identification**: When you encounter potentially valuable knowledge, pause and evaluate:
    - Is this insight reusable?
    - Could this help in future similar situations?
@@ -149,6 +152,84 @@ This ensures all memory content is transparent, reviewable, and editable before 
      documents: ["Detailed description of the learning with context and examples"]
      ids: ["learning_YYYY-MM-DD_HH-MM_category"]
      metadatas: [metadata_object]
+   ```
+
+#### For CI Environment (Autonomous)
+
+When running in CI (GitHub Actions), follow this autonomous workflow:
+
+1. **Learning Identification**: Proactively identify learning opportunities from code reviews:
+   - Architectural insights and "what to watch out for"
+   - Do's and don'ts that aren't simple coding standards
+   - Reviewer-specific patterns and philosophies
+   - Context where certain approaches are preferred
+
+2. **Validation Against Existing Documentation**:
+   ```bash
+   # Check if already documented in repository
+   grep -r "relevant keywords" .github/copilot-instructions.md .github/instructions/
+   ```
+   - If found in repository docs → Skip, already documented
+   - If not found → Continue to ChromaDB check
+
+3. **Search for Similar Learnings**:
+   ```bash
+   mcp__chroma__chroma_query_documents
+     collection_name: "learnings"
+     query_texts: ["brief description of the learning"]
+     n_results: 3
+     include: ["documents", "metadatas", "distances"]
+   ```
+   - Review top 3 results for similarity
+   - Check if learning contradicts or enhances existing knowledge
+
+4. **Decision Making**:
+   - **No similar learning found** → Create new learning
+   - **Similar learning found, enhancement** → Update existing learning
+   - **Similar learning found, contradiction** → Report to user, don't update
+   - **Already in repo docs** → Skip storage
+
+5. **Report to User** (MANDATORY via GitHub comment):
+   ```
+   ### 🧠 Learning Opportunity Identified
+
+   **Discovery**: [Brief description]
+
+   **Validation Steps**:
+   ✅ Verified not in `.github/copilot-instructions.md` or `.github/instructions/**`
+   ✅ Searched ChromaDB for similar learnings
+
+   **Action Taken**:
+   - [Created new learning | Updated existing learning | No action due to contradiction]
+
+   **Details**: [Explanation of what was stored/updated and why]
+   ```
+
+6. **Storage** (autonomous in CI):
+   ```bash
+   # For new learnings - MUST include source_url and rich tags
+   mcp__chroma__chroma_add_documents
+     collection_name: "learnings"
+     documents: ["Detailed markdown-formatted learning with ## Keywords section at end"]
+     ids: ["learning_YYYY-MM-DD_HH-MM_category"]
+     metadatas: [{
+       "category": "code_review",
+       "source_person": "Reviewer Name",
+       "source_type": "code_review",
+       "source_url": "https://github.com/BrandEmbassy/repo/pull/12345",
+       "validation_status": "claude_inferred",
+       "created_date": "YYYY-MM-DD",
+       "project_context": "platform-backend",
+       "confidence_level": "high",
+       "tags": "detailed,comma,separated,keywords,for,discoverability"
+     }]
+
+   # For updates (if ChromaDB supports updates, otherwise add with note)
+   mcp__chroma__chroma_add_documents
+     collection_name: "learnings"
+     documents: ["Updated learning with [UPDATED: date] note"]
+     ids: ["learning_YYYY-MM-DD_HH-MM_category_v2"]
+     metadatas: [{updated metadata with original source_url preserved}]
    ```
 
 ### Adding Work History
@@ -254,6 +335,65 @@ mcp__chroma__chroma_get_documents
   include: ["documents", "metadatas"]
 ```
 
+## Discoverability: Making Learnings Searchable
+
+**CRITICAL**: The value of stored knowledge depends on how easily it can be found. Every learning must be optimized for future retrieval.
+
+### Required Elements for Discoverability
+
+1. **Rich Keywords Section** (MANDATORY at end of document):
+   ```markdown
+   ## Keywords
+   `primary_concept`, `secondary_concept`, `technology`, `pattern_name`, `problem_domain`, `reviewer_name`, `specific_terms`, `related_concepts`, `class_names`, `method_names`
+   ```
+
+2. **Source Attribution** (MANDATORY in metadata):
+   - **From PR/Issue**: Full GitHub URL `https://github.com/BrandEmbassy/repo/pull/12345`
+   - **From User Request**: `user:github_username` or `user:Full Name`
+
+3. **Comprehensive Tags in Metadata**:
+   - Technical terms (e.g., `array_map`, `foreach`, `functional_programming`)
+   - Domain concepts (e.g., `skill_processing`, `routing_queues`)
+   - Pattern names (e.g., `code_simplification`, `readability`)
+   - Reviewer patterns (e.g., `petr_zdenek_pattern`)
+   - Problem types (e.g., `performance_optimization`, `naming_clarity`)
+
+### Example: Well-Discoverable Learning
+
+From `memory/code-reviews/platform-backend/petr-zdenek/functional-programming-chain-optimization.md`:
+
+```markdown
+# Functional Programming Chain Optimization
+
+## Context
+**Reviewer**: Petr Zdenek (ptrzdnk)
+**Source**: PR #19916 - Array processing for skill IDs
+**Source URL**: https://github.com/BrandEmbassy/platform-backend/pull/19916
+**Date**: 2025-09-29
+**Domain**: PHP, Array Processing, Code Readability
+
+[... learning content ...]
+
+## Keywords
+`array_map`, `array_filter`, `array_values`, `foreach`, `functional programming`,
+`readability`, `PHP arrays`, `code simplification`, `performance optimization`,
+`skill processing`, `routing queues`, `petr_zdenek`
+```
+
+**Why this works**:
+- ✅ **11+ keywords** covering concepts, technologies, people, patterns
+- ✅ **Source URL** links directly to PR for full context
+- ✅ **Reviewer name** in keywords helps find reviewer-specific patterns
+- ✅ **Technical terms** (`array_map`, `array_filter`) match code searches
+- ✅ **Domain concepts** (`skill processing`, `routing queues`) match problem context
+
+### Search Scenarios This Enables
+
+1. **"Find Petr's feedback on array operations"** → Keywords: `petr_zdenek`, `array_map`, `PHP arrays`
+2. **"What did we learn about foreach vs functional?"** → Keywords: `foreach`, `functional programming`
+3. **"Performance optimization patterns"** → Keywords: `performance optimization`, `code simplification`
+4. **"Routing queue processing insights"** → Keywords: `routing queues`, `skill processing`
+
 ## Memory Maintenance
 
 ### Regular Cleanup (Monthly)
@@ -309,16 +449,29 @@ User: "The PR reviewer mentioned we should always validate input parameters at t
 Claude: "That's a valuable insight about API security practices. Would you like me to remember this as a code review learning? It could help ensure consistent input validation in future work."
 
 [After user approval]
-Document: "API Input Validation Best Practice: Always validate input parameters at the API boundary (controller/endpoint level) in addition to service layer validation. This provides defense in depth and ensures validation occurs even if service layer is bypassed. Particularly important for security-critical applications."
+Document: "API Input Validation Best Practice
+
+## Context
+**Reviewer**: Jane Doe
+**Source**: https://github.com/BrandEmbassy/platform-backend/pull/15432
+**Date**: 2025-01-20
+**Domain**: API Security, Input Validation
+
+Always validate input parameters at the API boundary (controller/endpoint level) in addition to service layer validation. This provides defense in depth and ensures validation occurs even if service layer is bypassed. Particularly important for security-critical applications.
+
+## Keywords
+`api validation`, `input validation`, `security`, `defense in depth`, `api boundary`,
+`controller validation`, `service layer`, `best practice`, `jane_doe`, `platform-backend`"
 
 Metadata: {
   "category": "code_review",
-  "source_person": "PR Reviewer Name",
+  "source_person": "Jane Doe",
   "source_type": "code_review",
+  "source_url": "https://github.com/BrandEmbassy/platform-backend/pull/15432",
   "validation_status": "user_approved",
   "confidence_level": "high",
   "project_context": "platform-backend",
-  "tags": "security,validation,api,best_practice"
+  "tags": "api_validation,input_validation,security,defense_in_depth,api_boundary,best_practice,jane_doe"
 }
 ```
 
@@ -326,6 +479,7 @@ Metadata: {
 ```
 Document: "Feature Toggle Removal - Thread Focus API
 
+**Source**: https://github.com/BrandEmbassy/platform-backend/pull/19845 (or user:jiri-bok if direct request)
 **Objective**: Remove 'thread-focus-api' feature toggle from platform-backend after full rollout
 **Approach**: Systematic removal of toggle infrastructure while hardcoding to enabled state
 **Challenges**:
@@ -338,7 +492,11 @@ Document: "Feature Toggle Removal - Thread Focus API
 - Hardcoded feature to '1' instead of removing functionality
 **Outcome**: Clean removal with no functional changes to end users
 **Lessons Learned**: Feature toggle removal requires comprehensive reference search and systematic test updates
-**Collaboration Notes**: User provided guidance on protocol usage and verification steps"
+**Collaboration Notes**: User provided guidance on protocol usage and verification steps
+
+## Keywords
+`feature_toggle`, `cleanup`, `refactor`, `thread_focus_api`, `platform-backend`,
+`test_snapshots`, `toggle_removal`, `hardcoding`, `grep`, `systematic_removal`"
 
 Metadata: {
   "task_type": "feature",
@@ -346,9 +504,10 @@ Metadata: {
   "completion_date": "2024-01-20",
   "duration_estimate": "days",
   "difficulty": "medium",
+  "source_url": "https://github.com/BrandEmbassy/platform-backend/pull/19845",
   "jira_id": "DE-123456",
   "technologies_used": "php,phpunit,grep",
-  "tags": "feature_toggle,cleanup,refactor"
+  "tags": "feature_toggle,cleanup,refactor,thread_focus_api,test_snapshots,toggle_removal"
 }
 ```
 

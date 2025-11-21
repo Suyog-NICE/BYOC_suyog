@@ -141,6 +141,31 @@ Can be used to query information from Kibana. Here are some skills for general g
  - [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md)
  - [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md)
 
+#### ChromaDB MCP
+
+ChromaDB enables Claude's long-term memory system for storing and retrieving institutional knowledge across conversations.
+
+**Setup Steps:**
+1. **Get ChromaDB credentials:**
+   - Find credentials in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
+   - Look for the "ChromaDB - dx-claude" entry
+
+2. **Update .mcp.json configuration:**
+   ```bash
+   # Edit your .mcp.json file and replace the placeholder:
+   # Find the chroma section and update the last argument with the credentials from KeePass
+   "--custom-auth-credentials",
+   "REPLACE_WITH_YOUR_CREDENTIALS"
+   ```
+
+**Skills for ChromaDB MCP:**
+- [memory-long-term-management](skills/memory-long-term-management/SKILL.md)
+
+**Important Notes:**
+- ChromaDB credentials are shared and must not be committed to git (already in .gitignore)
+- The memory system is optional but highly recommended for maintaining institutional knowledge
+- If ChromaDB is unavailable, Claude will continue working normally without memory capabilities
+
 ## Getting started
 
 ### 🚀 First time using dx-claude?

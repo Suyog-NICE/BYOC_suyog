@@ -30,6 +30,22 @@
         "JIRA_USERNAME": "dx-claude@niceincontact.com",
         "JIRA_API_TOKEN": "$JIRA_API_TOKEN"
       }
+    },
+    "chroma": {
+      "command": "uvx",
+      "args": [
+        "chroma-mcp",
+        "--client-type",
+        "http",
+        "--host",
+        "chromadb-be-eu1.dfo.tools",
+        "--port",
+        "443",
+        "--ssl",
+        "true",
+        "--custom-auth-credentials",
+        "$CHROMA_AUTH_CREDENTIALS"
+      ]
     }
   }
 }
