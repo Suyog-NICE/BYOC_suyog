@@ -243,6 +243,30 @@ else
     print_failure ".tmux.conf not found - copy from: cp .tmux.conf.dist .tmux.conf"
 fi
 
+if file_exists ".env"; then
+    print_success ".env exists"
+
+    # Check for Teams webhook URL
+    if grep -q "^DX_CLAUDE_TEAMS_WEBHOOK_URL=" .env 2>/dev/null; then
+        WEBHOOK_URL=$(grep "^DX_CLAUDE_TEAMS_WEBHOOK_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | xargs)
+
+        if [ -n "$WEBHOOK_URL" ]; then
+            # Check if it starts with the expected URL
+            if [[ "$WEBHOOK_URL" == "https://niceonline.webhook.office.com"* ]]; then
+                print_success ".env contains valid DX_CLAUDE_TEAMS_WEBHOOK_URL (Teams notifications enabled)"
+            else
+                print_warning ".env DX_CLAUDE_TEAMS_WEBHOOK_URL doesn't start with expected domain (https://niceonline.webhook.office.com)"
+            fi
+        else
+            print_warning ".env has empty DX_CLAUDE_TEAMS_WEBHOOK_URL - find webhook URL in developers-manifest/files/accounts.kdbx"
+        fi
+    else
+        print_warning ".env missing DX_CLAUDE_TEAMS_WEBHOOK_URL - find webhook URL in developers-manifest/files/accounts.kdbx"
+    fi
+else
+    print_failure ".env not found - copy from: cp .env.dist .env"
+fi
+
 
 # 3. System Configuration
 print_header "System Configuration"

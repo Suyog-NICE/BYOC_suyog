@@ -26,8 +26,15 @@ npm install -g @anthropic-ai/claude-code
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
 cp .tmux.conf.dist .tmux.conf
+cp .env.dist .env
 ```
-14. **Clone repositories** that you plan to work with to `repos` directory:
+14. **Configure Teams notifications** (optional but recommended):
+   - Edit `.env` and set `DX_CLAUDE_TEAMS_WEBHOOK_URL`
+   - Find the webhook URL in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
+   - Look for the `dx-claude-teams-webhook-url` entry
+   - This enables Claude to send notifications to Teams (used by long-term memory system and other features)
+
+15. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
 cd repos
 git clone git@github.com:BrandEmbassy/channel-integrations.git
@@ -41,7 +48,7 @@ git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
 Alternatively, if you don't have ssh setup, you can use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
 
-15. **Update repository skills**:
+16. **Update repository skills**:
 ```sh
 ./scripts/update-repository-skills.sh
 ```
@@ -49,16 +56,17 @@ This aggregates repository-specific skills from all cloned repositories into the
 
 *Note: If you have SSH key passwords and encounter repeated password prompts when running this script, see the [SSH Key Password Management](#ssh-key-password-management) section below.*
 
-16. **Install git hooks**:
+17. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh
 ```
 This installs shared git hooks (like pre-push protection for master/main branches) that help prevent common git mistakes.
 
-17. **Verify your setup**:
+18. **Verify your setup**:
 ```sh
 ./scripts/verify-setup.sh
 ```
+This checks all required tools, configuration files (including `.env`), repository clones, and MCP server connectivity to ensure everything is properly configured.
 
 ### AWS Configuration Troubleshooting
 

@@ -2,6 +2,64 @@
 
 const https = require('https');
 const { URL } = require('url');
+const fs = require('fs');
+const path = require('path');
+
+// Load environment variables from .env file
+function loadEnvFile() {
+    const envPath = path.resolve(__dirname, '../../.env');
+    const envVars = {};
+
+    try {
+        if (fs.existsSync(envPath)) {
+            const envContent = fs.readFileSync(envPath, 'utf8');
+            const lines = envContent.split('\n');
+
+            for (const line of lines) {
+                // Skip empty lines and comments
+                const trimmed = line.trim();
+                if (!trimmed || trimmed.startsWith('#')) {
+                    continue;
+                }
+
+                // Parse KEY=VALUE
+                const match = trimmed.match(/^([^=]+)=(.*)$/);
+                if (match) {
+                    const key = match[1].trim();
+                    let value = match[2].trim();
+
+                    // Remove quotes if present
+                    if ((value.startsWith('"') && value.endsWith('"')) ||
+                        (value.startsWith("'") && value.endsWith("'"))) {
+                        value = value.slice(1, -1);
+                    }
+
+                    envVars[key] = value;
+                }
+            }
+        }
+    } catch (error) {
+        // Silently ignore .env file read errors
+    }
+
+    return envVars;
+}
+
+// Get webhook URL with precedence: ENV var > .env file
+function getWebhookUrl() {
+    // ENV var takes precedence
+    if (process.env.DX_CLAUDE_TEAMS_WEBHOOK_URL) {
+        return process.env.DX_CLAUDE_TEAMS_WEBHOOK_URL;
+    }
+
+    // Try .env file
+    const envVars = loadEnvFile();
+    if (envVars.DX_CLAUDE_TEAMS_WEBHOOK_URL) {
+        return envVars.DX_CLAUDE_TEAMS_WEBHOOK_URL;
+    }
+
+    return null;
+}
 
 // Parse command line arguments
 function parseArgs() {
@@ -10,7 +68,7 @@ function parseArgs() {
         title: null,
         mentions: null,
         color: '0078D7',
-        webhookUrl: process.env.TEAMS_WEBHOOK_URL || null
+        webhookUrl: getWebhookUrl()
     };
 
     for (let i = 2; i < process.argv.length; i++) {
@@ -56,7 +114,7 @@ function parseArgs() {
     }
 
     if (!args.webhookUrl) {
-        console.error('Error: Webhook URL is required (use -w or set TEAMS_WEBHOOK_URL environment variable)');
+        console.error('Error: Webhook URL is required (use -w, set DX_CLAUDE_TEAMS_WEBHOOK_URL environment variable, or add it to .env file)');
         process.exit(1);
     }
 
@@ -73,8 +131,14 @@ OPTIONS:
     -t, --title TEXT           Message title/subject
     -u, --mentions USER_EMAILS  Comma-separated email addresses to mention
     -c, --color COLOR          Theme color in hex format (default: 0078D7)
-    -w, --webhook URL          Override webhook URL (default: from TEAMS_WEBHOOK_URL env var)
-    -h, --help                 Show this help message`);
+    -w, --webhook URL          Override webhook URL (default: from DX_CLAUDE_TEAMS_WEBHOOK_URL env var or .env file)
+    -h, --help                 Show this help message
+
+CONFIGURATION:
+    The webhook URL can be set in three ways (in order of precedence):
+    1. Command line argument: -w or --webhook
+    2. Environment variable: DX_CLAUDE_TEAMS_WEBHOOK_URL
+    3. .env file in project root: DX_CLAUDE_TEAMS_WEBHOOK_URL=<your-url>`);
 }
 
 // Supported languages for syntax highlighting

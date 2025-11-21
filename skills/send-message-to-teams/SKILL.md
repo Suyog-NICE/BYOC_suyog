@@ -1,3 +1,10 @@
+---
+name: "Send Message to Teams"
+description: "Send notifications to Microsoft Teams channels with support for @mentions, markdown formatting, and code blocks with syntax highlighting"
+when_to_use: "When sending Teams notifications from local environment or CI/CD pipelines - especially after storing learnings in ChromaDB, completing work, or alerting developers about important events"
+allowed-tools: "Bash(node skills/send-message-to-teams/send-teams-message.js:*), Bash(node:*)"
+---
+
 # Send Message to Teams
 
 ## Purpose
@@ -20,21 +27,28 @@ Send notifications to Microsoft Teams channels with support for @mentions and ma
 ## Configuration
 
 ### Webhook URL
-The webhook URL can be provided in two ways:
-1. **Environment variable** (recommended):
-   ```bash
-   export TEAMS_WEBHOOK_URL="https://your-webhook-url"
-   ```
-2. **Command line argument**:
+The webhook URL can be provided in three ways (in order of precedence):
+
+1. **Command line argument**:
    ```bash
    send-teams-message.sh -w "https://your-webhook-url" -m "Message"
    ```
 
-### Default Webhook
-The script uses this default webhook for DX team notifications:
-```
-https://niceonline.webhook.office.com/webhookb2/cf968e4b-bb70-4c43-aee0-a2f77456b074@7123dabd-0e87-4da9-9cb9-b7ec82011aad/IncomingWebhook/efc4f16c3a4647eb8e6b03c5d575896c/9040ee51-c29b-49d5-910d-5f06d6f59c92/V2ZeW5ls94Qjnx6Wj5D23Dp6a75oGe8qKnNd6NgG9mkXU1
-```
+2. **Environment variable** (recommended for CI/CD):
+   ```bash
+   export DX_CLAUDE_TEAMS_WEBHOOK_URL="https://your-webhook-url"
+   ```
+
+3. **`.env` file** (recommended for local development):
+   - Copy `.env.dist` to `.env` in the project root:
+     ```bash
+     cp .env.dist .env
+     ```
+   - Edit `.env` and add your webhook URL:
+     ```bash
+     DX_CLAUDE_TEAMS_WEBHOOK_URL=https://your-webhook-url
+     ```
+   - The `.env` file is excluded from git for security
 
 ## Usage
 
@@ -173,7 +187,7 @@ Specify the language identifier after the opening ` ``` ` to enable syntax highl
 | `-t, --title` | Message title/subject | No | - |
 | `-u, --mentions` | Comma-separated email addresses to mention | No | - |
 | `-c, --color` | Theme color in hex format | No | 0078D7 |
-| `-w, --webhook` | Override webhook URL | No | `$TEAMS_WEBHOOK_URL` |
+| `-w, --webhook` | Override webhook URL | No | `$DX_CLAUDE_TEAMS_WEBHOOK_URL` or `.env` file |
 | `-h, --help` | Show help message | No | - |
 
 ## Examples
@@ -233,7 +247,7 @@ Please review this PR:
 ```yaml
 - name: Notify Teams
   env:
-    TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+    DX_CLAUDE_TEAMS_WEBHOOK_URL: ${{ secrets.DX_CLAUDE_TEAMS_WEBHOOK_URL }}
   run: |
     ./scripts/send-teams-message.sh \
       -t "Deploy Status" \
@@ -246,7 +260,7 @@ Please review this PR:
 - name: Notify on Failure
   if: failure()
   env:
-    TEAMS_WEBHOOK_URL: ${{ secrets.TEAMS_WEBHOOK_URL }}
+    DX_CLAUDE_TEAMS_WEBHOOK_URL: ${{ secrets.DX_CLAUDE_TEAMS_WEBHOOK_URL }}
   run: |
     ./scripts/send-teams-message.sh \
       -t "❌ Workflow Failed" \
@@ -277,9 +291,12 @@ Response: {"error": "Invalid request"}
 
 **1. Webhook URL not found**
 ```
-Error: Webhook URL is required (use -w or set TEAMS_WEBHOOK_URL environment variable)
+Error: Webhook URL is required (use -w, set DX_CLAUDE_TEAMS_WEBHOOK_URL environment variable, or add it to .env file)
 ```
-**Solution**: Set the `TEAMS_WEBHOOK_URL` environment variable or use the `-w` flag.
+**Solution**:
+- For local development: Copy `.env.dist` to `.env` and add your webhook URL
+- For CI/CD: Set the `DX_CLAUDE_TEAMS_WEBHOOK_URL` environment variable
+- Alternatively: Use the `-w` flag to provide the URL directly
 
 **2. JSON parsing errors**
 Ensure `jq` is installed:

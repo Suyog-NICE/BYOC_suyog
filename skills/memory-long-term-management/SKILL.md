@@ -132,6 +132,14 @@ The skill supports:
 - Custom theme colors
 - Title and message body
 
+**IMPORTANT - Teams Message Formatting:**
+Teams Adaptive Cards require **double newlines (blank lines)** to preserve line breaks. Always use blank lines:
+- Between bullet points in lists
+- Between different sections
+- Before important labels (Tags:, Source:, etc.)
+
+Single newlines will be collapsed into spaces by Teams.
+
 ## Workflow Protocols
 
 ### **CRITICAL REQUIREMENT: Local File Creation Before Chroma Upload**
