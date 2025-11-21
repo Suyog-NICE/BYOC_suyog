@@ -1,1 +1,1 @@
-../skills/send-message-to-teams/send-teams-message.sh
+../skills/send-message-to-teams/send-teams-message.js

@@ -106,6 +106,9 @@ if [[ -z "$WEBHOOK_URL" ]]; then
     exit 1
 fi
 
+# Interpret \n as newlines in the message
+MESSAGE=$(echo -e "$MESSAGE")
+
 # Function to escape JSON strings
 escape_json() {
     echo "$1" | jq -Rs .
@@ -172,15 +175,136 @@ if [[ -n "$TITLE" ]]; then
     CARD_BODY=$(echo "$CARD_BODY" | jq --argjson title "$TITLE_JSON" '. += [$title]')
 fi
 
-# Add message text
-MESSAGE_JSON=$(jq -n \
-    --arg text "$MODIFIED_MESSAGE" \
-    '{
-        "type": "TextBlock",
-        "text": $text,
-        "wrap": true
-    }')
-CARD_BODY=$(echo "$CARD_BODY" | jq --argjson msg "$MESSAGE_JSON" '. += [$msg]')
+# Parse message and convert markdown code blocks to CodeBlock elements
+# Split on ``` delimiters and alternate between text and code blocks
+parse_and_add_content() {
+    local content="$1"
+    local in_code_block=false
+    local current_text=""
+    local code_language=""
+    local code_content=""
+
+    # List of known languages that Teams CodeBlock supports
+    # If language isn't in this list, we'll omit it to avoid errors
+    local -A supported_languages=(
+        [bash]=1 [shell]=1 [sh]=1
+        [c]=1 [cpp]=1 [csharp]=1 [cs]=1
+        [css]=1
+        [go]=1
+        [html]=1
+        [java]=1
+        [javascript]=1 [js]=1
+        [json]=1
+        [php]=1
+        [python]=1 [py]=1
+        [ruby]=1 [rb]=1
+        [rust]=1
+        [sql]=1
+        [typescript]=1 [ts]=1
+        [xml]=1
+        [yaml]=1 [yml]=1
+    )
+
+    # Process line by line
+    while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" =~ ^\`\`\`([a-zA-Z0-9]*) ]]; then
+            # Code block delimiter
+            if $in_code_block; then
+                # Closing delimiter - add the code block (skip if empty)
+                if [[ -n "$code_content" ]]; then
+                    # Strip leading/trailing blank lines from code
+                    code_content=$(echo "$code_content" | sed '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+
+                    local code_block
+                    # Only include language if it's in supported list
+                    if [[ -n "$code_language" ]] && [[ -n "${supported_languages[$code_language]}" ]]; then
+                        code_block=$(jq -n \
+                            --arg code "$code_content" \
+                            --arg lang "$code_language" \
+                            '{
+                                "type": "CodeBlock",
+                                "codeSnippet": $code,
+                                "language": $lang
+                            }')
+                    else
+                        # Unsupported or no language - use CodeBlock without language
+                        code_block=$(jq -n \
+                            --arg code "$code_content" \
+                            '{
+                                "type": "CodeBlock",
+                                "codeSnippet": $code
+                            }')
+                    fi
+                    CARD_BODY=$(echo "$CARD_BODY" | jq --argjson block "$code_block" '. += [$block]')
+                fi
+                in_code_block=false
+                code_content=""
+                code_language=""
+            else
+                # Opening delimiter - flush any pending text first (skip if empty/whitespace-only)
+                if [[ -n "$current_text" ]] && [[ "$current_text" =~ [^[:space:]] ]]; then
+                    local text_block=$(jq -n \
+                        --arg text "$current_text" \
+                        '{
+                            "type": "TextBlock",
+                            "text": $text,
+                            "wrap": true
+                        }')
+                    CARD_BODY=$(echo "$CARD_BODY" | jq --argjson block "$text_block" '. += [$block]')
+                    current_text=""
+                fi
+                in_code_block=true
+                code_language="${BASH_REMATCH[1]}"
+            fi
+        else
+            # Regular line
+            if $in_code_block; then
+                # Add to code content
+                if [[ -n "$code_content" ]]; then
+                    code_content="$code_content"$'\n'"$line"
+                else
+                    code_content="$line"
+                fi
+            else
+                # Add to text content
+                if [[ -n "$current_text" ]]; then
+                    current_text="$current_text"$'\n'"$line"
+                else
+                    current_text="$line"
+                fi
+            fi
+        fi
+    done <<< "$content"
+
+    # Flush any remaining content (skip if empty/whitespace-only)
+    if [[ -n "$current_text" ]] && [[ "$current_text" =~ [^[:space:]] ]]; then
+        local text_block=$(jq -n \
+            --arg text "$current_text" \
+            '{
+                "type": "TextBlock",
+                "text": $text,
+                "wrap": true
+            }')
+        CARD_BODY=$(echo "$CARD_BODY" | jq --argjson block "$text_block" '. += [$block]')
+    fi
+
+    if $in_code_block && [[ -n "$code_content" ]]; then
+        # Unclosed code block - add it anyway (skip if empty)
+        code_content=$(echo "$code_content" | sed '/./,$!d' | sed -e :a -e '/^\n*$/{$d;N;ba' -e '}')
+        if [[ -n "$code_content" ]]; then
+            local code_block=$(jq -n \
+                --arg code "$code_content" \
+                '{
+                    "type": "CodeBlock",
+                    "codeSnippet": $code
+                }')
+            CARD_BODY=$(echo "$CARD_BODY" | jq --argjson block "$code_block" '. += [$block]')
+        fi
+    fi
+}
+
+# Parse and add the message content
+parse_and_add_content "$MODIFIED_MESSAGE"
 
 # Build the complete payload
 PAYLOAD=$(jq -n \

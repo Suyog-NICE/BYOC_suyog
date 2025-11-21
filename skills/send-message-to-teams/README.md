@@ -10,13 +10,13 @@ Send notifications to Microsoft Teams channels with support for @mentions and ma
 - Share status updates with the team
 
 ## Script Location
-- **Script**: `skills/send-message-to-teams/send-teams-message.sh`
-- **Symlink**: `scripts/send-teams-message.sh` (for convenience)
+- **Script**: `skills/send-message-to-teams/send-teams-message.js` (Node.js)
+- **Legacy Script**: `skills/send-message-to-teams/send-teams-message.sh` (Bash - deprecated due to variable scoping issues)
+- **Symlink**: `scripts/send-teams-message.sh` → `send-teams-message.js` (for convenience)
 
 ## Prerequisites
 - Microsoft Teams Incoming Webhook URL
-- `curl` command (pre-installed in most environments)
-- `jq` command for JSON processing
+- Node.js (v14 or higher)
 
 ## Configuration
 
@@ -82,9 +82,74 @@ The script supports markdown formatting:
 # Lists
 ./send-teams-message.sh -m "Tasks:\n- Review code\n- Run tests\n- Deploy"
 
-# Code
+# Inline code
 ./send-teams-message.sh -m "Run \`npm install\` to fix the issue"
 ```
+
+### Code Blocks
+
+The script automatically converts markdown code blocks (` ``` `) into Teams Adaptive Card CodeBlock elements with proper formatting:
+
+```bash
+./send-teams-message.sh -m "Example code:
+
+\`\`\`php
+\$users = User::where('active', true)->get();
+foreach (\$users as \$user) {
+    echo \$user->name;
+}
+\`\`\`
+
+This preserves indentation and formatting."
+```
+
+**Features:**
+- ✅ Preserves line breaks and indentation
+- ✅ Line numbers automatically added by Teams
+- ✅ Monospace font for readability
+- ✅ Syntax highlighting for supported languages
+
+**Syntax Highlighting:**
+The JavaScript version correctly includes language specifications in CodeBlock elements, enabling syntax highlighting in Teams. Specify the language after the opening code fence:
+
+```bash
+./send-teams-message.sh -t "Code Example" -m "Description here:
+
+\`\`\`php
+\$users = User::all();
+foreach (\$users as \$user) {
+    echo \$user->name;
+}
+\`\`\`
+
+More text after the code block."
+```
+
+**Supported Languages:**
+Specify the language identifier after the opening ` ``` ` to enable syntax highlighting:
+- `bash`, `shell`, `sh`
+- `c`, `cpp`, `csharp`, `cs`
+- `css`
+- `go`
+- `html`
+- `java`
+- `javascript`, `js`
+- `json`
+- `php`
+- `python`, `py`
+- `ruby`, `rb`
+- `rust`
+- `sql`
+- `typescript`, `ts`
+- `xml`
+- `yaml`, `yml`
+
+**Limitations:**
+1. **Single backticks** (`` `inline code` ``) are not converted - only triple backtick code blocks (` ``` `)
+2. **Message size limit**: Teams Adaptive Cards have a ~28KB payload limit - very large messages may fail
+3. **Empty code blocks**: Automatically skipped to avoid rendering issues
+4. **Client support**: CodeBlock elements work best in Teams web and desktop clients
+5. **Unsupported languages**: If a language isn't in the supported list, code will display without syntax highlighting
 
 ### Custom Theme Color
 ```bash
@@ -237,13 +302,22 @@ brew install jq
 - Complex markdown may need to be simplified
 - Test with basic markdown first
 
+**5. Syntax highlighting not working in code blocks**
+- Ensure you're using the JavaScript version (not the legacy bash script)
+- Verify the language is in the supported languages list
+- Check that the language identifier is lowercase (e.g., `php`, `javascript`, not `PHP`, `JavaScript`)
+- Use the script via the symlink or directly: `node skills/send-message-to-teams/send-teams-message.js`
+
 ## Notes
 
-- The script uses Teams Adaptive Cards v1.4 format
+- The script is written in **Node.js** for better string handling and JSON generation
+- Uses Teams Adaptive Cards v1.4 format
 - Mentions are extracted from email addresses and formatted automatically
 - Colors should be in hex format without the `#` symbol
 - The script returns exit code 0 on success, 1 on failure
-- Temporary response files are stored in `/tmp/teams-response.txt`
+- Markdown code blocks (` ``` `) are automatically converted to CodeBlock elements with proper language specification
+- **Syntax highlighting works** when languages are correctly specified (lowercase language identifiers)
+- The legacy bash version (`.sh`) had variable scoping issues that prevented proper language detection - use the JavaScript version instead
 
 ## Related Documentation
 
