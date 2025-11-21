@@ -11,7 +11,6 @@ Send notifications to Microsoft Teams channels with support for @mentions and ma
 
 ## Script Location
 - **Script**: `skills/send-message-to-teams/send-teams-message.js` (Node.js)
-- **Legacy Script**: `skills/send-message-to-teams/send-teams-message.sh` (Bash - deprecated due to variable scoping issues)
 - **Symlink**: `scripts/send-teams-message.sh` → `send-teams-message.js` (for convenience)
 
 ## Prerequisites
@@ -303,9 +302,9 @@ brew install jq
 - Test with basic markdown first
 
 **5. Syntax highlighting not working in code blocks**
-- Ensure you're using the JavaScript version (not the legacy bash script)
 - Verify the language is in the supported languages list
 - Check that the language identifier is lowercase (e.g., `php`, `javascript`, not `PHP`, `JavaScript`)
+- Ensure Node.js is installed and available
 - Use the script via the symlink or directly: `node skills/send-message-to-teams/send-teams-message.js`
 
 ## Notes
@@ -317,7 +316,6 @@ brew install jq
 - The script returns exit code 0 on success, 1 on failure
 - Markdown code blocks (` ``` `) are automatically converted to CodeBlock elements with proper language specification
 - **Syntax highlighting works** when languages are correctly specified (lowercase language identifiers)
-- The legacy bash version (`.sh`) had variable scoping issues that prevented proper language detection - use the JavaScript version instead
 
 ## Related Documentation
 
