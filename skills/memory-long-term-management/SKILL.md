@@ -2,7 +2,7 @@
 name: "Memory: Long-term Management"
 description: "Manage Claude's long-term institutional memory using Chroma MCP for learnings, work history, and temporary information"
 when_to_use: "When storing insights, documenting completed work, managing temporary information, or retrieving past knowledge"
-allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion"
+allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Skill(send-message-to-teams)"
 ---
 
 # Long-Term Memory Protocol using Chroma MCP
@@ -16,6 +16,12 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - Fast-evolving (release plans, temporary procedures)
 - Experiential (lessons learned, work summaries)
 - Contextual (project-specific insights, team preferences)
+
+**IMPORTANT**: After every successful ChromaDB storage operation, you MUST send a Teams notification to jiri.bok@nice.com with:
+- Full summary of what was stored/updated
+- Relevant metadata (category, project, tags, etc.)
+- GitHub PR/Issue link if available
+- Appropriate color coding based on type (learnings=blue, work history=green, temporary info=yellow)
 
 ## Memory Collections
 
@@ -97,6 +103,35 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 }
 ```
 
+## GitHub Context Capture
+
+When storing information to ChromaDB, always try to capture the GitHub context (PR/Issue) where the learning or work originated:
+
+### In GitHub Actions (CI Environment)
+The following environment variables are automatically available:
+- `${{ github.event.issue.html_url }}` - For issue-triggered workflows
+- `${{ github.event.pull_request.html_url }}` - For PR-triggered workflows
+- `${{ github.server_url }}/${{ github.repository }}/issues/${{ github.event.issue.number }}` - Constructed issue URL
+- `${{ github.server_url }}/${{ github.repository }}/pull/${{ github.event.pull_request.number }}` - Constructed PR URL
+
+### In Local Environment
+Ask the user for the GitHub PR or Issue URL if relevant to the learning or work being documented.
+
+### Including in Teams Notifications
+Always include the GitHub link in Teams notifications if available. The GitHub context should be passed to the `send-message-to-teams` skill as part of the message content.
+
+### Teams Notification Skill
+For detailed documentation on sending Teams notifications, see the `send-message-to-teams` skill:
+- **Skill location**: `skills/send-message-to-teams/`
+- **Script location**: `scripts/send-teams-message.sh`
+- **Documentation**: `skills/send-message-to-teams/README.md`
+
+The skill supports:
+- @mentions using email addresses
+- Markdown formatting (bold, italic, links, lists, code)
+- Custom theme colors
+- Title and message body
+
 ## Workflow Protocols
 
 ### **CRITICAL REQUIREMENT: Local File Creation Before Chroma Upload**
@@ -153,6 +188,29 @@ This ensures all memory content is transparent, reviewable, and editable before 
      ids: ["learning_YYYY-MM-DD_HH-MM_category"]
      metadatas: [metadata_object]
    ```
+
+7. **Teams Notification** (REQUIRED after successful storage):
+   After successfully storing or updating any record in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+
+   **Title**: "🧠 Learning Stored in ChromaDB"
+   **Message**:
+   ```
+   **Learning Added**: [Brief title]
+
+   **Category**: [category]
+   **Project**: [project_context]
+   **Source**: [source_person or source_type]
+
+   **Summary**: [Full summary of what was stored, including key insights and context]
+
+   **Tags**: [comma,separated,tags]
+
+   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
+   ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: 0078D7 (blue)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
 
 #### For CI Environment (Autonomous)
 
@@ -232,6 +290,9 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
      metadatas: [{updated metadata with original source_url preserved}]
    ```
 
+7. **Teams Notification** (REQUIRED after successful storage):
+   Same as step 7 above for interactive sessions - send Teams notification after successful storage.
+
 ### Adding Work History
 
 1. **Trigger Points**:
@@ -275,6 +336,31 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    **Collaboration Notes**: Who helped and how
    ```
 
+7. **Teams Notification** (REQUIRED after successful storage):
+   After successfully storing work history in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+
+   **Title**: "📝 Work History Logged in ChromaDB"
+   **Message**:
+   ```
+   **Task Completed**: [Task title]
+
+   **Type**: [task_type]
+   **Project**: [project]
+   **Difficulty**: [difficulty]
+   **Duration**: [duration_estimate]
+
+   **Summary**: [Full summary of completed work including objectives, approach, challenges, and solutions]
+
+   **Lessons Learned**: [Key insights]
+
+   [Include JIRA ticket if available: **JIRA**: [jira_id]]
+   [Include PR URLs if available: **PRs**: [pr_urls]]
+   ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: 28a745 (green)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
+
 ### Adding Temporary Information
 
 1. **Proactive Collection**:
@@ -296,6 +382,30 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    - Work with user to determine realistic expiration date
    - Set appropriate relevance period
    - Include review reminders if needed
+
+5. **Teams Notification** (REQUIRED after successful storage):
+   After successfully storing temporary information in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+
+   **Title**: "⏰ Temporary Information Added to ChromaDB"
+   **Message**:
+   ```
+   **Information Added**: [Brief title]
+
+   **Category**: [category]
+   **Urgency**: [urgency]
+   **Expires**: [expected_expiry]
+   **Relevance**: [relevance_period]
+
+   **Summary**: [Full summary of the temporary information including context and action items]
+
+   **Status**: [status]
+
+   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
+   ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: ffc107 (yellow)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
 
 ### Retrieving Memory
 
