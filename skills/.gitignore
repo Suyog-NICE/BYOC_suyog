@@ -46,6 +46,8 @@
 !php-ecs-diff/**
 !php-rector-diff/
 !php-rector-diff/**
+!send-message-to-teams/
+!send-message-to-teams/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
