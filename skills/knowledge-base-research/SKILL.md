@@ -2,7 +2,7 @@
 name: "Knowledge Base Research"
 description: "Research institutional knowledge using ChromaDB, Confluence, and git history to answer documentation, architecture, and expert identification questions"
 when_to_use: "When user asks knowledge base questions like 'How does X work?', 'What is the architecture of Y?', 'Where can I find documentation about Z?', or 'Who is the expert in this area?'"
-allowed-tools: "Skill(memory-long-term-management), mcp__atlassian__confluence_search, mcp__chroma__chroma_query_documents, Bash(git log:*), Bash(git:*)"
+allowed-tools: "Skill(memory-long-term-management), mcp__atlassian__confluence_search, mcp__atlassian__confluence_get_page, mcp__chroma__chroma_query_documents, Bash(git log:*), Bash(git:*)"
 ---
 
 # Knowledge Base Research Skill
@@ -19,6 +19,33 @@ Use this skill when users ask:
 - **Process questions**: "What's the process for deploying to production?"
 - **Pattern questions**: "What are the best practices for feature toggles?"
 - **Expert identification**: "Who is the expert in authentication?", "Who should I ask about OAuth?"
+
+## Handling Unknown Acronyms
+
+**IMPORTANT**: If the user's question contains unknown acronyms that you need to understand before researching:
+
+1. **First**: Read the DX Dictionary on Confluence: https://nice-ce-cxone-prod.atlassian.net/wiki/spaces/IN/pages/2635726898/DX+Dictionary
+   - Use Atlassian MCP `confluence_get_page` with `page_id: "2635726898"`
+   - This is the canonical source for DX-specific acronyms and terminology
+
+2. **If not found**: Do ONE additional Confluence search for the acronym
+   - Use `confluence_search` with the acronym as query
+   - Check if other documentation defines it
+
+3. **Maximum 2 attempts total** - Don't spend excessive time on acronym lookup
+   - If still unclear after 2 attempts, ask the user for clarification
+   - Don't guess or make assumptions about undefined acronyms
+
+**Example workflow:**
+```
+User asks: "How does the DFO integrate with ACD?"
+
+1. Check DX Dictionary for "DFO" and "ACD"
+2. Found: DFO = Digital First Omnichannel, ACD = Automatic Call Distribution
+3. Now proceed with main research using correct terminology
+```
+
+**Note**: This only applies if Atlassian MCP is available. If not, skip acronym lookup and proceed with research or ask user for clarification.
 
 ## Available Research Tools
 
