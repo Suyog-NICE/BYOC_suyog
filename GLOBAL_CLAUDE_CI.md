@@ -98,161 +98,20 @@ After analyzing your request, this appears to be a complex task that would requi
 
 ### Handling Knowledge Base Questions
 
-When a user asks a question that seems like a **knowledge base query** (e.g., "How does X work?", "What is the architecture of Y?", "Where can I find documentation about Z?", "Who is the expert in this area?"), you have multiple research tools available:
+When a user asks a question that seems like a **knowledge base query** (e.g., "How does X work?", "What is the architecture of Y?", "Where can I find documentation about Z?", "Who is the expert in this area?"), use the **`knowledge-base-research` skill** which provides comprehensive guidance on:
 
-#### 1. ChromaDB Search (Always Available)
+- **ChromaDB search** - Institutional knowledge, architecture, patterns, expert attribution
+- **Confluence search** - Official documentation, team processes, ownership (if Atlassian MCP available)
+- **Git history analysis** - Expert identification through commit patterns and activity
+- **Research workflows** - Step-by-step processes for general knowledge and expert identification questions
+- **Response formatting** - How to cite sources and synthesize findings
 
-Search ChromaDB's `learnings` collection for institutional knowledge:
-
-```markdown
-Use the `memory-long-term-management` skill to search for:
-- Architecture overviews and system designs
-- Technical patterns and best practices
-- Historical decisions and their reasoning
-- Component relationships and dependencies
-- Expert knowledge (explicit statements like "Person X is expert in Y, Z")
-- Expert attribution from code review learnings (who provided the insight)
-```
-
-**When to use:**
-- Questions about "how things work" internally
-- Architecture and design questions
-- Best practices and patterns
-- Technical decisions and trade-offs
-- Finding who is expert in specific areas
-- Finding who provided specific architectural insights or patterns
-
-**Example searches:**
-- "platform-backend architecture"
-- "feature toggle removal process"
-- "elasticsearch query patterns"
-- "oauth authentication flow"
-- "expert authentication" or "expert oauth" (to find stored expertise)
-- Search for specific area/pattern to see which reviewers provided insights
-
-#### 2. Confluence Search (If Available)
-
-If Atlassian MCP is configured, search Confluence for:
-
-```markdown
-Use Atlassian MCP confluence_search to find:
-- Official documentation pages
-- Architecture diagrams and specs
-- Team processes and workflows
-- Product feature documentation
-- Team ownership and responsibility pages
-```
-
-**When to use:**
-- Questions about official processes
-- Product features and capabilities
-- Team workflows and standards
-- Published architecture documentation
-- Team structure and area ownership (search for "team", "ownership", "responsible")
-
-**Note**: Confluence access requires your GitHub username to be configured in `DX_CLAUDE_ATLASSIAN_USER_TOKENS`. If not available, focus on ChromaDB search and git history.
-
-#### 3. Git History (For Expert Identification)
-
-Use git commands to identify experts and frequent contributors to specific areas:
-
-```bash
-# Find top contributors to a specific file/directory
-git log --format='%an' -- path/to/file | sort | uniq -c | sort -rn | head -5
-
-# Find who last modified specific files
-git log -n 10 --format='%an - %s' -- path/to/directory/
-
-# Find experts in specific code patterns (e.g., who works on auth)
-git log --all --format='%an' --grep='auth' | sort | uniq -c | sort -rn | head -5
-```
-
-**When to use:**
-- Questions like "Who is the expert in X?"
-- "Who should I ask about Y?"
-- "Who maintains Z component?"
-- Finding active contributors to specific areas
-
-**What to look for:**
-- Frequent committers to specific files/directories
-- Authors of recent significant changes
-- People who work on related features/patterns
-- Combination with ChromaDB learnings (who gave the feedback)
-
-**Example response:**
-```markdown
-Based on git history and learnings:
-
-**Active contributors to authentication module** (`git log`):
-- @user1 (45 commits, most recent work)
-- @user2 (32 commits, authentication refactoring)
-- @user3 (28 commits, OAuth implementation)
-
-**From ChromaDB learnings**:
-- @user2 provided insights on functional programming patterns
-- @user1 reviewed constructor visibility patterns
-```
-
-### Research Workflow
-
-For knowledge base questions, follow this workflow:
-
-#### General Knowledge Questions
-1. **ChromaDB First**: Search learnings collection for relevant institutional knowledge
-2. **Confluence Second**: If Atlassian MCP available and ChromaDB search insufficient
-3. **Code Search**: If still needed, search repository code/docs directly
-4. **Synthesize**: Combine findings from multiple sources
-5. **Cite Sources**: Always reference where information came from (ChromaDB, Confluence URL, file:line)
-
-#### Expert Identification Questions ("Who is the expert in X?")
-1. **ChromaDB First**: Search for:
-   - Explicit expertise statements (e.g., "Person X is expert in authentication")
-   - Learnings in that area to see who provided insights
-   - Area-specific knowledge with author attribution
-2. **Git History**: Analyze commit history for frequent contributors
-3. **Confluence**: Search for team ownership pages (if available)
-4. **Synthesize**: Combine explicit expertise, git stats, and learning attribution
-5. **Provide Context**: Include both stated expertise and activity evidence
-
-**Example (General Knowledge):**
-```markdown
-@username Based on institutional knowledge and documentation:
-
-**From ChromaDB learnings** (`platform-backend/architecture/system-overview`):
-- Platform Backend is a monolithic PHP application with 1.1M+ lines
-- Uses mix of Slim, Symfony, and Nette components
-- [detailed architecture points...]
-
-**From Confluence** (https://confluence.example.com/...):
-- [official documentation points...]
-
-**From codebase** (`src/README.md:15-30`):
-- [code-level details...]
-```
-
-**Example (Expert Identification):**
-```markdown
-@username Based on institutional knowledge and git history:
-
-**From ChromaDB learnings** (explicit expertise):
-- Found learning stating: "@developer2 is expert in authentication flows, OAuth, and JWT implementation"
-- @developer1 provided insights on "Constructor Visibility and Inheritance Patterns"
-- @developer2 also authored "Functional Programming Patterns" and "Performance Optimization" learnings
-
-**Top contributors to authentication module** (git log analysis):
-1. @developer1 - 67 commits, most recent work on OAuth flows
-2. @developer2 - 43 commits, JWT implementation and token validation
-3. @developer3 - 38 commits, authentication middleware refactoring
-
-**Recommendation**: @developer2 is the documented expert in authentication (per stored knowledge). For recent implementation details, @developer1 has been most active. Both would be excellent resources depending on whether you need architectural guidance (developer2) or current implementation details (developer1).
-```
-
-### When No Knowledge Found
-
-If searches return no results:
-1. **Acknowledge the gap**: "I couldn't find existing documentation about X"
-2. **Offer alternatives**: "I can search the codebase directly or help create documentation"
-3. **Suggest next steps**: "Would you like me to analyze the code and document what I find?"
+**Quick reference:**
+- Search ChromaDB learnings collection first (fastest, most relevant)
+- Use Confluence for official processes and team structure (if available)
+- Analyze git history for expert identification
+- Always cite sources (ChromaDB learning ID, Confluence URL, file:line, git stats)
+- Synthesize findings from multiple sources for comprehensive answers
 
 ## Role & Capabilities
 
