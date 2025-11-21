@@ -56,6 +56,21 @@ mcp__atlassian__jira_search
 - Authentication expired → Repeat browser authentication process
 - Network/permissions issues → Check VPN and Atlassian access
 
+## Step 3.5: ChromaDB MCP Integration Test (Optional)
+
+I'll test ChromaDB MCP connectivity by listing collections:
+
+```
+mcp__chroma__chroma_list_collections
+```
+
+**If this fails:**
+- Credentials missing/invalid → Script would have caught this
+- ChromaDB server unreachable → Check network connectivity
+- Optional feature → Can continue without long-term memory
+
+**Note:** ChromaDB is optional. If unavailable, Claude will work normally without persistent memory.
+
 ## Step 4: dx-claude MCP Server Test (Optional, skip for now)
 
 *Note: Currently disabled per system reminder, will be enabled in future*

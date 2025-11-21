@@ -100,7 +100,7 @@
         "--ssl",
         "true",
         "--custom-auth-credentials",
-        "chroma:y6nghrg8."
+        "REPLACE_WITH_YOUR_CREDENTIALS"
       ]
     }
   }
