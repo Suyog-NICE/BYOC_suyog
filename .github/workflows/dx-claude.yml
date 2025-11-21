@@ -31,3 +31,4 @@ jobs:
       dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
       dx_claude_atlassian_user_tokens: ${{ secrets.DX_CLAUDE_ATLASSIAN_USER_TOKENS }}
       dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
+      dx_claude_teams_webhook_url: ${{ secrets.DX_CLAUDE_TEAMS_WEBHOOK_URL }}
