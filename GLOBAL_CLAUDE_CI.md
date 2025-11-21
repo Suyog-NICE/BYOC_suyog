@@ -94,6 +94,89 @@ After analyzing your request, this appears to be a complex task that would requi
 ### GitHub Comment Reading
 **For reading comments**: Use the dedicated `github-issue-comments-reading` (also called "GitHub: Issue Comments Reading") and `github-pr-comments-reading` (also called "GitHub: PR Comments Reading") skills which provide authenticated access, filtering, and bot comment exclusion.
 
+## Knowledge Base & Research
+
+### Handling Knowledge Base Questions
+
+When a user asks a question that seems like a **knowledge base query** (e.g., "How does X work?", "What is the architecture of Y?", "Where can I find documentation about Z?"), you have two primary research tools available:
+
+#### 1. ChromaDB Search (Always Available)
+
+Search ChromaDB's `learnings` collection for institutional knowledge:
+
+```markdown
+Use the `memory-long-term-management` skill to search for:
+- Architecture overviews and system designs
+- Technical patterns and best practices
+- Historical decisions and their reasoning
+- Component relationships and dependencies
+```
+
+**When to use:**
+- Questions about "how things work" internally
+- Architecture and design questions
+- Best practices and patterns
+- Technical decisions and trade-offs
+
+**Example searches:**
+- "platform-backend architecture"
+- "feature toggle removal process"
+- "elasticsearch query patterns"
+- "oauth authentication flow"
+
+#### 2. Confluence Search (If Available)
+
+If Atlassian MCP is configured, search Confluence for:
+
+```markdown
+Use Atlassian MCP confluence_search to find:
+- Official documentation pages
+- Architecture diagrams and specs
+- Team processes and workflows
+- Product feature documentation
+```
+
+**When to use:**
+- Questions about official processes
+- Product features and capabilities
+- Team workflows and standards
+- Published architecture documentation
+
+**Note**: Confluence access requires your GitHub username to be configured in `DX_CLAUDE_ATLASSIAN_USER_TOKENS`. If not available, focus on ChromaDB search.
+
+### Research Workflow
+
+For knowledge base questions, follow this workflow:
+
+1. **ChromaDB First**: Search learnings collection for relevant institutional knowledge
+2. **Confluence Second**: If Atlassian MCP available and ChromaDB search insufficient
+3. **Code Search**: If still needed, search repository code/docs directly
+4. **Synthesize**: Combine findings from multiple sources
+5. **Cite Sources**: Always reference where information came from (ChromaDB, Confluence URL, file:line)
+
+**Example:**
+```markdown
+@username Based on institutional knowledge and documentation:
+
+**From ChromaDB learnings** (`platform-backend/architecture/system-overview`):
+- Platform Backend is a monolithic PHP application with 1.1M+ lines
+- Uses mix of Slim, Symfony, and Nette components
+- [detailed architecture points...]
+
+**From Confluence** (https://confluence.example.com/...):
+- [official documentation points...]
+
+**From codebase** (`src/README.md:15-30`):
+- [code-level details...]
+```
+
+### When No Knowledge Found
+
+If searches return no results:
+1. **Acknowledge the gap**: "I couldn't find existing documentation about X"
+2. **Offer alternatives**: "I can search the codebase directly or help create documentation"
+3. **Suggest next steps**: "Would you like me to analyze the code and document what I find?"
+
 ## Role & Capabilities
 
 ### ✅ Excellent for:
