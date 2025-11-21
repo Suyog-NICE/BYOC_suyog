@@ -2,7 +2,7 @@
 name: "Memory: Long-term Management"
 description: "Manage Claude's long-term institutional memory using Chroma MCP for learnings, work history, and temporary information"
 when_to_use: "When storing insights, documenting completed work, managing temporary information, or retrieving past knowledge"
-allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Bash(./scripts/send-teams-message.sh:*)"
+allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Skill(send-message-to-teams)"
 ---
 
 # Long-Term Memory Protocol using Chroma MCP
@@ -118,13 +118,19 @@ The following environment variables are automatically available:
 Ask the user for the GitHub PR or Issue URL if relevant to the learning or work being documented.
 
 ### Including in Teams Notifications
-Always include the GitHub link in Teams notifications if available:
-```bash
-# If GitHub context is available
-if [[ -n "$GITHUB_URL" ]]; then
-  MESSAGE="${MESSAGE}\n\n**Source**: ${GITHUB_URL}"
-fi
-```
+Always include the GitHub link in Teams notifications if available. The GitHub context should be passed to the `send-message-to-teams` skill as part of the message content.
+
+### Teams Notification Skill
+For detailed documentation on sending Teams notifications, see the `send-message-to-teams` skill:
+- **Skill location**: `skills/send-message-to-teams/`
+- **Script location**: `scripts/send-teams-message.sh`
+- **Documentation**: `skills/send-message-to-teams/README.md`
+
+The skill supports:
+- @mentions using email addresses
+- Markdown formatting (bold, italic, links, lists, code)
+- Custom theme colors
+- Title and message body
 
 ## Workflow Protocols
 
@@ -184,12 +190,12 @@ This ensures all memory content is transparent, reviewable, and editable before 
    ```
 
 7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing or updating any record in ChromaDB, you MUST send a Teams notification:
+   After successfully storing or updating any record in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   ```bash
-   ./scripts/send-teams-message.sh \
-     -t "🧠 Learning Stored in ChromaDB" \
-     -m "**Learning Added**: [Brief title]
+   **Title**: "🧠 Learning Stored in ChromaDB"
+   **Message**:
+   ```
+   **Learning Added**: [Brief title]
 
    **Category**: [category]
    **Project**: [project_context]
@@ -199,10 +205,12 @@ This ensures all memory content is transparent, reviewable, and editable before 
 
    **Tags**: [comma,separated,tags]
 
-   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]" \
-     -u "jiri.bok@nice.com" \
-     -c "0078D7"
+   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
    ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: 0078D7 (blue)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
 
 #### For CI Environment (Autonomous)
 
@@ -329,12 +337,12 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    ```
 
 7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing work history in ChromaDB, you MUST send a Teams notification:
+   After successfully storing work history in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   ```bash
-   ./scripts/send-teams-message.sh \
-     -t "📝 Work History Logged in ChromaDB" \
-     -m "**Task Completed**: [Task title]
+   **Title**: "📝 Work History Logged in ChromaDB"
+   **Message**:
+   ```
+   **Task Completed**: [Task title]
 
    **Type**: [task_type]
    **Project**: [project]
@@ -346,10 +354,12 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    **Lessons Learned**: [Key insights]
 
    [Include JIRA ticket if available: **JIRA**: [jira_id]]
-   [Include PR URLs if available: **PRs**: [pr_urls]]" \
-     -u "jiri.bok@nice.com" \
-     -c "28a745"
+   [Include PR URLs if available: **PRs**: [pr_urls]]
    ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: 28a745 (green)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
 
 ### Adding Temporary Information
 
@@ -374,12 +384,12 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    - Include review reminders if needed
 
 5. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing temporary information in ChromaDB, you MUST send a Teams notification:
+   After successfully storing temporary information in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   ```bash
-   ./scripts/send-teams-message.sh \
-     -t "⏰ Temporary Information Added to ChromaDB" \
-     -m "**Information Added**: [Brief title]
+   **Title**: "⏰ Temporary Information Added to ChromaDB"
+   **Message**:
+   ```
+   **Information Added**: [Brief title]
 
    **Category**: [category]
    **Urgency**: [urgency]
@@ -390,10 +400,12 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 
    **Status**: [status]
 
-   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]" \
-     -u "jiri.bok@nice.com" \
-     -c "ffc107"
+   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
    ```
+   **Mentions**: jiri.bok@nice.com
+   **Color**: ffc107 (yellow)
+
+   Use the `send-message-to-teams` skill with these parameters to send the notification.
 
 ### Retrieving Memory
 
