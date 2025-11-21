@@ -40,6 +40,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### Memory & Knowledge Management
 - **[memory-long-term-management](memory-long-term-management/SKILL.md)**: Use Chroma MCP to maintain Claude's long-term institutional memory, including learnings from code reviews, work history documentation, and temporary information storage with proper categorization and metadata management.
+- **[knowledge-base-research](knowledge-base-research/SKILL.md)**: Research institutional knowledge using ChromaDB, Confluence, and git history to answer documentation, architecture, and expert identification questions. Provides comprehensive workflows for "How does X work?" and "Who is the expert in Y?" questions.
 
 ### Notifications & Communication
 - **[send-message-to-teams](send-message-to-teams/SKILL.md)**: Send notifications to Microsoft Teams channels with support for @mentions, markdown formatting, and code blocks with syntax highlighting. Used for alerting developers, sharing status updates, and sending automated notifications from local environment or CI/CD pipelines.

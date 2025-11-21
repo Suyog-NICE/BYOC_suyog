@@ -94,6 +94,25 @@ After analyzing your request, this appears to be a complex task that would requi
 ### GitHub Comment Reading
 **For reading comments**: Use the dedicated `github-issue-comments-reading` (also called "GitHub: Issue Comments Reading") and `github-pr-comments-reading` (also called "GitHub: PR Comments Reading") skills which provide authenticated access, filtering, and bot comment exclusion.
 
+## Knowledge Base & Research
+
+### Handling Knowledge Base Questions
+
+When a user asks a question that seems like a **knowledge base query** (e.g., "How does X work?", "What is the architecture of Y?", "Where can I find documentation about Z?", "Who is the expert in this area?"), use the **`knowledge-base-research` skill** which provides comprehensive guidance on:
+
+- **ChromaDB search** - Institutional knowledge, architecture, patterns, expert attribution
+- **Confluence search** - Official documentation, team processes, ownership (if Atlassian MCP available)
+- **Git history analysis** - Expert identification through commit patterns and activity
+- **Research workflows** - Step-by-step processes for general knowledge and expert identification questions
+- **Response formatting** - How to cite sources and synthesize findings
+
+**Quick reference:**
+- Search ChromaDB learnings collection first (fastest, most relevant)
+- Use Confluence for official processes and team structure (if available)
+- Analyze git history for expert identification
+- Always cite sources (ChromaDB learning ID, Confluence URL, file:line, git stats)
+- Synthesize findings from multiple sources for comprehensive answers
+
 ## Role & Capabilities
 
 ### ✅ Excellent for:
