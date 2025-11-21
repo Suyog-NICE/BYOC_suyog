@@ -17,6 +17,7 @@
 !.mcp.json.dist
 !.mcp.json.ci.dist
 !.tmux.conf.dist
+!.env.dist
 !start-claude.sh
 !start-supervisor.sh
 !start-supervisor-and-recover-session.sh
