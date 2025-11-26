@@ -1,3 +1,10 @@
+---
+name: "Add Microservice to Deployment Pipeline"
+description: "Create comprehensive deployment pipeline configuration across 4 infrastructure repositories (docker, infra-ci, infra-ansible, infra-terraform) with proper security, health checks, and environment-specific configuration"
+when_to_use: "When creating a new microservice and need to add it to the Digital Engagement deployment pipeline across all infrastructure repositories"
+allowed-tools: "Read, Edit, Write, Bash, Grep, Glob, AskUserQuestion"
+---
+
 # Add Microservice to Deployment Pipeline
 
 **When to use**: When you need to add a new microservice to the Digital Engagement deployment pipeline across all infrastructure repositories.
