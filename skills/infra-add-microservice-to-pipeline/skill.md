@@ -453,9 +453,8 @@ Ensure your application's security/authorization configuration:
 Ensure tests have proper environment configuration:
 
 **For external service dependencies** (like ChromaDB example):
-- Set test environment variables to localhost equivalents
-- Disable SSL for local testing
-- Use empty/test credentials
+- Configure test environment variables appropriately for your test infrastructure
+- Use test credentials (not production credentials)
 
 ## Naming Conventions
 
