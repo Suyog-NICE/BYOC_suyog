@@ -56,6 +56,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### MCP & Infrastructure Management
 - **[mcp-server-upgrade-validation](mcp-server-upgrade-validation/SKILL.md)**: Systematic validation of MCP server tool references across all documentation, skills, agents, and configuration files to ensure compatibility after MCP server upgrades. Essential for maintaining repository integrity when upgrading MCP servers.
+- **[infra-add-microservice-to-pipeline](infra-add-microservice-to-pipeline/skill.md)**: Comprehensive guide for adding new microservices to the Digital Engagement deployment pipeline, covering all required changes across docker, infra-ci, infra-ansible, and infra-terraform repositories with naming conventions, file templates, and environment-specific configurations.
 
 ## How Skills Work
 

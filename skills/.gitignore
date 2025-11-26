@@ -52,6 +52,8 @@
 !knowledge-base-research/**
 !create-new-skill/
 !create-new-skill/**
+!infra-add-microservice-to-pipeline/
+!infra-add-microservice-to-pipeline/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
