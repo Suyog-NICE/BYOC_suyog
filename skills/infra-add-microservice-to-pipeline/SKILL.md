@@ -136,12 +136,7 @@ microservices_dxknowledgebase_container_environment_config:
          - {service-name}.brandembassy.test
    ```
 
-4. **Update hosts files** (multiple locations):
-   - `reproducible-development-environment/etc/hosts`
-   - `reproducible-development-environment/general/bootstrap.sh`
-   - `reproducible-development-environment/general/utils/manage-etc-hosts.sh`
-   - `reproducible-development-environment/platform-backend/vagrant/README.md`
-   - `reproducible-development-environment/platform-backend/vagrant/Vagrantfile`
+4. **Update hosts file**:
    - `doc/install-docker-with-wsl2.md`
 
    Add: `127.0.0.1 {service-name}.brandembassy.test`
