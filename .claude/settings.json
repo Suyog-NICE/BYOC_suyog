@@ -2,6 +2,7 @@
   "awsCredentialExport": "aws-vault exec be-eu1 --json | jq '{Credentials:{AccessKeyId:.AccessKeyId, SecretAccessKey:.SecretAccessKey, SessionToken:.SessionToken}}'",
   "env": {
     "CLAUDE_CODE_USE_BEDROCK": "1",
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "16000",
     "AWS_REGION": "eu-west-1",
     "AWS_DEFAULT_REGION": "eu-west-1",
     "ANTHROPIC_MODEL": "eu.anthropic.claude-sonnet-4-5-20250929-v1:0",
