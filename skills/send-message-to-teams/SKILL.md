@@ -77,7 +77,7 @@ To mention users in Teams, provide their email addresses using the `-u` paramete
   -u "john.doe@example.com,jane.smith@example.com"
 ```
 
-**Important**: Use the full email address with the `-u` parameter (e.g., `antonin.faltynek@nice.com`). Do NOT use `@username` format in the message body - the script will automatically handle the mention formatting.
+**Important**: Use the full email address with the `-u` parameter (e.g., `john.doe@example.com`). Do NOT use `@john.doe` format in the message body - the script will automatically handle the mention formatting.
 
 The script will:
 - Automatically extract names from email addresses
