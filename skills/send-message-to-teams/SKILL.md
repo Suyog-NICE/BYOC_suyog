@@ -62,7 +62,7 @@ The webhook URL can be provided in three ways (in order of precedence):
 ```
 
 ### Mentioning Users
-To mention users in Teams, provide their email addresses:
+To mention users in Teams, provide their email addresses using the `-u` parameter:
 
 ```bash
 # Mention single user
@@ -76,6 +76,8 @@ To mention users in Teams, provide their email addresses:
   -m "Please review PR #123" \
   -u "john.doe@example.com,jane.smith@example.com"
 ```
+
+**Important**: Use the full email address with the `-u` parameter (e.g., `antonin.faltynek@nice.com`). Do NOT use `@username` format in the message body - the script will automatically handle the mention formatting.
 
 The script will:
 - Automatically extract names from email addresses
