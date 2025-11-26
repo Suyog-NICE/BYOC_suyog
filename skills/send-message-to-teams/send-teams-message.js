@@ -46,16 +46,27 @@ function loadEnvFile() {
 }
 
 // Get webhook URL with precedence: ENV var > .env file
-function getWebhookUrl() {
+function getWebhookUrl(channel = 'dx-claude') {
+    const channelMap = {
+        'dx-claude': 'DX_CLAUDE_TEAMS_WEBHOOK_URL',
+        'devops': 'DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL',
+        'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL'
+    };
+
+    const envVarName = channelMap[channel];
+    if (!envVarName) {
+        throw new Error(`Invalid channel: ${channel}. Valid channels: dx-claude, devops, development`);
+    }
+
     // ENV var takes precedence
-    if (process.env.DX_CLAUDE_TEAMS_WEBHOOK_URL) {
-        return process.env.DX_CLAUDE_TEAMS_WEBHOOK_URL;
+    if (process.env[envVarName]) {
+        return process.env[envVarName];
     }
 
     // Try .env file
     const envVars = loadEnvFile();
-    if (envVars.DX_CLAUDE_TEAMS_WEBHOOK_URL) {
-        return envVars.DX_CLAUDE_TEAMS_WEBHOOK_URL;
+    if (envVars[envVarName]) {
+        return envVars[envVarName];
     }
 
     return null;
@@ -68,7 +79,8 @@ function parseArgs() {
         title: null,
         mentions: null,
         color: '0078D7',
-        webhookUrl: getWebhookUrl()
+        channel: 'dx-claude',
+        webhookUrl: null
     };
 
     for (let i = 2; i < process.argv.length; i++) {
@@ -91,9 +103,13 @@ function parseArgs() {
                 args.mentions = nextArg;
                 i++;
                 break;
-            case '-c':
             case '--color':
                 args.color = nextArg;
+                i++;
+                break;
+            case '-c':
+            case '--channel':
+                args.channel = nextArg;
                 i++;
                 break;
             case '-w':
@@ -113,8 +129,24 @@ function parseArgs() {
         process.exit(1);
     }
 
+    // If webhook URL not explicitly provided, get it from channel
     if (!args.webhookUrl) {
-        console.error('Error: Webhook URL is required (use -w, set DX_CLAUDE_TEAMS_WEBHOOK_URL environment variable, or add it to .env file)');
+        try {
+            args.webhookUrl = getWebhookUrl(args.channel);
+        } catch (error) {
+            console.error(`Error: ${error.message}`);
+            process.exit(1);
+        }
+    }
+
+    if (!args.webhookUrl) {
+        const channelMap = {
+            'dx-claude': 'DX_CLAUDE_TEAMS_WEBHOOK_URL',
+            'devops': 'DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL',
+            'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL'
+        };
+        const envVarName = channelMap[args.channel] || 'DX_CLAUDE_TEAMS_WEBHOOK_URL';
+        console.error(`Error: Webhook URL is required for channel '${args.channel}' (use -w, set ${envVarName} environment variable, or add it to .env file)`);
         process.exit(1);
     }
 
@@ -130,15 +162,26 @@ OPTIONS:
     -m, --message TEXT          Message text (required)
     -t, --title TEXT           Message title/subject
     -u, --mentions USER_EMAILS  Comma-separated email addresses to mention
-    -c, --color COLOR          Theme color in hex format (default: 0078D7)
-    -w, --webhook URL          Override webhook URL (default: from DX_CLAUDE_TEAMS_WEBHOOK_URL env var or .env file)
+    -c, --channel CHANNEL      Teams channel to send to: dx-claude (default), devops, development
+    --color COLOR              Theme color in hex format (default: 0078D7)
+    -w, --webhook URL          Override webhook URL (takes precedence over channel selection)
     -h, --help                 Show this help message
+
+CHANNELS:
+    dx-claude    - Default channel for general DX Claude notifications (DX_CLAUDE_TEAMS_WEBHOOK_URL)
+    devops       - DevOps channel for infrastructure and deployment notifications (DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL)
+    development  - Development channel for wide public announcements (DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL)
 
 CONFIGURATION:
     The webhook URL can be set in three ways (in order of precedence):
-    1. Command line argument: -w or --webhook
-    2. Environment variable: DX_CLAUDE_TEAMS_WEBHOOK_URL
-    3. .env file in project root: DX_CLAUDE_TEAMS_WEBHOOK_URL=<your-url>`);
+    1. Command line argument: -w or --webhook (overrides channel selection)
+    2. Environment variable: DX_CLAUDE_TEAMS_*_WEBHOOK_URL (based on channel)
+    3. .env file in project root: DX_CLAUDE_TEAMS_*_WEBHOOK_URL=<your-url>
+
+    Required environment variables (add to .env file):
+    - DX_CLAUDE_TEAMS_WEBHOOK_URL (for dx-claude channel)
+    - DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL (for devops channel)
+    - DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL (for development channel)`);
 }
 
 // Supported languages for syntax highlighting

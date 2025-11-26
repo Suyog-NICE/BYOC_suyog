@@ -246,14 +246,15 @@ fi
 if file_exists ".env"; then
     print_success ".env exists"
 
-    # Check for Teams webhook URL
+    # Check for Teams webhook URLs (all three channels)
+    # 1. DX Claude channel (default)
     if grep -q "^DX_CLAUDE_TEAMS_WEBHOOK_URL=" .env 2>/dev/null; then
         WEBHOOK_URL=$(grep "^DX_CLAUDE_TEAMS_WEBHOOK_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | xargs)
 
         if [ -n "$WEBHOOK_URL" ]; then
             # Check if it starts with the expected URL
             if [[ "$WEBHOOK_URL" == "https://niceonline.webhook.office.com"* ]]; then
-                print_success ".env contains valid DX_CLAUDE_TEAMS_WEBHOOK_URL (Teams notifications enabled)"
+                print_success ".env contains valid DX_CLAUDE_TEAMS_WEBHOOK_URL (dx-claude channel)"
             else
                 print_warning ".env DX_CLAUDE_TEAMS_WEBHOOK_URL doesn't start with expected domain (https://niceonline.webhook.office.com)"
             fi
@@ -262,6 +263,40 @@ if file_exists ".env"; then
         fi
     else
         print_warning ".env missing DX_CLAUDE_TEAMS_WEBHOOK_URL - find webhook URL in developers-manifest/files/accounts.kdbx"
+    fi
+
+    # 2. DevOps channel
+    if grep -q "^DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL=" .env 2>/dev/null; then
+        DEVOPS_WEBHOOK_URL=$(grep "^DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | xargs)
+
+        if [ -n "$DEVOPS_WEBHOOK_URL" ]; then
+            if [[ "$DEVOPS_WEBHOOK_URL" == "https://niceonline.webhook.office.com"* ]]; then
+                print_success ".env contains valid DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL (devops channel)"
+            else
+                print_warning ".env DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL doesn't start with expected domain"
+            fi
+        else
+            print_warning ".env has empty DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL"
+        fi
+    else
+        print_warning ".env missing DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL - add webhook URL for devops channel"
+    fi
+
+    # 3. Development channel
+    if grep -q "^DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL=" .env 2>/dev/null; then
+        DEV_WEBHOOK_URL=$(grep "^DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | xargs)
+
+        if [ -n "$DEV_WEBHOOK_URL" ]; then
+            if [[ "$DEV_WEBHOOK_URL" == "https://niceonline.webhook.office.com"* ]]; then
+                print_success ".env contains valid DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL (development channel)"
+            else
+                print_warning ".env DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL doesn't start with expected domain"
+            fi
+        else
+            print_warning ".env has empty DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL"
+        fi
+    else
+        print_warning ".env missing DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL - add webhook URL for development channel"
     fi
 else
     print_failure ".env not found - copy from: cp .env.dist .env"

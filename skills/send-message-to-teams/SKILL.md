@@ -26,39 +26,41 @@ Send notifications to Microsoft Teams channels with support for @mentions and ma
 
 ## Configuration
 
-### Webhook URL
-The webhook URL can be provided in three ways (in order of precedence):
+### Webhook URLs and Channels
 
-1. **Command line argument**:
-   ```bash
-   send-teams-message.sh -w "https://your-webhook-url" -m "Message"
-   ```
+The script supports three different Teams channels, each configured with its own webhook URL:
 
-2. **Environment variable** (recommended for CI/CD):
-   ```bash
-   export DX_CLAUDE_TEAMS_WEBHOOK_URL="https://your-webhook-url"
-   ```
+1. **dx-claude** (default) - General purpose DX Claude notifications
+   - Environment variable: `DX_CLAUDE_TEAMS_WEBHOOK_URL`
+   - Use for: General notifications, updates, status messages
 
-3. **`.env` file** (recommended for local development):
-   - Copy `.env.dist` to `.env` in the project root:
-     ```bash
-     cp .env.dist .env
-     ```
-   - Edit `.env` and add your webhook URL:
-     ```bash
-     DX_CLAUDE_TEAMS_WEBHOOK_URL=https://your-webhook-url
-     ```
-   - The `.env` file is excluded from git for security
+2. **devops** - DevOps team notifications
+   - Environment variable: `DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL`
+   - Use for: Code review requests for infrastructure PRs, deployment notifications
+
+3. **development** - Wide public announcements
+   - Environment variable: `DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL`
+   - Use for: Important team-wide announcements (use sparingly, only when explicitly requested)
+
+### Configuration
+
+See the main README.md for details on configuring the three webhook URLs for each channel in your `.env` file.
 
 ## Usage
 
 ### Basic Usage
 ```bash
-# Simple message
+# Simple message to default channel (dx-claude)
 ./send-teams-message.sh -m "Build completed successfully"
 
 # Message with title
 ./send-teams-message.sh -t "Build Status" -m "Build completed successfully"
+
+# Send to devops channel
+./send-teams-message.sh -c devops -m "Please review infrastructure PR #456"
+
+# Send to development channel (for announcements)
+./send-teams-message.sh -c development -t "Important Update" -m "New feature released"
 ```
 
 ### Mentioning Users
@@ -188,8 +190,9 @@ Specify the language identifier after the opening ` ``` ` to enable syntax highl
 | `-m, --message` | Message text | Yes | - |
 | `-t, --title` | Message title/subject | No | - |
 | `-u, --mentions` | Comma-separated email addresses to mention | No | - |
-| `-c, --color` | Theme color in hex format | No | 0078D7 |
-| `-w, --webhook` | Override webhook URL | No | `$DX_CLAUDE_TEAMS_WEBHOOK_URL` or `.env` file |
+| `-c, --channel` | Teams channel: `dx-claude`, `devops`, `development` | No | dx-claude |
+| `--color` | Theme color in hex format | No | 0078D7 |
+| `-w, --webhook` | Override webhook URL (takes precedence over channel) | No | Based on channel |
 | `-h, --help` | Show help message | No | - |
 
 ## Examples
@@ -211,21 +214,22 @@ else
 fi
 ```
 
-### Example 2: PR Review Request
+### Example 2: PR Review Request (DevOps Channel)
 ```bash
 #!/bin/bash
 ./send-teams-message.sh \
-    -t "📝 PR Review Needed" \
+    -c devops \
+    -t "📝 Infrastructure PR Review Needed" \
     -m "**PR #${PR_NUMBER}**: ${PR_TITLE}
 
-Please review this PR:
-- Adds new feature for user authentication
-- Includes unit tests
-- Updates documentation
+Please review this infrastructure PR:
+- Updates Terraform configurations
+- Adds new microservice deployment
+- Includes security improvements
 
 [View PR](${PR_URL})" \
     -u "${REVIEWERS}" \
-    -c "0078D7"
+    --color "0078D7"
 ```
 
 ### Example 3: Error Alert
@@ -293,11 +297,14 @@ Response: {"error": "Invalid request"}
 
 **1. Webhook URL not found**
 ```
-Error: Webhook URL is required (use -w, set DX_CLAUDE_TEAMS_WEBHOOK_URL environment variable, or add it to .env file)
+Error: Webhook URL is required for channel 'devops' (use -w, set DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL environment variable, or add it to .env file)
 ```
 **Solution**:
-- For local development: Copy `.env.dist` to `.env` and add your webhook URL
-- For CI/CD: Set the `DX_CLAUDE_TEAMS_WEBHOOK_URL` environment variable
+- For local development: Copy `.env.dist` to `.env` and add all three webhook URLs:
+  - `DX_CLAUDE_TEAMS_WEBHOOK_URL` (dx-claude channel)
+  - `DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL` (devops channel)
+  - `DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL` (development channel)
+- For CI/CD: Set the appropriate environment variable for your target channel
 - Alternatively: Use the `-w` flag to provide the URL directly
 
 **2. JSON parsing errors**
@@ -326,6 +333,47 @@ brew install jq
 - Ensure Node.js is installed and available
 - Use the script via the symlink or directly: `node skills/send-message-to-teams/send-teams-message.js`
 
+## User Mentions vs Team Tags
+
+### What Works: User Mentions ✅
+
+The script correctly implements user mentions using the `-u` parameter with email addresses. This works because:
+
+- **Incoming webhooks support user mentions** using User Principal Name (UPN), which is typically the user's email address
+- The script automatically creates the required `<at>Name</at>` tags and mention entities
+- When you use `-u "user@nice.com"`, Teams will notify that specific user
+
+**Example:**
+```bash
+./send-teams-message.sh -c devops -m "Please review this PR" -u "john.doe@nice.com"
+```
+
+### What Doesn't Work: Team Tags ❌
+
+**Team tags (like `@DevOps`, `@Frontend`, `@Designers`) CANNOT be mentioned via incoming webhooks.**
+
+According to Microsoft documentation:
+> "Tag mentions are not supported in connectors or invoke flows"
+
+This means:
+- ❌ You cannot use `@DevOps` to notify all DevOps team members
+- ❌ Plain `@username` in message text doesn't work without the mention entity
+- ❌ Manual `<at>Tag</at>` syntax without proper entities won't trigger notifications
+
+Team tags only work with:
+- Teams bots using the Bot Framework
+- Direct user messages in channels
+
+### Workaround: Look Up Users from Confluence
+
+For the **devops** channel, you can find who to mention by checking the **Customer Support Duty** schedule in Confluence:
+- **URL**: https://nice-ce-cxone-prod.atlassian.net/wiki/spaces/IN/pages/1183515396/Customer+Support+Duty
+- Look for the "Dx DevOps" line in the table to find the current CS duty person
+- Convert the name to email format: `<firstname>.<lastname>@nice.com`
+- Use this email with the `-u` parameter to mention them directly
+
+This allows you to notify the right person even though you can't use `@DevOps` team tags.
+
 ## Notes
 
 - The script is written in **Node.js** for better string handling and JSON generation
@@ -335,6 +383,7 @@ brew install jq
 - The script returns exit code 0 on success, 1 on failure
 - Markdown code blocks (` ``` `) are automatically converted to CodeBlock elements with proper language specification
 - **Syntax highlighting works** when languages are correctly specified (lowercase language identifiers)
+- **User mentions work** with email addresses via `-u` parameter, but **team tags do not work** with incoming webhooks
 
 ## Related Documentation
 
