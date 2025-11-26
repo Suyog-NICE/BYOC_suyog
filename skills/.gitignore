@@ -50,6 +50,8 @@
 !send-message-to-teams/**
 !knowledge-base-research/
 !knowledge-base-research/**
+!create-new-skill/
+!create-new-skill/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

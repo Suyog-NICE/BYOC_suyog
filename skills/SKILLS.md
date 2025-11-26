@@ -67,6 +67,9 @@ Skills are automatically discovered by Claude Code when:
 
 ## Skill Management
 
+### Creating New Skills
+- **[create-new-skill](create-new-skill/SKILL.md)**: Guided workflow for creating well-structured skills with proper scope, ideal length (70-120 lines), comprehensive examples, and PR references for code change patterns. Ensures skills are whitelisted in .gitignore, documented in SKILLS.md, and discoverable by Claude.
+
 ### Adding New Global Skills
 1. Create new directory: `skills/skill-name/`
 2. Add `SKILL.md` with proper YAML frontmatter
