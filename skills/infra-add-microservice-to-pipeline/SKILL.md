@@ -71,17 +71,9 @@ microservices_dxknowledgebase_chromadb_auth_token: "{{ microservices_dxknowledge
 
 **If you accidentally commit a secret:**
 1. Immediately stop and notify the user
-2. Use interactive rebase to remove the secret from git history:
-   ```bash
-   git rebase -i <commit-before-secret>
-   # Mark the commit for 'edit'
-   # Remove the secret from files
-   git add -A && git commit --amend --no-edit
-   git rebase --continue
-   git push --force-with-lease
-   ```
-3. Verify the secret is removed: `git log --all -p | grep "secret-value"`
-4. Rotate/invalidate the exposed secret immediately
+2. Use interactive rebase (`git rebase -i`) to remove the secret from git history
+3. Force push with `--force-with-lease`
+4. Verify the secret is removed and rotate/invalidate the exposed secret immediately
 
 ### External Service SSL/TLS Configuration
 
@@ -140,28 +132,6 @@ microservices_dxknowledgebase_container_environment_config:
    - `doc/install-docker-with-wsl2.md`
 
    Add: `127.0.0.1 {service-name}.brandembassy.test`
-
-### Example nginx template structure:
-```nginx
-server {
-  resolver 127.0.0.11 valid=30s;
-  listen 443 ssl;
-  ssl_certificate /etc/nginx/ssl/brandembassy.test.crt;
-  ssl_certificate_key /etc/nginx/ssl/brandembassy.test.key;
-  server_name {service-name}.brandembassy.test;
-
-  location / {
-    try_files /{service-name}/public$uri /index.php$is_args$args;
-  }
-
-  location ~ ^/index\.php(/|$) {
-    set $upstream ${NGINX_{SERVICE}_HOST}:9000;
-    set $public_dir /public;
-    fastcgi_pass $upstream;
-    # ... (standard PHP-FPM config)
-  }
-}
-```
 
 ## Repository: infra-ci
 
@@ -227,67 +197,13 @@ server {
 
 1. **Create role defaults**: `roles/de_microservices/defaults/main/dfo_{service_underscore}.yml`
 
-   Template structure:
-   ```yaml
-   ---
-   ## {service} configuration is located in inventory-specific groups vars
+   Key variables to configure:
+   - Service state, scaling, and feature flags (has_api, has_db, has_migration)
+   - Health check command and URI: `/api/v1/health-check`
+   - Container environment variables (database, redis, application secrets)
+   - Domains, secrets lookup, xMatters team
 
-   microservices_{service_underscore}_api_state: 'present'
-   microservices_{service_underscore}_api_desired_count: -1  # -1 = auto-scaling
-
-   microservices_{service_underscore}_has_api: true
-   microservices_{service_underscore}_has_db: true
-   microservices_{service_underscore}_has_migration: true
-   microservices_{service_underscore}_has_newrelic: false
-   microservices_{service_underscore}_has_s3_bucket: false
-
-   microservices_{service_underscore}_health_check_command:
-     - 'CMD-SHELL'
-     - 'php bin/console app:health-check'
-
-   microservices_{service_underscore}_healthcheck_uri: "http://{{ microservices_{service_underscore}_domains | first }}/api/v1/health-check"
-
-   microservices_{service_underscore}_nginx_environment_config:
-     NGINX_FASTCGI_INDEX_PATH: "/public"
-     NGINX_SERVER_NAMES_HASH_BUCKET_SIZE: 128
-
-   microservices_{service_underscore}_container_environment_config:
-     APP_ENV: "{{ microservices_{service_underscore}_app_env }}"
-     APP_SECRET: "{{ microservices_{service_underscore}_app_secret }}"
-     DATABASE_URL: "mysql://{{ microservices_config_database_user }}:{{ microservices_config_database_password }}@{{ microservices_config_database_master }}:3306/{{ microservices_config_database_schema }}?serverVersion={{ microservices_{service_underscore}_database_url_server_version }}&charset=utf8mb4"
-     DATABASE_CA_PATH: "{{ microservices_config_database_ca_path }}"
-     GUZZLE_VERIFY_SSL: true
-     REDIS_URL: "{{ microservices_{service_underscore}_redis_connection_string }}"
-     REDIS_CLUSTER: true
-     REDIS_SSL_VERIFY_PEER: "{{ microservices_{service_underscore}_redis_ssl_verify_peer | default(false) }}"
-     REDIS_SSL_VERIFY_PEER_NAME: "{{ microservices_{service_underscore}_redis_ssl_verify_peer_name | default(false) }}"
-     REDIS_SSL_CA_CERTIFICATE_PATH: "{{ microservices_{service_underscore}_redis_ssl_ca_certificate_path | default('') }}"
-
-   microservices_{service_underscore}_config: {}
-   microservices_{service_underscore}_config_default: {}
-
-   microservices_{service_underscore}_domains:
-     - "{service-name}-{{ all_env_public_domain }}"
-
-   microservices_{service_underscore}_redis_connection_string: "redis://{{ all_environment_prefix }}-elasticache-platform.{{ all_domain }}:6379"
-
-   microservices_{service_underscore}_migration_state: 'present-onetime'
-
-   microservices_{service_underscore}_secrets: "{{ lookup('dfo.aws.aws_secret', '_digital-engagement-microservices-{service_underscore}-secrets-' ~ all_region_id, region=aws_sts_region, aws_access_key=aws_sts_access_key, aws_secret_key=aws_sts_secret_key, aws_security_token=aws_sts_security_token) }}"
-   microservices_{service_underscore}_app_env: 'prod'
-   microservices_{service_underscore}_app_secret: "{{ microservices_{service_underscore}_secrets.APP_SECRET }}"
-
-   microservices_{service_underscore}_database_url_server_version: '8'
-
-   microservices_{service_underscore}_load_balancer_port: 80
-   microservices_{service_underscore}_xmatters_team: 'Team Escalation Only - DFO Platform'
-   ```
-
-   **If service has external dependencies** (like ChromaDB), add extraction from secrets:
-   ```yaml
-   # Extract external service credentials from secrets
-   microservices_{service_underscore}_chromadb_auth_token: "{{ microservices_{service_underscore}_secrets.CHROMADB_AUTH_TOKEN | default('') }}"
-   ```
+   Reference existing microservice defaults (e.g., `dfo_digital_oauth.yml`) for complete template structure.
 
 2. **Update environment-specific configurations**:
 
@@ -295,39 +211,14 @@ server {
 
    Update: `inv/{region}/{environment}/group_vars/tag_env_{environment}/site.microservices.yml`
 
-   Add:
-   ```yaml
-   microservices_{service_underscore}_domains:
-     - "{service-name}-{area_id}-{env}.{{ all_env_public_domain }}"
+   Configure:
+   - Environment-specific domains (with area_id and env suffix)
+   - Redis connection string with SSL settings
+   - Secrets lookup for the specific environment
+   - Database version
+   - External service configuration if needed (host, port, SSL, auth token from secrets)
 
-   microservices_{service_underscore}_redis_connection_string: "valkeys://clustercfg.{env}-platform-valkey.xxxxx.euw1.cache.amazonaws.com:6379"
-   microservices_{service_underscore}_redis_ssl_verify_peer: true
-   microservices_{service_underscore}_redis_ssl_ca_certificate_path: "{{ all_aws_ca_file }}"
-
-   microservices_{service_underscore}_secrets: "{{ lookup('dfo.aws.aws_secret', '_digital-engagement-microservices-{service_underscore}-secrets-' ~ all_environment, region=aws_sts_region, aws_access_key=aws_sts_access_key, aws_secret_key=aws_sts_secret_key, aws_security_token=aws_sts_security_token) }}"
-
-   microservices_{service_underscore}_database_url_server_version: '8.0.39'
-   ```
-
-   **If service has external dependencies** (like ChromaDB):
-   ```yaml
-   # External service configuration
-   microservices_{service_underscore}_chromadb_host: 'chromadb-be-eu1.dfo.tools'
-   microservices_{service_underscore}_chromadb_port: '443'
-   microservices_{service_underscore}_chromadb_ssl: true
-   microservices_{service_underscore}_chromadb_auth_token: "{{ microservices_{service_underscore}_secrets.CHROMADB_AUTH_TOKEN | default('') }}"
-   ```
-
-   Key inventory paths:
-   - `inv/ic/na1/dev/group_vars/tag_env_dev/site.microservices.yml`
-   - `inv/ic/na1/test/group_vars/tag_env_test/site.microservices.yml`
-   - `inv/ic/na1/staging/group_vars/tag_env_staging/site.microservices.yml`
-   - `inv/ic/na1/perf/group_vars/tag_env_perf/site.microservices.yml`
-   - `inv/be/eu1/group_vars/tag_env_qa/site.microservices.yml`
-   - `inv/sov/au2/prod/group_vars/tag_env_prod/site.microservices.yml`
-   - `inv/sov/eu2/prod/group_vars/tag_env_prod/site.microservices.yml`
-
-   **⚠️ IMPORTANT**: If deploying to SOME but not ALL environments, you may need to remove configurations from environments where it should NOT be deployed.
+   Reference existing services in the same file for configuration patterns.
 
 ## Repository: infra-terraform
 
@@ -505,79 +396,10 @@ Ensure tests have proper environment configuration:
 
 ### PR Descriptions Must Include
 
-1. **Overview**: What microservice is being added and why
-2. **Deployment scope**: Which environments (e.g., "QA only", "all environments")
-3. **Manual secrets**: List of secrets that need manual population with instructions on how to obtain them
-4. **External dependencies**: Any external services (ChromaDB, APIs, etc.)
-5. **Testing performed**: What was tested locally
-6. **Blocking issues**: Any known issues or limitations
-
-### Example PR Description Template
-
-```markdown
-Description: Add {service-name} microservice to deployment pipeline
-Possible impact: New infrastructure, new deployment jobs, new secrets
-
----
-## Summary
-- Add {service-name} microservice across 4 repositories
-- **Deployment scope**: QA environment only (not prod)
-- Creates ECR repo, RDS schema, ALB routing, and deployment jobs
-
-## Manual Actions Required
-⚠️ **DevOps must populate these secrets before deployment**:
-- `CHROMADB_AUTH_TOKEN` in AWS Secrets Manager path: `_digital-engagement-microservices-{service_underscore}-secrets-qa`
-- Contact: jiri.bok@nice.com for secret value
-
-## External Dependencies
-- ChromaDB instance at `chromadb-be-eu1.dfo.tools:443` (SSL)
-
-## Changes Made
-### docker (#1022)
-- Nginx configuration for local development
-- Docker Compose networking setup
-- Hosts file entries
-
-### infra-ci (#2624)
-- Build job configuration
-- Deployment jobs with QA-only environment filtering
-
-### infra-ansible (#9455)
-- Service role defaults with ChromaDB configuration
-- QA environment overrides with SSL enabled
-- Secrets integration via AWS Secrets Manager
-
-### infra-terraform (#1977)
-- ECR repository
-- RDS database schema and user
-- Secrets Manager configuration
-- ALB routing for QA only
-- Global Accelerator DNS for QA only
-
-## Testing
-- ✅ All unit tests passing (22/22)
-- ✅ Local health check command works
-- ✅ API endpoints standardized to /api/v1/
-- ✅ Security access control configured
-- ⏳ Pending: Deployment to QA environment
-
-🤖 Generated with [Claude Code](https://claude.com/claude-code)
-```
-
-### Request Review from DevOps
-
-Use Teams notification:
-```bash
-# After creating all PRs, notify DevOps team
-./scripts/send-teams-message.sh \
-  -t "🚀 {JIRA-ID}: New Microservice Deployment - Review Requested (@ops)" \
-  -m "Hi @ops team! 👋
-
-  [Your detailed message about the microservice, PRs, deployment scope, and manual actions needed]
-
-  🤖 Generated with [Claude Code](https://claude.com/claude-code)" \
-  -c "0078D7"
-```
+1. **Deployment scope**: Which environments (e.g., "QA only", "all environments")
+2. **Manual secrets**: List of secrets that need manual population
+3. **External dependencies**: Any external services (ChromaDB, APIs, etc.)
+4. **Changes summary**: Brief summary of what was changed in each repository
 
 ## Validation Checklist
 
@@ -604,7 +426,7 @@ After applying all changes:
 - [ ] Service deploys successfully to target environment
 - [ ] Health checks pass (console command and HTTP endpoint)
 - [ ] Service logs appear in CloudWatch
-- [ ] API endpoints use `/api/v1/` prefix
+- [ ] Health check endpoint uses `/api/v1/health-check`
 - [ ] Security access control works correctly
 - [ ] All tests pass
 
