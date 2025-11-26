@@ -438,18 +438,15 @@ The application MUST implement health checks for Docker container monitoring:
    - Used by ALB target group health checks
    - Configured in Terraform via `health_check_path` in target group
 
-### API Endpoint Standardization
+### Health Check Endpoint Path
 
-**CRITICAL**: All API endpoints MUST use `/api/v1/` prefix:
-- ✅ `/api/v1/health-check`
-- ✅ `/api/v1/resource-name`
+**IMPORTANT**: The health check endpoint should use `/api/v1/health-check` as this is what's configured in the Ansible `healthcheck_uri`. Other API endpoints are up to your application design - the infrastructure doesn't mandate a specific prefix for them.
 
 ### Security Configuration
 
 Ensure your application's security/authorization configuration:
 - Protects API endpoints with appropriate authentication (e.g., JWT, API keys)
 - Allows public access to health check endpoint
-- Update any access control rules if migrating from old endpoint paths
 
 ### Test Configuration
 
@@ -459,7 +456,6 @@ Ensure tests have proper environment configuration:
 - Set test environment variables to localhost equivalents
 - Disable SSL for local testing
 - Use empty/test credentials
-- Update test endpoint paths if migrating from old API routes
 
 ## Naming Conventions
 
@@ -624,7 +620,7 @@ After applying all changes:
 **Health check fails**: Verify database connection and migrations ran successfully
 **Domain not resolving**: Check Global Accelerator and ALB listener configuration
 **External service connection fails**: Verify SSL configuration and auth token in Secrets Manager
-**Tests failing**: Verify test environment configuration and that tests use correct API endpoint paths
+**Tests failing**: Verify test environment configuration and external service connectivity
 **Accidentally committed secret**: Follow the rebase procedure in "Security Best Practices" section
 
 ## 🚨 Final Reminder
