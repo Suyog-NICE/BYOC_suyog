@@ -19,7 +19,8 @@ const program = new Command();
 program
   .name('cxone-kb')
   .description('CLI tool to interact with dx-knowledge-base API')
-  .version('1.0.0');
+  .version('1.0.0')
+  .option('--debug', 'Enable debug mode (shows HTTP requests and responses)', false);
 
 /**
  * List command - List knowledge entries with optional filters
@@ -41,7 +42,8 @@ program
   .option('--verbose', 'Show full content', false)
   .action(async (options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
 
       const listOptions: ListOptions = {
         collection: options.collection,
@@ -82,7 +84,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const entry = await api.get(id);
 
       if (options.json) {
@@ -117,7 +120,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
 
       // Validate fields before submitting (unless --no-validate is specified)
       if (options.validate !== false) {
@@ -187,7 +191,8 @@ program
   .argument('<id>', 'Knowledge entry ID')
   .action(async (id) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       await api.delete(id);
       displaySuccess(`Entry ${id} deleted successfully`);
     } catch (error: any) {
@@ -206,7 +211,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const result = await api.verify(id);
 
       if (options.json) {
@@ -232,7 +238,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const result = await api.reject(id, options.reason);
 
       if (options.json) {
@@ -256,7 +263,8 @@ program
   .option('-j, --json', 'Output as JSON (default)', true)
   .action(async (options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const fields = await api.getFields();
 
       if (options.json) {
@@ -281,7 +289,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const fields = await api.getFields();
 
       if (options.json) {
@@ -304,7 +313,8 @@ program
   .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
-      const api = new KnowledgeBaseApi();
+      const parentOpts = program.opts();
+      const api = new KnowledgeBaseApi(parentOpts.debug);
       const collections = await api.listCollections();
 
       if (options.json) {

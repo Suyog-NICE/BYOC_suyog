@@ -184,6 +184,23 @@ List all available collections:
 cxone-kb collections
 ```
 
+### Debug Mode
+
+Enable debug mode to see HTTP requests and responses:
+```bash
+cxone-kb --debug list --search "feature toggle"
+```
+
+Debug mode shows:
+- Full HTTP request details (method, URL, headers, body)
+- Full HTTP response details (status, headers, body)
+- Authorization tokens are masked for security
+
+This is useful for:
+- Troubleshooting API issues
+- Understanding what data is being sent/received
+- Debugging authentication problems
+
 ## For AI Agents (Claude)
 
 This CLI tool is designed to be used by AI agents like Claude instead of directly accessing ChromaDB via MCP. The tool provides:

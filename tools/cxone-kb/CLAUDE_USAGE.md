@@ -232,5 +232,47 @@ Every command has detailed help:
 
 **Validation errors**
 - Read the error messages carefully
-- Use `./dist/index.js fields` to see valid options
+- Use `./dist/index.js list-filter-options` to see valid options
 - Check required fields: collection, description, content
+
+## Debug Mode
+
+Use `--debug` flag to see HTTP requests and responses:
+
+```bash
+./dist/index.js --debug list --search "feature toggle"
+./dist/index.js --debug put --collection learnings --description "..." --content "..."
+```
+
+Debug mode output:
+```
+🔵 HTTP Request:
+  Method: GET
+  URL: https://dx-knowledge-base-eu1-qa.brandembassy.com/api/v1/knowledge
+  Query Params: {
+    "search": "feature toggle",
+    "limit": 50,
+    "offset": 0
+  }
+  Headers: {
+    "Content-Type": "application/json",
+    "Authorization": "Bearer eyJhbGciOiJ...[masked]"
+  }
+
+🟢 HTTP Response:
+  Status: 200 OK
+  URL: /knowledge
+  Body: [
+    {
+      "id": "abc123",
+      "collection": "learnings",
+      ...
+    }
+  ]
+```
+
+This is useful for:
+- **Troubleshooting API issues** - See exact requests and responses
+- **Understanding data flow** - See what data is sent and received
+- **Debugging authentication** - Verify JWT tokens are generated correctly (partially masked)
+- **Debugging validation** - See if validation happens before or after API call

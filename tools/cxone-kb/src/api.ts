@@ -58,8 +58,10 @@ export interface ApiError {
  */
 export class KnowledgeBaseApi {
   private client: AxiosInstance;
+  private debug: boolean;
 
-  constructor() {
+  constructor(debug: boolean = false) {
+    this.debug = debug;
     const baseURL = getApiBaseUrl();
     const token = generateJwtToken();
 
@@ -71,6 +73,83 @@ export class KnowledgeBaseApi {
       },
       timeout: 30000,
     });
+
+    // Add debug interceptors if debug mode is enabled
+    if (this.debug) {
+      this.setupDebugInterceptors();
+    }
+  }
+
+  /**
+   * Setup request/response interceptors for debug logging
+   */
+  private setupDebugInterceptors(): void {
+    // Request interceptor
+    this.client.interceptors.request.use(
+      (config) => {
+        console.log('\n🔵 HTTP Request:');
+        console.log(`  Method: ${config.method?.toUpperCase()}`);
+        console.log(`  URL: ${config.baseURL}${config.url}`);
+        if (config.params && Object.keys(config.params).length > 0) {
+          console.log('  Query Params:', JSON.stringify(config.params, null, 2));
+        }
+        if (config.headers) {
+          const headers: Record<string, any> = {};
+          // Show headers but mask the Authorization token
+          Object.entries(config.headers).forEach(([key, value]) => {
+            if (key.toLowerCase() === 'authorization' && typeof value === 'string') {
+              headers[key] = value.substring(0, 20) + '...[masked]';
+            } else {
+              headers[key] = value;
+            }
+          });
+          console.log('  Headers:', JSON.stringify(headers, null, 2));
+        }
+        if (config.data) {
+          console.log('  Body:', JSON.stringify(config.data, null, 2));
+        }
+        console.log('');
+        return config;
+      },
+      (error) => {
+        console.error('🔴 Request Error:', error.message);
+        return Promise.reject(error);
+      }
+    );
+
+    // Response interceptor
+    this.client.interceptors.response.use(
+      (response) => {
+        console.log('🟢 HTTP Response:');
+        console.log(`  Status: ${response.status} ${response.statusText}`);
+        console.log(`  URL: ${response.config.url}`);
+        if (response.headers) {
+          console.log('  Headers:', JSON.stringify(response.headers, null, 2));
+        }
+        console.log('  Body:', JSON.stringify(response.data, null, 2));
+        console.log('');
+        return response;
+      },
+      (error) => {
+        if (error.response) {
+          console.error('🔴 HTTP Error Response:');
+          console.error(`  Status: ${error.response.status} ${error.response.statusText}`);
+          console.error(`  URL: ${error.config?.url}`);
+          if (error.response.data) {
+            console.error('  Body:', JSON.stringify(error.response.data, null, 2));
+          }
+          console.error('');
+        } else if (error.request) {
+          console.error('🔴 No Response Received:');
+          console.error('  Request was made but no response received');
+          console.error('');
+        } else {
+          console.error('🔴 Request Setup Error:', error.message);
+          console.error('');
+        }
+        return Promise.reject(error);
+      }
+    );
   }
 
   /**
