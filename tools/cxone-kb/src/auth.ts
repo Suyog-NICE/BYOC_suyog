@@ -21,15 +21,15 @@ export function generateJwtToken(): string {
   }
 
   // Create JWT payload with GitHub token
+  // Must match the structure expected by dx-knowledge-base API:
+  // {"githubAccessToken": "..."}
   const payload = {
-    github_token: githubToken,
-    iat: Math.floor(Date.now() / 1000),
+    githubAccessToken: githubToken,
   };
 
-  // Sign the token with the secret
+  // Sign the token with the secret using HS256 algorithm
   const token = jwt.sign(payload, jwtSecret, {
     algorithm: 'HS256',
-    expiresIn: '1h',
   });
 
   return token;
