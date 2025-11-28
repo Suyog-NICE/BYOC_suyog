@@ -8,7 +8,7 @@ export function displayError(error: ApiError): void {
   console.error(chalk.red.bold('\n❌ Error:'), chalk.red(error.message));
 
   if (error.statusCode) {
-    console.error(chalk.gray(`   Status Code: ${error.statusCode}`));
+    console.error(chalk.cyan(`   Status Code: ${error.statusCode}`));
   }
 
   if (error.errors && error.errors.length > 0) {
@@ -26,16 +26,16 @@ export function displayError(error: ApiError): void {
  */
 export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): void {
   console.log(chalk.cyan.bold(`\n📄 Entry ID: ${entry.id || 'N/A'}`));
-  console.log(chalk.gray('─'.repeat(60)));
+  console.log(chalk.cyan('─'.repeat(60)));
 
   console.log(chalk.bold('Collection:'), entry.collection);
   console.log(chalk.bold('Description:'), entry.description);
 
   if (verbose) {
     console.log(chalk.bold('\nContent:'));
-    console.log(chalk.gray('─'.repeat(60)));
+    console.log(chalk.cyan('─'.repeat(60)));
     console.log(entry.content);
-    console.log(chalk.gray('─'.repeat(60)));
+    console.log(chalk.cyan('─'.repeat(60)));
   } else {
     const preview = entry.content.substring(0, 100);
     console.log(chalk.bold('Content:'), preview + (entry.content.length > 100 ? '...' : ''));
@@ -57,14 +57,14 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
   if (entry.isVerified) {
     console.log(
       chalk.green.bold('\n✓ Verified'),
-      entry.verifiedBy ? chalk.gray(`by ${entry.verifiedBy}`) : '',
-      entry.verifiedAt ? chalk.gray(`on ${entry.verifiedAt}`) : ''
+      entry.verifiedBy ? chalk.cyan(`by ${entry.verifiedBy}`) : '',
+      entry.verifiedAt ? chalk.cyan(`on ${entry.verifiedAt}`) : ''
     );
   } else if (entry.rejectedBy) {
     console.log(
       chalk.red.bold('\n✗ Rejected'),
-      entry.rejectedBy ? chalk.gray(`by ${entry.rejectedBy}`) : '',
-      entry.rejectedAt ? chalk.gray(`on ${entry.rejectedAt}`) : ''
+      entry.rejectedBy ? chalk.cyan(`by ${entry.rejectedBy}`) : '',
+      entry.rejectedAt ? chalk.cyan(`on ${entry.rejectedAt}`) : ''
     );
     if (entry.rejectionReason) {
       console.log(chalk.red('  Reason:'), entry.rejectionReason);
@@ -75,9 +75,9 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
 
   // Timestamps
   if (verbose) {
-    if (entry.createdBy) console.log(chalk.gray(`Created by: ${entry.createdBy}`));
-    if (entry.createdAt) console.log(chalk.gray(`Created at: ${entry.createdAt}`));
-    if (entry.updatedAt) console.log(chalk.gray(`Updated at: ${entry.updatedAt}`));
+    if (entry.createdBy) console.log(chalk.cyan(`Created by: ${entry.createdBy}`));
+    if (entry.createdAt) console.log(chalk.cyan(`Created at: ${entry.createdAt}`));
+    if (entry.updatedAt) console.log(chalk.cyan(`Updated at: ${entry.updatedAt}`));
     if (entry.expiresAt) console.log(chalk.yellow(`Expires at: ${entry.expiresAt}`));
     if (entry.sourceUrl) console.log(chalk.blue(`Source URL: ${entry.sourceUrl}`));
   }
@@ -105,11 +105,11 @@ export function displayList(entries: KnowledgeEntry[]): void {
     const description = preview + (entry.description.length > 60 ? '...' : '');
 
     console.log(
-      chalk.gray(`${index + 1}.`),
+      chalk.cyan(`${index + 1}.`),
       status,
       chalk.cyan(`[${entry.id}]`),
       chalk.bold(entry.collection),
-      chalk.gray('→'),
+      chalk.cyan('→'),
       description
     );
 
@@ -159,11 +159,11 @@ export function displayFieldOptions(fieldsData: any): void {
   Object.keys(fields).forEach((fieldName) => {
     const field = fields[fieldName];
     console.log(chalk.yellow.bold(`${field.label}:`));
-    console.log(chalk.gray(`  ${field.description}`));
+    console.log(chalk.cyan(`  ${field.description}`));
     console.log(chalk.white('  Valid values:'));
 
     field.choices.forEach((choice: any) => {
-      console.log(chalk.green(`    • ${choice.value}`), chalk.gray(`- ${choice.label}`));
+      console.log(chalk.green(`    • ${choice.value}`), chalk.cyan(`- ${choice.label}`));
     });
 
     console.log(); // Empty line between fields
