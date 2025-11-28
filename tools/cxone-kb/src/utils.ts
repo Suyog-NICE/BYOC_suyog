@@ -28,7 +28,7 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
   console.log(chalk.cyan.bold(`\n📄 Entry ID: ${entry.id || 'N/A'}`));
   console.log(chalk.cyan('─'.repeat(60)));
 
-  console.log(chalk.bold('Collection:'), entry.collection);
+  console.log(chalk.bold('Collection:'), entry.collection || chalk.dim('(not provided by API)'));
   console.log(chalk.bold('Description:'), entry.description);
 
   if (verbose) {

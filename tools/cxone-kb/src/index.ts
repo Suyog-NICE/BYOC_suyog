@@ -169,6 +169,9 @@ program
 
       const result = await api.put(entry);
 
+      // The API doesn't return the collection field, so we need to add it for display
+      result.collection = options.collection;
+
       if (options.json) {
         displayJson(result);
       } else {
@@ -222,6 +225,7 @@ program
         displayJson(result);
       } else {
         displaySuccess(`Entry ${id} verified successfully`);
+        // Note: collection field is not returned by API for verify endpoint
         displayEntry(result, false);
       }
     } catch (error: any) {
@@ -249,6 +253,7 @@ program
         displayJson(result);
       } else {
         displaySuccess(`Entry ${id} rejected successfully`);
+        // Note: collection field is not returned by API for reject endpoint
         displayEntry(result, false);
       }
     } catch (error: any) {
