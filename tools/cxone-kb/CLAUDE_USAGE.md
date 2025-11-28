@@ -92,14 +92,15 @@ For time-sensitive information like release plans:
 Before creating an entry, check what values are valid:
 
 ```bash
-# Human-readable format (recommended)
-./dist/index.js list-filter-options
+# Human-readable format (default)
+./dist/index.js fields
 
-# Or use the shorter alias
+# Alternative commands (same output)
+./dist/index.js list-filter-options
 ./dist/index.js options
 
-# Or get raw JSON
-./dist/index.js fields
+# Get raw JSON for parsing
+./dist/index.js fields --json
 ```
 
 This returns all valid choices for:

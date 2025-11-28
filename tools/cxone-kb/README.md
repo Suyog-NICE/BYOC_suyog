@@ -152,19 +152,12 @@ cxone-kb reject <entry-id> --reason "Duplicate content"
 
 ### Get Available Fields
 
-Get all available field choices for forms (raw JSON):
+Get all available field choices for forms:
 ```bash
 cxone-kb fields
 ```
 
-### List Filter Options
-
-Get all available filter options in user-friendly format (recommended):
-```bash
-cxone-kb list-filter-options
-```
-
-This command displays all valid values for:
+This displays all valid values for:
 - Collections (learnings, work_history, temporary_information)
 - Teams
 - Domains
@@ -172,8 +165,17 @@ This command displays all valid values for:
 - Workstreams
 - Source types
 
-You can also use the shorter alias:
+Output as JSON for parsing:
 ```bash
+cxone-kb fields --json
+```
+
+### List Filter Options (Alias)
+
+You can also use the `list-filter-options` command or its shorter alias:
+```bash
+cxone-kb list-filter-options
+# or
 cxone-kb options
 ```
 

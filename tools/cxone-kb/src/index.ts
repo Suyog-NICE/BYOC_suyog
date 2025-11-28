@@ -256,12 +256,12 @@ program
   });
 
 /**
- * Fields command - Get available field choices (raw JSON)
+ * Fields command - Get available field choices
  */
 program
   .command('fields')
-  .description('Get available field choices for forms (JSON format)')
-  .option('-j, --json', 'Output as JSON (default)', true)
+  .description('Get available field choices for forms')
+  .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
@@ -271,8 +271,7 @@ program
       if (options.json) {
         displayJson(fields);
       } else {
-        displayInfo('Available fields:');
-        displayJson(fields);
+        displayFieldOptions(fields);
       }
     } catch (error: any) {
       displayError(error);
