@@ -1,6 +1,16 @@
 # cxone-kb
 
-CLI tool to interact with the dx-knowledge-base API.
+CLI tool to interact with the dx-knowledge-base API, designed for both human use and AI agents (Claude).
+
+## Why Use This Tool?
+
+1. **Automatic validation**: Fields validated against API before submission, preventing errors
+2. **Better error messages**: Validation errors show field-specific details and valid options
+3. **Dynamic field choices**: Valid values fetched from API, staying in sync with backend
+4. **Consistent authentication**: Uses GitHub tokens with proper JWT signing, auto-detects `gh` CLI
+5. **Semantic search**: AI-powered semantic search for finding relevant knowledge
+6. **Rich filtering**: Filter by collection, team, workstream, category, domain, verification status
+7. **JSON output**: Easy parsing for automated workflows
 
 ## Installation
 
@@ -8,81 +18,118 @@ CLI tool to interact with the dx-knowledge-base API.
 cd /home/jiri-bok/projects/dx-claude/tools/cxone-kb
 npm install
 npm run build
+npm link  # Make globally available
 ```
 
-To make the CLI available globally:
+Or use directly: `./dist/index.js <command>` or `cxone-kb <command>`
 
+## Authentication
+
+**Method 1: Pre-generated JWT token**
 ```bash
-npm link
+JWT_TOKEN=your-jwt-token-here
 ```
 
-Or use it directly from the project:
-
+**Method 2: Generate JWT from GitHub token + secret**
 ```bash
-./dist/index.js <command>
-```
-
-## Environment Variables
-
-Create a `.env` file or set these environment variables:
-
-```bash
-# Required - Authentication (choose one method):
-
-# Method 1: Pre-generated JWT token
-# JWT_TOKEN=your-jwt-token-here
-
-# Method 2: Generate JWT from GitHub token and secret
 GITHUB_TOKEN=your_github_token_here
 DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET=your_jwt_secret_here
-
-# Optional (defaults to QA)
-DX_KNOWLEDGE_BASE_URL=https://dx-knowledge-base-eu1-qa.brandembassy.com
 ```
 
-**Authentication Notes**:
-- `DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET` is the JWT signing secret used in CI environments (set as repository/organization secret)
-- Locally, you can use `JWT_SECRET` as an alias for convenience
-- **Local convenience**: If `GITHUB_TOKEN` is not set, the tool will automatically try to get it from `gh` CLI (`gh auth token`). Just make sure you're authenticated with `gh auth login`.
-- **Token resolution order**:
-  1. `JWT_TOKEN` env var (pre-generated, bypasses GitHub token requirement)
-  2. `GITHUB_TOKEN` or `REACT_APP_GITHUB_API_TOKEN` env vars
-  3. `gh` CLI (automatic fallback for local development)
+**Local convenience**: If `GITHUB_TOKEN` is not set, the tool automatically tries `gh auth token`. Just ensure you're authenticated with `gh auth login`.
 
-```
+**Token resolution order**: JWT_TOKEN → GITHUB_TOKEN → gh CLI
 
-## Usage
-
-### List Entries
-
-List all knowledge entries:
+Optional:
 ```bash
-cxone-kb list
+DX_KNOWLEDGE_BASE_URL=https://dx-knowledge-base-eu1-qa.brandembassy.com  # defaults to QA
 ```
 
-List entries from a specific collection:
+## Quick Start
+
+### List entries with semantic search
 ```bash
-cxone-kb list --collection learnings
+cxone-kb list --search "feature toggle removal" --collection learnings --only-verified --limit 5
 ```
 
-Semantic search with filters:
+### Get available field options
 ```bash
-cxone-kb list \
+cxone-kb fields  # Shows all valid teams, domains, categories, etc.
+```
+
+### Create/update entry
+```bash
+cxone-kb put \
   --collection learnings \
-  --search "semantic search for fruit" \
-  --limit 5 \
-  --offset 0 \
+  --description "Feature toggle removal requires test snapshot updates" \
+  --content "When removing feature toggles, all test snapshots need updating..." \
+  --team dx \
+  --category code-review \
+  --source-url "https://github.com/BrandEmbassy/platform-backend/pull/12345"
+```
+
+### Get specific entry
+```bash
+cxone-kb get <entry-id>
+```
+
+### Delete entry
+```bash
+cxone-kb delete <entry-id>
+```
+
+### Verify/Reject entries
+```bash
+cxone-kb verify <entry-id>
+cxone-kb reject <entry-id> --reason "Duplicate content"
+```
+
+## Common Use Cases
+
+### Search for relevant knowledge
+```bash
+cxone-kb list --search "PHP coding standards" --collection learnings --only-verified
+```
+
+### Store code review learnings
+```bash
+cxone-kb put \
+  --collection learnings \
+  --description "Constructor visibility patterns in PHP" \
+  --content "Use protected constructors when class is meant to be extended..." \
+  --team dx \
+  --category code-review \
+  --repository "BrandEmbassy/platform-backend"
+```
+
+### Document completed work
+```bash
+cxone-kb put \
+  --collection work_history \
+  --description "Implemented AI Knowledge Base feature" \
+  --content "Created semantic search with ChromaDB integration..." \
   --team dx \
   --workstream automation \
-  --only-verified
+  --source-url "https://github.com/BrandEmbassy/jenkins-dashboard/pull/226"
 ```
 
-All list options:
+### Store temporary information
+```bash
+cxone-kb put \
+  --collection temporary_information \
+  --description "Q4 2025 release plan" \
+  --content "Steps: 1. Deploy to QA... 2. Verify health check..." \
+  --expires-at "2025-12-31T00:00:00Z" \
+  --team dx
+```
+
+## All List Options
+
 ```bash
 cxone-kb list \
   -c, --collection <name>      # learnings, work_history, temporary_information
   -s, --search <query>          # Semantic search query
-  -l, --limit <number>          # Max results (default: 50)
+  -l, --limit <number>          # Max results (default: 50, max: 100)
   -o, --offset <number>         # Pagination offset (default: 0)
   -t, --team <name>             # Filter by team
   -d, --domain <name>           # Filter by domain
@@ -94,244 +141,92 @@ cxone-kb list \
   --verbose                     # Show full content
 ```
 
-### Get Single Entry
+## All Put Options
 
-Get a specific entry by ID:
-```bash
-cxone-kb get <entry-id>
-```
-
-Get entry as JSON:
-```bash
-cxone-kb get <entry-id> --json
-```
-
-### Create/Update Entry
-
-Create a new entry:
 ```bash
 cxone-kb put \
-  --collection learnings \
-  --description "How to implement semantic search" \
-  --content "Semantic search allows finding relevant documents..." \
-  --team dx \
-  --workstream automation \
-  --category documentation
-```
-
-Update an existing entry:
-```bash
-cxone-kb put \
-  --id <entry-id> \
-  --collection learnings \
-  --description "Updated description" \
-  --content "Updated content..."
-```
-
-All put options:
-```bash
-cxone-kb put \
-  -c, --collection <name>       # Required: Collection name
+  -c, --collection <name>       # Required: learnings, work_history, temporary_information
   -desc, --description <text>   # Required: Short description
-  -cont, --content <text>       # Required: Full content
+  -cont, --content <text>       # Required: Full markdown content
   -i, --id <id>                 # Optional: Entry ID (for updates)
   -t, --team <name>             # Optional: Team name
   -d, --domain <name>           # Optional: Domain name
   -cat, --category <name>       # Optional: Category name
   -w, --workstream <name>       # Optional: Workstream name
   -st, --source-type <type>     # Optional: Source type
-  -su, --source-url <url>       # Optional: Source URL
+  -su, --source-url <url>       # Optional: Source URL (GitHub PR/Issue)
   -r, --repository <name>       # Optional: Repository (e.g., BrandEmbassy/platform-backend)
   -e, --expires-at <date>       # Optional: Expiration date (ISO 8601)
   -j, --json                    # Output as JSON
 ```
 
-### Delete Entry
+## Field Validation
 
-Delete an entry by ID:
-```bash
-cxone-kb delete <entry-id>
-```
-
-### Verify Entry
-
-Verify an unverified entry:
-```bash
-cxone-kb verify <entry-id>
-```
-
-### Reject Entry
-
-Reject an entry with a reason:
-```bash
-cxone-kb reject <entry-id> --reason "Duplicate content"
-```
-
-### Get Available Fields
-
-Get all available field choices for forms:
-```bash
-cxone-kb fields
-```
-
-This displays all valid values for:
-- Collections (learnings, work_history, temporary_information)
-- Teams
-- Domains
-- Categories
-- Workstreams
-- Source types
-
-Output as JSON for parsing:
-```bash
-cxone-kb fields --json
-```
-
-### List Filter Options (Alias)
-
-You can also use the `list-filter-options` command or its shorter alias:
-```bash
-cxone-kb list-filter-options
-# or
-cxone-kb options
-```
-
-### List Collections
-
-List all available collections:
-```bash
-cxone-kb collections
-```
-
-### Debug Mode
-
-Enable debug mode to see HTTP requests and responses:
-```bash
-cxone-kb --debug list --search "feature toggle"
-```
-
-Debug mode shows:
-- Full HTTP request details (method, URL, headers, body)
-- Full HTTP response details (status, headers, body)
-- Authorization tokens are masked for security
-
-This is useful for:
-- Troubleshooting API issues
-- Understanding what data is being sent/received
-- Debugging authentication problems
-
-### Insecure Mode (Disable SSL Verification)
-
-For development/testing with self-signed certificates, you can disable SSL verification:
-```bash
-cxone-kb --insecure list
-# or use the short form
-cxone-kb -k list
-```
-
-**⚠️ Warning:** Only use this flag in development/testing environments. Never use it in production as it makes connections vulnerable to man-in-the-middle attacks.
-
-Combine with debug mode to troubleshoot SSL issues:
-```bash
-cxone-kb --debug --insecure list --search "test"
-```
-
-## For AI Agents (Claude)
-
-This CLI tool is designed to be used by AI agents like Claude instead of directly accessing ChromaDB via MCP. The tool provides:
-
-1. **Automatic validation**: Fields are validated against API choices before submission (can be disabled with `--no-validate`)
-2. **Clear validation errors**: When validation fails, the tool outputs detailed error messages with field names and specific issues
-3. **Dynamic field choices**: Valid values are fetched from the API, so the tool stays in sync with backend changes
-4. **Robust error handling**: Network errors, authentication issues, and API errors are properly displayed
-5. **Helpful output**: Both human-readable and JSON output modes for different use cases
-6. **Comprehensive help**: Use `--help` on any command to see available options
-
-### Example: Field Validation
-
-The tool automatically validates fields against the API's `/api/v1/knowledge-fields` endpoint before submitting. When validation fails, you'll see:
+The tool validates fields **before** submitting to the API. When validation fails:
 
 ```
 ❌ Validation Errors:
 
-  Invalid team: "invalid-team"
+  Invalid team: "wrong-team"
   Valid teams: dx, platform, channels, devops, qa
 
-  Invalid collection: "wrong-collection"
+  Invalid collection: "bad-collection"
   Valid collections: learnings, work_history, temporary_information
 
-Tip: Run cxone-kb list-filter-options to see all valid values.
+Tip: Run cxone-kb fields to see all valid values.
 Or use --no-validate to skip validation (not recommended).
 ```
 
-This provides:
-- **Immediate feedback** without making unnecessary API calls
-- **Clear error messages** showing exactly what's wrong and what the valid options are
-- **Helpful tips** pointing to the `list-filter-options` command
+Use `cxone-kb fields` to see all valid options before creating entries.
 
-This allows Claude to adjust the payload and retry with correct values.
+## Debug Mode
 
-### Example Workflows
-
-**Search for relevant knowledge:**
+See full HTTP requests/responses:
 ```bash
-cxone-kb list --search "PHP feature toggles" --collection learnings --only-verified --limit 3
+cxone-kb --debug list --search "feature toggle"
 ```
 
-**Create a new learning:**
+Shows: method, URL, headers (masked tokens), request body, response status, response body
+
+## Insecure Mode (Development Only)
+
+Disable SSL verification for local/test environments with self-signed certificates:
 ```bash
-cxone-kb put \
-  --collection learnings \
-  --description "Feature toggle removal best practices" \
-  --content "When removing feature toggles from platform-backend..." \
-  --team dx \
-  --category best-practices
+cxone-kb --insecure list  # or -k for short
+cxone-kb --debug --insecure list  # Combine with debug
 ```
 
-**Get field options before creating:**
-```bash
-# Human-readable format (recommended)
-cxone-kb list-filter-options
+**⚠️ Warning**: Only use in development/testing. Never in production.
 
-# Or get raw JSON for parsing
-cxone-kb fields | jq '.fields.team.choices'
+## Global Flags
+
+All commands support these global flags:
+- `--debug` - Show HTTP request/response details
+- `--insecure` / `-k` - Disable SSL verification (dev/test only)
+- `--help` / `-h` - Show command-specific help
+
+## Help
+
+Every command has detailed help:
+```bash
+cxone-kb --help              # General help
+cxone-kb list --help         # List command options
+cxone-kb put --help          # Put command options
+cxone-kb fields --help       # Fields command options
 ```
 
-## Development
+## Best Practices
 
-Run in development mode:
-```bash
-npm run dev -- list --help
-```
-
-Build the project:
-```bash
-npm run build
-```
-
-Run tests (TODO):
-```bash
-npm test
-```
+1. **Search before creating** - Avoid duplicates
+2. **Use semantic search** - Describe what you're looking for, not just keywords
+3. **Filter by verified** - Use `--only-verified` for production
+4. **Include metadata** - Always add team, category, source URL for better organization
+5. **Check validation** - Read error messages and use `cxone-kb fields` to see valid options
+6. **Use JSON mode** - For programmatic processing, add `--json` flag
 
 ## Architecture
 
-- **src/index.ts** - Main CLI entry point with Commander.js
-- **src/api.ts** - API client for dx-knowledge-base
-- **src/auth.ts** - JWT token generation
-- **src/utils.ts** - Display utilities and formatters
-
-## Error Handling
-
-The tool provides detailed error messages for:
-- Missing environment variables
-- Authentication failures
-- Validation errors (with field-specific details)
-- Network errors
-- API errors
-
-All errors are displayed in a user-friendly format with color coding and clear instructions.
-
-## License
-
-MIT
+- **src/index.ts** - CLI entry point with Commander.js
+- **src/api.ts** - API client with validation and error handling
+- **src/auth.ts** - JWT token generation and GitHub token resolution
+- **src/utils.ts** - Display utilities, formatters, and validation
