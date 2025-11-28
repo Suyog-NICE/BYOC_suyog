@@ -276,3 +276,31 @@ This is useful for:
 - **Understanding data flow** - See what data is sent and received
 - **Debugging authentication** - Verify JWT tokens are generated correctly (partially masked)
 - **Debugging validation** - See if validation happens before or after API call
+
+## Insecure Mode (Disable SSL Verification)
+
+For development/testing environments with self-signed certificates or SSL issues:
+
+```bash
+# Disable SSL verification
+./dist/index.js --insecure list
+
+# Short form
+./dist/index.js -k list
+
+# Combine with debug mode
+./dist/index.js --debug --insecure list --search "test"
+```
+
+**⚠️ Security Warning:** Only use `--insecure` in development/testing environments. This flag disables SSL certificate verification, making connections vulnerable to man-in-the-middle attacks. Never use in production.
+
+**When to use:**
+- Testing against local development servers with self-signed certificates
+- Troubleshooting SSL/TLS issues
+- Working with `*.brandembassy.test` domains
+- Development environments without proper SSL certificates
+
+When `--insecure` is combined with `--debug`, you'll see:
+```
+⚠️  SSL verification disabled (insecure mode)
+```

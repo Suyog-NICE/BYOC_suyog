@@ -201,6 +201,22 @@ This is useful for:
 - Understanding what data is being sent/received
 - Debugging authentication problems
 
+### Insecure Mode (Disable SSL Verification)
+
+For development/testing with self-signed certificates, you can disable SSL verification:
+```bash
+cxone-kb --insecure list
+# or use the short form
+cxone-kb -k list
+```
+
+**⚠️ Warning:** Only use this flag in development/testing environments. Never use it in production as it makes connections vulnerable to man-in-the-middle attacks.
+
+Combine with debug mode to troubleshoot SSL issues:
+```bash
+cxone-kb --debug --insecure list --search "test"
+```
+
 ## For AI Agents (Claude)
 
 This CLI tool is designed to be used by AI agents like Claude instead of directly accessing ChromaDB via MCP. The tool provides:

@@ -1,4 +1,5 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
+import https from 'https';
 import { generateJwtToken, getApiBaseUrl } from './auth';
 
 export interface KnowledgeEntry {
@@ -60,10 +61,17 @@ export class KnowledgeBaseApi {
   private client: AxiosInstance;
   private debug: boolean;
 
-  constructor(debug: boolean = false) {
+  constructor(debug: boolean = false, insecure: boolean = false) {
     this.debug = debug;
     const baseURL = getApiBaseUrl();
     const token = generateJwtToken();
+
+    // Create HTTPS agent with SSL verification disabled if insecure mode is enabled
+    const httpsAgent = insecure
+      ? new https.Agent({
+          rejectUnauthorized: false,
+        })
+      : undefined;
 
     this.client = axios.create({
       baseURL: `${baseURL}/api/v1`,
@@ -72,7 +80,12 @@ export class KnowledgeBaseApi {
         Authorization: `Bearer ${token}`,
       },
       timeout: 30000,
+      httpsAgent,
     });
+
+    if (insecure && this.debug) {
+      console.log('⚠️  SSL verification disabled (insecure mode)\n');
+    }
 
     // Add debug interceptors if debug mode is enabled
     if (this.debug) {

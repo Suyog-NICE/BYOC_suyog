@@ -20,7 +20,8 @@ program
   .name('cxone-kb')
   .description('CLI tool to interact with dx-knowledge-base API')
   .version('1.0.0')
-  .option('--debug', 'Enable debug mode (shows HTTP requests and responses)', false);
+  .option('--debug', 'Enable debug mode (shows HTTP requests and responses)', false)
+  .option('-k, --insecure', 'Disable SSL certificate verification (use with caution)', false);
 
 /**
  * List command - List knowledge entries with optional filters
@@ -43,7 +44,7 @@ program
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
 
       const listOptions: ListOptions = {
         collection: options.collection,
@@ -85,7 +86,7 @@ program
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const entry = await api.get(id);
 
       if (options.json) {
@@ -121,7 +122,7 @@ program
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
 
       // Validate fields before submitting (unless --no-validate is specified)
       if (options.validate !== false) {
@@ -192,7 +193,7 @@ program
   .action(async (id) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       await api.delete(id);
       displaySuccess(`Entry ${id} deleted successfully`);
     } catch (error: any) {
@@ -212,7 +213,7 @@ program
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const result = await api.verify(id);
 
       if (options.json) {
@@ -239,7 +240,7 @@ program
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const result = await api.reject(id, options.reason);
 
       if (options.json) {
@@ -264,7 +265,7 @@ program
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const fields = await api.getFields();
 
       if (options.json) {
@@ -290,7 +291,7 @@ program
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const fields = await api.getFields();
 
       if (options.json) {
@@ -314,7 +315,7 @@ program
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
-      const api = new KnowledgeBaseApi(parentOpts.debug);
+      const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
       const collections = await api.listCollections();
 
       if (options.json) {
