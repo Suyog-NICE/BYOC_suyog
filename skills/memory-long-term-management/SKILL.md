@@ -238,7 +238,7 @@ This ensures all memory content is transparent, reviewable, and editable before 
      -c learnings \
      -desc "Brief description of the learning" \
      -cont "$(cat memory/learnings/path/to/file.md)" \
-     -t dx_platform \
+     -t dx \
      -d dx-platform \
      -cat code_quality \
      -w DX \
