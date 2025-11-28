@@ -152,9 +152,29 @@ cxone-kb reject <entry-id> --reason "Duplicate content"
 
 ### Get Available Fields
 
-Get all available field choices for forms:
+Get all available field choices for forms (raw JSON):
 ```bash
 cxone-kb fields
+```
+
+### List Filter Options
+
+Get all available filter options in user-friendly format (recommended):
+```bash
+cxone-kb list-filter-options
+```
+
+This command displays all valid values for:
+- Collections (learnings, work_history, temporary_information)
+- Teams
+- Domains
+- Categories
+- Workstreams
+- Source types
+
+You can also use the shorter alias:
+```bash
+cxone-kb options
 ```
 
 ### List Collections
@@ -168,24 +188,34 @@ cxone-kb collections
 
 This CLI tool is designed to be used by AI agents like Claude instead of directly accessing ChromaDB via MCP. The tool provides:
 
-1. **Clear validation errors**: When validation fails, the tool outputs detailed error messages with field names and specific issues.
-2. **Robust error handling**: Network errors, authentication issues, and API errors are properly displayed.
-3. **Helpful output**: Both human-readable and JSON output modes for different use cases.
-4. **Comprehensive help**: Use `--help` on any command to see available options.
+1. **Automatic validation**: Fields are validated against API choices before submission (can be disabled with `--no-validate`)
+2. **Clear validation errors**: When validation fails, the tool outputs detailed error messages with field names and specific issues
+3. **Dynamic field choices**: Valid values are fetched from the API, so the tool stays in sync with backend changes
+4. **Robust error handling**: Network errors, authentication issues, and API errors are properly displayed
+5. **Helpful output**: Both human-readable and JSON output modes for different use cases
+6. **Comprehensive help**: Use `--help` on any command to see available options
 
-### Example: Handling Validation Errors
+### Example: Field Validation
 
-When a validation error occurs, you'll see:
+The tool automatically validates fields against the API's `/api/v1/knowledge-fields` endpoint before submitting. When validation fails, you'll see:
 
 ```
-❌ Error: Validation failed
-   Status Code: 400
+❌ Validation Errors:
 
-📋 Validation Errors:
-   • collection: Collection must be one of: learnings, work_history, temporary_information
-   • description: Description is required and must not be empty
-   • content: Content must be at least 10 characters long
+  Invalid team: "invalid-team"
+  Valid teams: dx, platform, channels, devops, qa
+
+  Invalid collection: "wrong-collection"
+  Valid collections: learnings, work_history, temporary_information
+
+Tip: Run cxone-kb list-filter-options to see all valid values.
+Or use --no-validate to skip validation (not recommended).
 ```
+
+This provides:
+- **Immediate feedback** without making unnecessary API calls
+- **Clear error messages** showing exactly what's wrong and what the valid options are
+- **Helpful tips** pointing to the `list-filter-options` command
 
 This allows Claude to adjust the payload and retry with correct values.
 
@@ -208,6 +238,10 @@ cxone-kb put \
 
 **Get field options before creating:**
 ```bash
+# Human-readable format (recommended)
+cxone-kb list-filter-options
+
+# Or get raw JSON for parsing
 cxone-kb fields | jq '.fields.team.choices'
 ```
 

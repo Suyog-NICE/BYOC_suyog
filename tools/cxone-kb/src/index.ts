@@ -9,7 +9,10 @@ import {
   displaySuccess,
   displayInfo,
   displayJson,
+  displayFieldOptions,
+  displayValidationErrors,
 } from './utils';
+import { FieldValidator } from './validation';
 
 const program = new Command();
 
@@ -110,10 +113,35 @@ program
   .option('-st, --source-type <type>', 'Source type')
   .option('-su, --source-url <url>', 'Source URL')
   .option('-e, --expires-at <date>', 'Expiration date (ISO 8601 format)')
+  .option('--no-validate', 'Skip field validation (not recommended)')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
       const api = new KnowledgeBaseApi();
+
+      // Validate fields before submitting (unless --no-validate is specified)
+      if (options.validate !== false) {
+        const validator = new FieldValidator(api);
+        const validationResult = await validator.validateFields({
+          collection: options.collection,
+          team: options.team,
+          domain: options.domain,
+          category: options.category,
+          sourceType: options.sourceType,
+          workstream: options.workstream,
+        });
+
+        if (!validationResult.valid) {
+          displayValidationErrors(validationResult.errors);
+          console.log(
+            '\nTip: Run',
+            'cxone-kb list-filter-options',
+            'to see all valid values.'
+          );
+          console.log('Or use --no-validate to skip validation (not recommended).\n');
+          process.exit(1);
+        }
+      }
 
       const entry: KnowledgeEntry = {
         collection: options.collection,
@@ -220,11 +248,11 @@ program
   });
 
 /**
- * Fields command - Get available field choices
+ * Fields command - Get available field choices (raw JSON)
  */
 program
   .command('fields')
-  .description('Get available field choices for forms')
+  .description('Get available field choices for forms (JSON format)')
   .option('-j, --json', 'Output as JSON (default)', true)
   .action(async (options) => {
     try {
@@ -236,6 +264,30 @@ program
       } else {
         displayInfo('Available fields:');
         displayJson(fields);
+      }
+    } catch (error: any) {
+      displayError(error);
+      process.exit(1);
+    }
+  });
+
+/**
+ * List Filter Options command - Display available filter values in human-readable format
+ */
+program
+  .command('list-filter-options')
+  .alias('options')
+  .description('List all available filter options in user-friendly format')
+  .option('-j, --json', 'Output as JSON', false)
+  .action(async (options) => {
+    try {
+      const api = new KnowledgeBaseApi();
+      const fields = await api.getFields();
+
+      if (options.json) {
+        displayJson(fields);
+      } else {
+        displayFieldOptions(fields);
       }
     } catch (error: any) {
       displayError(error);

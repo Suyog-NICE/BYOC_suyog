@@ -147,3 +147,36 @@ export function displayInfo(message: string): void {
 export function displayJson(data: any): void {
   console.log(JSON.stringify(data, null, 2));
 }
+
+/**
+ * Display field options in a user-friendly format
+ */
+export function displayFieldOptions(fieldsData: any): void {
+  const fields = fieldsData.fields;
+
+  console.log(chalk.cyan.bold('\n📋 Available Filter Options\n'));
+
+  Object.keys(fields).forEach((fieldName) => {
+    const field = fields[fieldName];
+    console.log(chalk.yellow.bold(`${field.label}:`));
+    console.log(chalk.gray(`  ${field.description}`));
+    console.log(chalk.white('  Valid values:'));
+
+    field.choices.forEach((choice: any) => {
+      console.log(chalk.green(`    • ${choice.value}`), chalk.gray(`- ${choice.label}`));
+    });
+
+    console.log(); // Empty line between fields
+  });
+}
+
+/**
+ * Display validation errors
+ */
+export function displayValidationErrors(errors: string[]): void {
+  console.error(chalk.red.bold('\n❌ Validation Errors:\n'));
+  errors.forEach((error) => {
+    console.error(chalk.red('  ' + error));
+    console.error(); // Empty line between errors
+  });
+}

@@ -4,12 +4,14 @@ This CLI tool allows you to interact with the dx-knowledge-base API instead of u
 
 ## Why Use This Tool?
 
-1. **Better error messages**: Validation errors are displayed with field-specific details
-2. **Consistent authentication**: Uses GitHub tokens with proper JWT signing
-3. **Semantic search**: Full support for AI-powered semantic search
-4. **Rich filtering**: Filter by collection, team, workstream, category, domain, etc.
-5. **Verification workflow**: Approve or reject knowledge entries
-6. **JSON output**: Easy to parse for automated workflows
+1. **Automatic validation**: Fields are validated against the API before submission, preventing errors
+2. **Better error messages**: Validation errors are displayed with field-specific details and valid options
+3. **Dynamic field choices**: Valid values are fetched from the API, staying in sync with backend changes
+4. **Consistent authentication**: Uses GitHub tokens with proper JWT signing
+5. **Semantic search**: Full support for AI-powered semantic search
+6. **Rich filtering**: Filter by collection, team, workstream, category, domain, etc.
+7. **Verification workflow**: Approve or reject knowledge entries
+8. **JSON output**: Easy to parse for automated workflows
 
 ## Quick Start
 
@@ -90,6 +92,13 @@ For time-sensitive information like release plans:
 Before creating an entry, check what values are valid:
 
 ```bash
+# Human-readable format (recommended)
+./dist/index.js list-filter-options
+
+# Or use the shorter alias
+./dist/index.js options
+
+# Or get raw JSON
 ./dist/index.js fields
 ```
 
@@ -100,6 +109,8 @@ This returns all valid choices for:
 - workstreams
 - source types
 - collections
+
+The tool automatically validates these fields before submission, showing you exactly what values are valid if you make a mistake.
 
 ### 6. Verify an Entry
 
@@ -119,18 +130,27 @@ When information is incorrect or duplicate:
 
 ## Handling Validation Errors
 
-When a command fails due to validation, you'll see clear error messages:
+The tool validates fields **before** submitting to the API by fetching valid choices from `/api/v1/knowledge-fields`. When validation fails, you'll see clear error messages:
 
 ```
-❌ Error: Validation failed
-   Status Code: 400
+❌ Validation Errors:
 
-📋 Validation Errors:
-   • collection: Collection must be one of: learnings, work_history, temporary_information
-   • description: Description is required and must not be empty
+  Invalid team: "wrong-team"
+  Valid teams: dx, platform, channels, devops, qa
+
+  Invalid collection: "bad-collection"
+  Valid collections: learnings, work_history, temporary_information
+
+Tip: Run cxone-kb list-filter-options to see all valid values.
+Or use --no-validate to skip validation (not recommended).
 ```
 
-Use these error messages to correct your command and retry.
+This provides:
+- **Immediate feedback** without making API calls
+- **Exact valid values** shown in the error message
+- **Helpful tips** to see all options with `list-filter-options`
+
+Use these error messages to correct your command and retry. You can also run `./dist/index.js list-filter-options` first to see all valid options.
 
 ## Advanced Filtering
 
