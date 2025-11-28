@@ -29,7 +29,7 @@ program
 program
   .command('list')
   .description('List knowledge entries with optional filters')
-  .option('-c, --collection <name>', 'Filter by collection (learnings, work_history, temporary_information)')
+  .option('-c, --collection <name>', 'Filter by collection (learnings, work_history, temporary_information)', 'learnings')
   .option('-s, --search <query>', 'Semantic search query')
   .option('-l, --limit <number>', 'Maximum number of results', '50')
   .option('-o, --offset <number>', 'Offset for pagination', '0')
@@ -64,7 +64,7 @@ program
       if (options.json) {
         displayJson(entries);
       } else {
-        displayList(entries);
+        displayList(entries, options.collection);
         if (options.verbose && entries.length > 0) {
           entries.forEach((entry) => displayEntry(entry, true));
         }

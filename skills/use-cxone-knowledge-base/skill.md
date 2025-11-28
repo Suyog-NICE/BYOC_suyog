@@ -38,6 +38,8 @@ KB_COLLECTION="learnings"              # Optional, defaults to 'learnings'
 --insecure                            # CLI flag to disable SSL verification
 ```
 
+**Local Convenience**: If `GITHUB_TOKEN` is not set, the tool automatically tries to get it from `gh` CLI (`gh auth token`). This means you only need to set `JWT_SECRET` locally if you're authenticated with `gh auth login`.
+
 ### CI Environment (GitHub Actions)
 
 In CI, the environment is automatically configured:

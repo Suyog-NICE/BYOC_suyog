@@ -87,7 +87,7 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
 /**
  * Display a list of knowledge entries in table format
  */
-export function displayList(entries: KnowledgeEntry[]): void {
+export function displayList(entries: KnowledgeEntry[], collection?: string): void {
   if (entries.length === 0) {
     console.log(chalk.yellow('\n⚠ No entries found'));
     return;
@@ -105,10 +105,14 @@ export function displayList(entries: KnowledgeEntry[]): void {
     const preview = entry.description.substring(0, 60);
     const description = preview + (entry.description.length > 60 ? '...' : '');
 
+    // Use provided collection param, or fall back to entry.collection
+    const displayCollection = collection || entry.collection;
+
     console.log(
       chalk.cyan(`${index + 1}.`),
       status,
       chalk.cyan(`[${entry.id}]`),
+      displayCollection ? chalk.bold(`[${displayCollection}]`) : '',
       chalk.cyan('→'),
       description
     );
