@@ -286,8 +286,9 @@ export class KnowledgeBaseApi {
    */
   async listCollections(): Promise<string[]> {
     try {
-      const response = await this.client.get<string[]>('/knowledge/collections');
-      return response.data;
+      const response = await this.client.get<{ collections: Array<{ name: string; id: string; metadata: any }> }>('/knowledge/collections');
+      // Extract just the collection names
+      return response.data.collections.map((c) => c.name);
     } catch (error) {
       throw this.handleError(error);
     }

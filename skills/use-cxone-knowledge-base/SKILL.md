@@ -70,7 +70,7 @@ cxone-kb list -c learnings -l 10
 cxone-kb list -s "feature toggle removal"
 
 # Filter by team, domain, category
-cxone-kb list -t dx_platform -d dx-platform -cat code_quality
+cxone-kb list -t dx -d dx-platform -cat code_quality
 
 # Only verified entries
 cxone-kb list -v
@@ -117,7 +117,7 @@ cxone-kb put \
   -c learnings \
   -desc "Feature toggle removal process" \
   -cont "Complete guide to safely removing feature toggles..." \
-  -t dx_platform \
+  -t dx \
   -d dx-platform \
   -cat process \
   -w DX \
@@ -146,13 +146,15 @@ cxone-kb put \
 
 **Optional fields:**
 - `-i, --id` - Entry ID (for updates)
-- `-t, --team` - Team name
+- `-t, --team` - **Team name** (single value like `dx`, `platform`, etc. - NOT tags!)
 - `-d, --domain` - Domain name
 - `-cat, --category` - Category
 - `-w, --workstream` - Workstream (DX, AOR, ESC)
 - `-st, --source-type` - Source type (github, confluence, teams, etc.)
 - `-su, --source-url` - Source URL
 - `-r, --repository` - Repository (e.g., BrandEmbassy/platform-backend)
+
+**⚠️ Note**: There is NO `--tags` or `-tags` parameter. Use `-cat` for category and metadata fields for classification.
 
 ### 4. Delete Entry
 
@@ -193,7 +195,7 @@ cxone-kb put \
   -c learnings \
   -desc "Always use readonly constructor properties in Symfony controllers" \
   -cont "Controllers should use readonly constructor properties for dependency injection..." \
-  -t dx_platform \
+  -t dx \
   -d dx-platform \
   -cat code_quality \
   -w DX \
@@ -209,7 +211,7 @@ cxone-kb put \
   -c work_history \
   -desc "Implemented DELETE endpoint for knowledge base" \
   -cont "Added full CRUD support to dx-knowledge-base API with DELETE endpoint..." \
-  -t dx_platform \
+  -t dx \
   -d dx-platform \
   -w DX
 ```
@@ -234,6 +236,19 @@ Enable debug mode to see HTTP requests/responses:
 ```bash
 cxone-kb --debug list -l 5
 ```
+
+**⚠️ IMPORTANT - Retry with Debug Flag**:
+If your first attempt fails with an unclear error (especially 500 errors), **ALWAYS retry with the `--debug` flag** to see the full HTTP request/response details:
+
+```bash
+# First attempt failed? Retry with debug:
+cxone-kb --debug put -c learnings -desc "..." -cont "..."
+```
+
+This will show you:
+- Exact request body sent to API
+- Response status and error details
+- Whether validation ran and passed/failed
 
 ## Best Practices
 

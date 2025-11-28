@@ -1,5 +1,23 @@
 #!/usr/bin/env node
 
+import dotenv from 'dotenv';
+import path from 'path';
+import { existsSync } from 'fs';
+
+// Try to load .env from project root (../../../.env relative to dist/index.js)
+// This is primarily for local development
+const envPath = path.resolve(__dirname, '../../../.env');
+if (existsSync(envPath)) {
+  const result = dotenv.config({ path: envPath });
+  if (result.error) {
+    console.error('❌ Failed to load .env file:', result.error);
+  } else if (process.env.DEBUG_DOTENV) {
+    console.log('✅ Loaded .env from:', envPath);
+  }
+} else if (process.env.DEBUG_DOTENV) {
+  console.log('⚠️  No .env file found at:', envPath);
+}
+
 import { Command } from 'commander';
 import { KnowledgeBaseApi, ListOptions, KnowledgeEntry } from './api';
 import {
