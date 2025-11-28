@@ -23,13 +23,13 @@ if [ ! -f "$CLI_PATH" ]; then
   exit 1
 fi
 
-if [ -z "$GITHUB_TOKEN" ]; then
-  echo -e "${RED}Error: GITHUB_TOKEN environment variable is required${NC}"
+if [ -z "$JWT_TOKEN" ] && [ -z "$GITHUB_TOKEN" ]; then
+  echo -e "${RED}Error: Either JWT_TOKEN or GITHUB_TOKEN environment variable is required${NC}"
   exit 1
 fi
 
-if [ -z "$JWT_SECRET" ]; then
-  echo -e "${RED}Error: JWT_SECRET environment variable is required${NC}"
+if [ -z "$JWT_TOKEN" ] && [ -z "$JWT_SECRET" ]; then
+  echo -e "${RED}Error: JWT_SECRET environment variable is required when JWT_TOKEN is not provided${NC}"
   exit 1
 fi
 

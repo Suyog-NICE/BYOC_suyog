@@ -3,10 +3,18 @@ import jwt from 'jsonwebtoken';
 /**
  * Generate JWT token for dx-knowledge-base API authentication
  *
- * The JWT is signed with the JWT_SECRET and includes the GitHub token
- * in the payload for authentication.
+ * If JWT_TOKEN environment variable is set, uses it directly.
+ * Otherwise, generates a JWT token signed with the JWT_SECRET and includes
+ * the GitHub token in the payload for authentication.
  */
 export function generateJwtToken(): string {
+  // Check if pre-generated JWT token is provided
+  const preGeneratedToken = process.env.JWT_TOKEN;
+  if (preGeneratedToken) {
+    return preGeneratedToken;
+  }
+
+  // Otherwise generate token from GITHUB_TOKEN and JWT_SECRET
   const githubToken = process.env.GITHUB_TOKEN || process.env.REACT_APP_GITHUB_API_TOKEN;
   const jwtSecret = process.env.JWT_SECRET;
 
