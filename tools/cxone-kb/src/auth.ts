@@ -16,7 +16,7 @@ export function generateJwtToken(): string {
 
   // Otherwise generate token from GITHUB_TOKEN and JWT_SECRET
   const githubToken = process.env.GITHUB_TOKEN || process.env.REACT_APP_GITHUB_API_TOKEN;
-  const jwtSecret = process.env.JWT_SECRET;
+  const jwtSecret = process.env.JWT_SECRET || process.env.DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET;
 
   if (!githubToken) {
     throw new Error(
@@ -25,7 +25,7 @@ export function generateJwtToken(): string {
   }
 
   if (!jwtSecret) {
-    throw new Error('JWT_SECRET environment variable not found. Please set JWT_SECRET.');
+    throw new Error('JWT_SECRET environment variable not found. Please set JWT_SECRET or DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET (for CI).');
   }
 
   // Create JWT payload with GitHub token
