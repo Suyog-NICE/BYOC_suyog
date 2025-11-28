@@ -13,6 +13,7 @@ export interface KnowledgeEntry {
   workstream?: string;
   sourceType?: string;
   sourceUrl?: string;
+  repository?: string;
   expiresAt?: string;
   isVerified?: boolean;
   verifiedBy?: string;

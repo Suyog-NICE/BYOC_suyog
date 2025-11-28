@@ -57,7 +57,8 @@ After receiving code review feedback, store the learning:
   --content "When removing feature toggles, all test snapshot files need..." \
   --team dx \
   --category code-review \
-  --source-type code-review
+  --source-type code-review \
+  --repository "BrandEmbassy/platform-backend"
 ```
 
 ### 3. Document Work History

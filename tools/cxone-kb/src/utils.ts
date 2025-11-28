@@ -48,6 +48,7 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
   if (entry.category) metadata.push(`Category: ${entry.category}`);
   if (entry.workstream) metadata.push(`Workstream: ${entry.workstream}`);
   if (entry.sourceType) metadata.push(`Source: ${entry.sourceType}`);
+  if (entry.repository) metadata.push(`Repository: ${entry.repository}`);
 
   if (metadata.length > 0) {
     console.log(chalk.bold('\nMetadata:'), metadata.join(' | '));

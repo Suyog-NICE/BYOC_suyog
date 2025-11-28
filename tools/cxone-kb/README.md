@@ -125,6 +125,7 @@ cxone-kb put \
   -w, --workstream <name>       # Optional: Workstream name
   -st, --source-type <type>     # Optional: Source type
   -su, --source-url <url>       # Optional: Source URL
+  -r, --repository <name>       # Optional: Repository (e.g., BrandEmbassy/platform-backend)
   -e, --expires-at <date>       # Optional: Expiration date (ISO 8601)
   -j, --json                    # Output as JSON
 ```

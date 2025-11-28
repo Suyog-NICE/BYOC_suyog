@@ -116,6 +116,7 @@ program
   .option('-w, --workstream <name>', 'Workstream name')
   .option('-st, --source-type <type>', 'Source type')
   .option('-su, --source-url <url>', 'Source URL')
+  .option('-r, --repository <name>', 'Repository name (e.g., BrandEmbassy/platform-backend)')
   .option('-e, --expires-at <date>', 'Expiration date (ISO 8601 format)')
   .option('--no-validate', 'Skip field validation (not recommended)')
   .option('-j, --json', 'Output as JSON', false)
@@ -158,6 +159,7 @@ program
         workstream: options.workstream,
         sourceType: options.sourceType,
         sourceUrl: options.sourceUrl,
+        repository: options.repository,
         expiresAt: options.expiresAt,
       };
 
