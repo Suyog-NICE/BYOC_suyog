@@ -2,13 +2,14 @@
 
 ##
 # Script to create mock knowledge base entries using cxone-kb CLI
-# Usage: KB_COLLECTION=learnings ./create-mocks.sh
+# Usage: KB_COLLECTION=learnings [INSECURE=1] ./create-mocks.sh
 ##
 
 set -e
 
 COLLECTION="${KB_COLLECTION:-learnings}"
 CLI_PATH="$(dirname "$0")/dist/index.js"
+INSECURE="${INSECURE:-0}"
 
 # Colors for output
 GREEN='\033[0;32m'
@@ -60,6 +61,11 @@ create_entry() {
     "--workstream" "$workstream" \
     "--domain" "$domain" \
     "--category" "$category")
+
+  # Add --insecure flag if INSECURE=1
+  if [ "$INSECURE" = "1" ]; then
+    CMD=("${CMD[@]:0:1}" "--insecure" "${CMD[@]:1}")
+  fi
 
   # Add optional parameters only if provided
   if [ -n "$source_type" ]; then
