@@ -82,11 +82,11 @@ create_entry() {
 
   if "${CMD[@]}"; then
     echo -e "  ${GREEN}✓ Success${NC}"
-    ((SUCCESS_COUNT++))
+    SUCCESS_COUNT=$((SUCCESS_COUNT + 1))
     return 0
   else
     echo -e "  ${RED}✗ Failed${NC}"
-    ((FAIL_COUNT++))
+    FAIL_COUNT=$((FAIL_COUNT + 1))
     return 1
   fi
 }
