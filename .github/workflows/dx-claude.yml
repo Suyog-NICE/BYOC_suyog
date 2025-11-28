@@ -32,3 +32,5 @@ jobs:
       dx_claude_atlassian_user_tokens: ${{ secrets.DX_CLAUDE_ATLASSIAN_USER_TOKENS }}
       dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
       dx_claude_teams_webhook_url: ${{ secrets.DX_CLAUDE_TEAMS_WEBHOOK_URL }}
+      dx_claude_jenkins_dashboard_jwt_secret: ${{ secrets.DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET }}
+      dx_knowledge_base_url: ${{ secrets.DX_KNOWLEDGE_BASE_URL }}
