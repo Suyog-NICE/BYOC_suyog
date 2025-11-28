@@ -4,7 +4,7 @@ import { generateJwtToken, getApiBaseUrl } from './auth';
 
 export interface KnowledgeEntry {
   id?: string;
-  collection: string;
+  collection?: string;
   description: string;
   content: string;
   team?: string;

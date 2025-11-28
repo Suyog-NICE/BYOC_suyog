@@ -109,7 +109,6 @@ export function displayList(entries: KnowledgeEntry[]): void {
       chalk.cyan(`${index + 1}.`),
       status,
       chalk.cyan(`[${entry.id}]`),
-      chalk.bold(entry.collection),
       chalk.cyan('→'),
       description
     );

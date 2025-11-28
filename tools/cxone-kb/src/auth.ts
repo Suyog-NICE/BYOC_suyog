@@ -1,4 +1,19 @@
 import jwt from 'jsonwebtoken';
+import { execSync } from 'child_process';
+
+/**
+ * Try to get GitHub token from gh CLI
+ * Returns null if gh is not available or not authenticated
+ */
+function tryGetGitHubTokenFromCli(): string | null {
+  try {
+    const token = execSync('gh auth token', { encoding: 'utf-8', stdio: ['pipe', 'pipe', 'pipe'] }).trim();
+    return token || null;
+  } catch (error) {
+    // gh CLI not available or not authenticated
+    return null;
+  }
+}
 
 /**
  * Generate JWT token for dx-knowledge-base API authentication
@@ -6,6 +21,11 @@ import jwt from 'jsonwebtoken';
  * If JWT_TOKEN environment variable is set, uses it directly.
  * Otherwise, generates a JWT token signed with the JWT_SECRET and includes
  * the GitHub token in the payload for authentication.
+ *
+ * Token resolution order:
+ * 1. JWT_TOKEN env var (pre-generated token)
+ * 2. GITHUB_TOKEN or REACT_APP_GITHUB_API_TOKEN env vars
+ * 3. gh CLI (local convenience: `gh auth token`)
  */
 export function generateJwtToken(): string {
   // Check if pre-generated JWT token is provided
@@ -15,12 +35,18 @@ export function generateJwtToken(): string {
   }
 
   // Otherwise generate token from GITHUB_TOKEN and JWT_SECRET
-  const githubToken = process.env.GITHUB_TOKEN || process.env.REACT_APP_GITHUB_API_TOKEN;
+  let githubToken = process.env.GITHUB_TOKEN || process.env.REACT_APP_GITHUB_API_TOKEN;
+
+  // Try gh CLI as fallback (local convenience)
+  if (!githubToken) {
+    githubToken = tryGetGitHubTokenFromCli() || undefined;
+  }
+
   const jwtSecret = process.env.JWT_SECRET || process.env.DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET;
 
   if (!githubToken) {
     throw new Error(
-      'GitHub token not found. Please set GITHUB_TOKEN or REACT_APP_GITHUB_API_TOKEN environment variable.'
+      'GitHub token not found. Please set GITHUB_TOKEN environment variable or authenticate with `gh auth login`.'
     );
   }
 

@@ -40,9 +40,14 @@ DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET=your_jwt_secret_here
 DX_KNOWLEDGE_BASE_URL=https://dx-knowledge-base-eu1-qa.brandembassy.com
 ```
 
-**Note**: `DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET` is used as the JWT signing secret.
-In CI environments, this should be set as a repository or organization secret.
-Locally, you can also use the `JWT_SECRET` environment variable (alias).
+**Authentication Notes**:
+- `DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET` is the JWT signing secret used in CI environments (set as repository/organization secret)
+- Locally, you can use `JWT_SECRET` as an alias for convenience
+- **Local convenience**: If `GITHUB_TOKEN` is not set, the tool will automatically try to get it from `gh` CLI (`gh auth token`). Just make sure you're authenticated with `gh auth login`.
+- **Token resolution order**:
+  1. `JWT_TOKEN` env var (pre-generated, bypasses GitHub token requirement)
+  2. `GITHUB_TOKEN` or `REACT_APP_GITHUB_API_TOKEN` env vars
+  3. `gh` CLI (automatic fallback for local development)
 
 ```
 
