@@ -48,6 +48,8 @@
 !php-rector-diff/**
 !send-message-to-teams/
 !send-message-to-teams/**
+!use-cxone-knowledge-base/
+!use-cxone-knowledge-base/**
 !knowledge-base-research/
 !knowledge-base-research/**
 !create-new-skill/

@@ -39,6 +39,8 @@
 !scripts/**/*
 !hooks/
 !hooks/**/*
+!tools/
+!tools/**/*
 
 # Ignore these inside the keep folders
 *.venv

@@ -151,7 +151,8 @@ When a user asks a question that seems like a **knowledge base query** (e.g., "H
 - Standard Unix tools (grep, jq, find, sed, awk, git, etc.)
 - File read/write operations
 - **GitHub MCP server** - Full GitHub API access for posting comments, reading repository data, and managing issues/PRs
-- **ChromaDB MCP server** - Long-term memory for storing learnings, code review insights, and institutional knowledge - See `memory-long-term-management` skill and `repos/github-actions/.github/instructions/GLOBAL_CLAUDE_CI.md` for detailed usage instructions
+- **cxone-kb CLI tool** - Command-line interface for knowledge base operations (list, get, put, delete) - **Use this instead of direct ChromaDB MCP** for storing and retrieving learnings. See `use-cxone-knowledge-base` skill for detailed usage instructions
+- **ChromaDB MCP server** - Low-level direct access to long-term memory - **Only use when cxone-kb CLI is unavailable** or for operations not supported by CLI. See `memory-long-term-management` skill for detailed usage instructions
 - **Atlassian MCP server** - JIRA and Confluence access (read-only + comment creation) - **Available only if your GitHub username is configured in the `DX_CLAUDE_ATLASSIAN_USER_TOKENS` organization secret** - if you need Atlassian access and don't have it, ask user to read https://github.com/BrandEmbassy/dx-claude?tab=readme-ov-file#-getting-atlassian-mcp-access-for-ci-claude, in particular section "Getting Atlassian MCP Access for CI Claude".
 
 ## 🧠 Proactive Learning Identification
@@ -177,18 +178,30 @@ When a user asks a question that seems like a **knowledge base query** (e.g., "H
 
 ### Autonomous Learning Workflow
 
-**Use the `memory-long-term-management` skill** for all learning operations. This skill provides:
+⚠️ **IMPORTANT**: Use the **`cxone-kb` CLI tool** for all knowledge base operations instead of direct ChromaDB MCP operations. This provides better validation, error handling, and consistency.
+
+**Use the `memory-long-term-management` skill** for detailed guidance on learning operations. This skill provides:
 - CI-specific autonomous workflow guidance
 - Validation procedures against existing documentation
-- ChromaDB search and storage operations
+- CLI tool usage examples and best practices
 - Structured learning format with proper metadata
 
 Follow this workflow:
 
 1. **Identify**: Recognize a valuable insight from code review feedback
-2. **Validate**: Check if already documented in repository or ChromaDB
+2. **Validate**: Check if already documented in repository or knowledge base using:
+   ```bash
+   # Search for similar learnings using CLI
+   cxone-kb list -c learnings -s "brief description of the learning" -l 3
+   ```
 3. **Draft**: Create well-structured learning with context, before/after, reasoning, and **source attribution**
-4. **Store**: Add to ChromaDB autonomously (or update existing)
+4. **Store**: Add to knowledge base autonomously using CLI tool:
+   ```bash
+   # Store new learning
+   cxone-kb put -c learnings -desc "Learning title" -cont "Full markdown content" \
+     -t dx_platform -d dx-platform -cat code_review -w DX \
+     -st github -su https://github.com/org/repo/pull/12345
+   ```
 5. **Report**: ALWAYS post GitHub comment explaining what was learned and stored
 
 **CRITICAL**: Every learning MUST include:
@@ -236,17 +249,20 @@ See `memory/code-reviews/platform-backend/` for reference patterns:
 
 These capture **expert reasoning**, **trade-offs**, and **context** - not just rules.
 
-### When ChromaDB MCP is Not Available
+### When cxone-kb CLI is Not Available
 
-**If you've identified a valuable learning but ChromaDB MCP is not available:**
+**If you've identified a valuable learning but the cxone-kb CLI tool is not available:**
 
 1. **Post a GitHub comment** explaining the learning you identified and that you cannot store it
-2. **Provide configuration instructions** so they can enable ChromaDB for future runs:
+2. **Provide configuration instructions** so they can enable the CLI for future runs:
    - They need to update `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master`
-   - Add: `dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}`
+   - Add both:
+     - `dx_claude_jenkins_dashboard_jwt_secret: ${{ secrets.DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET }}`
+     - `dx_knowledge_base_url: ${{ secrets.DX_KNOWLEDGE_BASE_URL }}`
 3. **DO NOT attempt to store the learning in files** - files will not persist between GitHub Actions runs
+4. **DO NOT use direct ChromaDB MCP** - use the CLI tool when available instead
 
-**Example comment format when ChromaDB is unavailable:**
+**Example comment format when cxone-kb is unavailable:**
 ```markdown
 ### 🧠 Learning Opportunity Identified (Not Stored)
 
@@ -255,13 +271,14 @@ These capture **expert reasoning**, **trade-offs**, and **context** - not just r
 **What I Would Have Stored**:
 [Brief outline of the learning - Context, Problem, Solution, When to Apply]
 
-⚠️ **Unable to store**: ChromaDB MCP is not configured for this repository.
+⚠️ **Unable to store**: Knowledge base CLI tool (cxone-kb) is not configured for this repository.
 
-**To enable long-term memory for future CI runs**, update your dx-claude GitHub Action configuration in `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master` to include:
+**To enable knowledge base storage for future CI runs**, update your dx-claude GitHub Action configuration in `BrandEmbassy/github-actions/.github/workflows/dx-claude-assistant.yml@master` to include:
 
 \`\`\`yaml
-dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
+dx_claude_jenkins_dashboard_jwt_secret: ${{ secrets.DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET }}
+dx_knowledge_base_url: ${{ secrets.DX_KNOWLEDGE_BASE_URL }}
 \`\`\`
 
-Note: The `DX_CLAUDE_CHROMA_AUTHORIZATION` secret should already be configured at the organization level.
+Note: These secrets should already be configured at the organization level.
 ```
