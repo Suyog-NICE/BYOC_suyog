@@ -55,6 +55,12 @@ export interface ApiError {
   statusCode?: number;
 }
 
+export interface UpsertResponse {
+  success: boolean;
+  id: string;
+  data: KnowledgeEntry;
+}
+
 /**
  * API client for dx-knowledge-base
  */
@@ -183,9 +189,8 @@ export class KnowledgeBaseApi {
       if (options.sourceType) params.sourceType = options.sourceType;
       if (options.onlyVerified !== undefined) params.onlyVerified = options.onlyVerified;
 
-      const url = options.collection
-        ? `/knowledge/collections/${options.collection}`
-        : '/knowledge';
+      const collection = options.collection || 'learnings';
+      const url = `/knowledge/${collection}`;
 
       const response = await this.client.get<KnowledgeEntry[]>(url, { params });
       return response.data;
@@ -211,8 +216,11 @@ export class KnowledgeBaseApi {
    */
   async put(entry: KnowledgeEntry): Promise<KnowledgeEntry> {
     try {
-      const response = await this.client.put<KnowledgeEntry>('/knowledge', entry);
-      return response.data;
+      const response = await this.client.put<UpsertResponse>(
+        `/knowledge/${entry.collection}`,
+        entry
+      );
+      return response.data.data;
     } catch (error) {
       throw this.handleError(error);
     }
