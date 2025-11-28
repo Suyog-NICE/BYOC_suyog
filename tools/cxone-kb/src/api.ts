@@ -192,8 +192,8 @@ export class KnowledgeBaseApi {
       const collection = options.collection || 'learnings';
       const url = `/knowledge/${collection}`;
 
-      const response = await this.client.get<KnowledgeEntry[]>(url, { params });
-      return response.data;
+      const response = await this.client.get<{ data: KnowledgeEntry[] }>(url, { params });
+      return response.data.data;
     } catch (error) {
       throw this.handleError(error);
     }
@@ -202,9 +202,9 @@ export class KnowledgeBaseApi {
   /**
    * Get a single knowledge entry by ID
    */
-  async get(id: string): Promise<KnowledgeEntry> {
+  async get(id: string, collection: string = 'learnings'): Promise<KnowledgeEntry> {
     try {
-      const response = await this.client.get<KnowledgeEntry>(`/knowledge/${id}`);
+      const response = await this.client.get<KnowledgeEntry>(`/knowledge/${collection}/${id}`);
       return response.data;
     } catch (error) {
       throw this.handleError(error);
@@ -229,9 +229,9 @@ export class KnowledgeBaseApi {
   /**
    * Delete a knowledge entry by ID
    */
-  async delete(id: string): Promise<void> {
+  async delete(id: string, collection: string = 'learnings'): Promise<void> {
     try {
-      await this.client.delete(`/knowledge/${id}`);
+      await this.client.delete(`/knowledge/${collection}/${id}`);
     } catch (error) {
       throw this.handleError(error);
     }

@@ -82,12 +82,13 @@ program
   .command('get')
   .description('Get a single knowledge entry by ID')
   .argument('<id>', 'Knowledge entry ID')
+  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information)', 'learnings')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
       const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
-      const entry = await api.get(id);
+      const entry = await api.get(id, options.collection);
 
       if (options.json) {
         displayJson(entry);
@@ -195,12 +196,13 @@ program
   .command('delete')
   .description('Delete a knowledge entry by ID')
   .argument('<id>', 'Knowledge entry ID')
-  .action(async (id) => {
+  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information)', 'learnings')
+  .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
       const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
-      await api.delete(id);
-      displaySuccess(`Entry ${id} deleted successfully`);
+      await api.delete(id, options.collection);
+      displaySuccess(`Entry ${id} deleted successfully from collection '${options.collection}'`);
     } catch (error: any) {
       displayError(error);
       process.exit(1);
