@@ -2,12 +2,55 @@
 name: "Memory: Long-term Management"
 description: "Manage Claude's long-term institutional memory using Chroma MCP for learnings, work history, and temporary information"
 when_to_use: "When storing insights, documenting completed work, managing temporary information, or retrieving past knowledge"
-allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Skill(send-message-to-teams)"
+allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Skill(send-message-to-teams), Skill(use-cxone-knowledge-base), Bash(cxone-kb:*)"
 ---
 
 # Long-Term Memory Protocol using Chroma MCP
 
 This protocol defines how Claude should use the Chroma MCP server to maintain long-term memory across conversations and projects.
+
+## ⚠️ CRITICAL: Use cxone-kb CLI Tool for Knowledge Base Operations
+
+**IMPORTANT**: As of November 2025, all knowledge base operations should use the `cxone-kb` CLI tool instead of direct ChromaDB MCP operations. This provides better validation, error handling, and consistency.
+
+### When to Use cxone-kb CLI vs. Direct MCP
+
+**✅ ALWAYS use `cxone-kb` CLI for**:
+- **Writing/storing entries** (put operations) - MANDATORY
+- **Deleting entries** (delete operations) - MANDATORY
+- **Listing entries** with filters (list operations) - RECOMMENDED
+- **Retrieving single entries** (get operations) - RECOMMENDED
+- Both **local** and **CI** environments
+
+**⚠️ Only use direct MCP for**:
+- Low-level collection management operations not exposed by CLI
+- Troubleshooting or debugging when CLI is unavailable
+- Operations requiring features not yet supported by CLI
+
+### Using cxone-kb CLI Tool
+
+The `cxone-kb` CLI tool provides a validated, user-friendly interface to the dx-knowledge-base API. See the **[use-cxone-knowledge-base](../use-cxone-knowledge-base/skill.md)** skill for complete documentation.
+
+**Quick reference**:
+```bash
+# List entries (with semantic search and filters)
+cxone-kb list -c learnings -l 10 -s "query text"
+
+# Get single entry
+cxone-kb get entry-12345 -c learnings
+
+# Create/update entry
+cxone-kb put -c learnings -desc "..." -cont "..." -t dx_platform
+
+# Delete entry
+cxone-kb delete entry-12345 -c learnings
+```
+
+**For full documentation**, refer to the `use-cxone-knowledge-base` skill which covers:
+- Authentication (automatic in CI via GITHUB_TOKEN)
+- All available commands and options
+- Filtering and search capabilities
+- Environment setup for local vs CI
 
 ## Overview
 
@@ -190,6 +233,19 @@ This ensures all memory content is transparent, reviewable, and editable before 
 
 6. **Storage** (ONLY after user approval):
    ```bash
+   # Use cxone-kb CLI tool (PREFERRED)
+   cxone-kb put \
+     -c learnings \
+     -desc "Brief description of the learning" \
+     -cont "$(cat memory/learnings/path/to/file.md)" \
+     -t dx_platform \
+     -d dx-platform \
+     -cat code_quality \
+     -w DX \
+     -st github \
+     -su https://github.com/BrandEmbassy/repo/pull/12345
+
+   # Legacy MCP approach (only if CLI unavailable)
    mcp__chroma__chroma_add_documents
      collection_name: "learnings"
      documents: ["Detailed description of the learning with context and examples"]
@@ -240,6 +296,10 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 
 3. **Search for Similar Learnings**:
    ```bash
+   # Use cxone-kb CLI tool (PREFERRED)
+   cxone-kb list -c learnings -s "brief description of the learning" -l 3
+
+   # Legacy MCP approach (only if CLI unavailable)
    mcp__chroma__chroma_query_documents
      collection_name: "learnings"
      query_texts: ["brief description of the learning"]
