@@ -49,6 +49,7 @@ export function generateJwtToken(): string {
 export function getApiBaseUrl(): string {
   return (
     process.env.DX_KNOWLEDGE_BASE_URL ||
+    process.env.DX_CLAUDE_KNOWLEDGE_BASE_URL ||
     'https://dx-knowledge-base-eu1-qa.brandembassy.com'
   );
 }
