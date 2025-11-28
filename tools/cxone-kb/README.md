@@ -27,12 +27,23 @@ Or use it directly from the project:
 Create a `.env` file or set these environment variables:
 
 ```bash
-# Required
+# Required - Authentication (choose one method):
+
+# Method 1: Pre-generated JWT token
+# JWT_TOKEN=your-jwt-token-here
+
+# Method 2: Generate JWT from GitHub token and secret
 GITHUB_TOKEN=your_github_token_here
-JWT_SECRET=your_jwt_secret_here
+DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET=your_jwt_secret_here
 
 # Optional (defaults to QA)
 DX_KNOWLEDGE_BASE_URL=https://dx-knowledge-base-eu1-qa.brandembassy.com
+```
+
+**Note**: `DX_CLAUDE_JENKINS_DASHBOARD_JWT_SECRET` is used as the JWT signing secret.
+In CI environments, this should be set as a repository or organization secret.
+Locally, you can also use the `JWT_SECRET` environment variable (alias).
+
 ```
 
 ## Usage
