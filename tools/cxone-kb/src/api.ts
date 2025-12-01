@@ -158,7 +158,7 @@ export class KnowledgeBaseApi {
           console.error('🔴 HTTP Error Response:');
           console.error(`  Status: ${error.response.status} ${error.response.statusText}`);
           console.error(`  URL: ${error.config?.url}`);
-          const traceId = error.response.headers?.['x-trace-id'];
+          const traceId = error.response.headers?.['x-trace-id'] || error.response.headers?.['X-Trace-ID'];
           if (traceId) {
             console.error(`  Trace ID: ${traceId}`);
           }
@@ -229,7 +229,7 @@ export class KnowledgeBaseApi {
             }
 
             // Show trace ID for correlating with server logs
-            const traceId = error.response.headers['x-trace-id'];
+            const traceId = error.response.headers['x-trace-id'] || error.response.headers['X-Trace-ID'];
             if (traceId) {
               console.error(`Trace ID: ${traceId}\n`);
             }
