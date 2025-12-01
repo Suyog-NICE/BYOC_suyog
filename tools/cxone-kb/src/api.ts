@@ -201,25 +201,44 @@ export class KnowledgeBaseApi {
 
             console.error(`\n  Response Status: ${status} ${error.response.statusText}`);
 
-            // Trim response body
+            // Parse and display error message as text (not raw JSON)
             if (error.response.data) {
+              const data = error.response.data;
               const isHtml = error.response.headers['content-type']?.includes('text/html');
-              let bodyString = '';
 
-              if (typeof error.response.data === 'string') {
-                bodyString = error.response.data;
+              if (isHtml) {
+                // For HTML responses, trim to 200 chars
+                const bodyString = typeof data === 'string' ? data : String(data);
+                if (bodyString.length > 200) {
+                  console.error('  Error (HTML response, trimmed):', bodyString.substring(0, 200) + '...[truncated]');
+                } else {
+                  console.error('  Error (HTML response):', bodyString);
+                }
+              } else if (typeof data === 'object') {
+                // Parse structured error responses as text
+                const errorMsg = data.message || data.error || data.detail || 'Unknown error';
+                console.error('  Error Message:', errorMsg);
+
+                // Show violations if present
+                if (data.violations && Array.isArray(data.violations)) {
+                  console.error('  Validation Errors:');
+                  data.violations.forEach((v: any) => {
+                    console.error(`    • ${v.field}: ${v.message}`);
+                  });
+                } else if (data.errors && Array.isArray(data.errors)) {
+                  console.error('  Validation Errors:');
+                  data.errors.forEach((e: any) => {
+                    console.error(`    • ${e.field || 'unknown'}: ${e.message || String(e)}`);
+                  });
+                }
               } else {
-                bodyString = JSON.stringify(error.response.data, null, 2);
-              }
-
-              // For HTML, trim more aggressively (200 chars)
-              // For other content, trim to 500 chars
-              const maxLength = isHtml ? 200 : 500;
-
-              if (bodyString.length > maxLength) {
-                console.error(`  Response Body (trimmed to ${maxLength} chars):`, bodyString.substring(0, maxLength) + '...[truncated]');
-              } else {
-                console.error('  Response Body:', bodyString);
+                // Plain text error
+                const bodyString = String(data);
+                if (bodyString.length > 500) {
+                  console.error('  Error:', bodyString.substring(0, 500) + '...[truncated]');
+                } else {
+                  console.error('  Error:', bodyString);
+                }
               }
             }
 
@@ -364,7 +383,7 @@ export class KnowledgeBaseApi {
       if (axiosError.response) {
         const data = axiosError.response.data;
 
-        // Handle validation errors
+        // Handle validation errors with "errors" array format
         if (data.errors && Array.isArray(data.errors)) {
           return {
             message: data.message || 'Validation failed',
@@ -373,9 +392,22 @@ export class KnowledgeBaseApi {
           };
         }
 
+        // Handle validation errors with "violations" array format (dx-knowledge-base API)
+        // Format: { error: "...", violations: [{ field: "...", message: "..." }] }
+        if (data.violations && Array.isArray(data.violations)) {
+          return {
+            message: data.error || data.message || 'Validation failed',
+            errors: data.violations.map((v: any) => ({
+              field: v.field || 'unknown',
+              message: v.message || String(v),
+            })),
+            statusCode: axiosError.response.status,
+          };
+        }
+
         // Handle general API errors
         return {
-          message: data.message || data.error || axiosError.message,
+          message: data.message || data.error || data.detail || axiosError.message,
           statusCode: axiosError.response.status,
         };
       }
