@@ -8,7 +8,7 @@ import { existsSync } from 'fs';
 // This is primarily for local development
 const envPath = path.resolve(__dirname, '../../../.env');
 if (existsSync(envPath)) {
-  const result = dotenv.config({ path: envPath });
+  const result = dotenv.config({ path: envPath, quiet: true });
   if (result.error) {
     console.error('❌ Failed to load .env file:', result.error);
   } else if (process.env.DEBUG_DOTENV) {
@@ -144,35 +144,31 @@ program
   .option('-su, --source-url <url>', 'Source URL')
   .option('-r, --repository <name>', 'Repository name (e.g., BrandEmbassy/platform-backend)')
   .option('-e, --expires-at <date>', 'Expiration date (ISO 8601 format)')
-  .option('--no-validate', 'Skip field validation (not recommended)')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (options) => {
     try {
       const parentOpts = program.opts();
       const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
 
-      // Validate fields before submitting (unless --no-validate is specified)
-      if (options.validate !== false) {
-        const validator = new FieldValidator(api);
-        const validationResult = await validator.validateFields({
-          collection: options.collection,
-          team: options.team,
-          domain: options.domain,
-          category: options.category,
-          sourceType: options.sourceType,
-          workstream: options.workstream,
-        });
+      // Always validate fields before submitting
+      const validator = new FieldValidator(api);
+      const validationResult = await validator.validateFields({
+        collection: options.collection,
+        team: options.team,
+        domain: options.domain,
+        category: options.category,
+        sourceType: options.sourceType,
+        workstream: options.workstream,
+      });
 
-        if (!validationResult.valid) {
-          displayValidationErrors(validationResult.errors);
-          console.log(
-            '\nTip: Run',
-            'cxone-kb list-filter-options',
-            'to see all valid values.'
-          );
-          console.log('Or use --no-validate to skip validation (not recommended).\n');
-          process.exit(1);
-        }
+      if (!validationResult.valid) {
+        displayValidationErrors(validationResult.errors);
+        console.log(
+          '\nTip: Run',
+          'cxone-kb fields',
+          'to see all valid values.\n'
+        );
+        process.exit(1);
       }
 
       const entry: KnowledgeEntry = {
