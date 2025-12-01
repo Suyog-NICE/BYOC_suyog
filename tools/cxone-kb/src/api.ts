@@ -98,6 +98,9 @@ export class KnowledgeBaseApi {
     if (this.debug) {
       this.setupDebugInterceptors();
     }
+
+    // Always add 500 error logging interceptor (even without debug mode)
+    this.setup500ErrorInterceptor();
   }
 
   /**
@@ -167,6 +170,63 @@ export class KnowledgeBaseApi {
           console.error('🔴 Request Setup Error:', error.message);
           console.error('');
         }
+        return Promise.reject(error);
+      }
+    );
+  }
+
+  /**
+   * Setup interceptor to log 500 errors even without debug mode
+   */
+  private setup500ErrorInterceptor(): void {
+    this.client.interceptors.response.use(
+      undefined, // Don't intercept successful responses
+      (error) => {
+        if (axios.isAxiosError(error) && error.response) {
+          const status = error.response.status;
+
+          // Log 500+ errors even without debug mode
+          if (status >= 500 && !this.debug) {
+            console.error('\n🔴 Server Error (500+) - Request Details:');
+            console.error(`  Method: ${error.config?.method?.toUpperCase()}`);
+            console.error(`  URL: ${error.config?.baseURL}${error.config?.url}`);
+
+            if (error.config?.params && Object.keys(error.config.params).length > 0) {
+              console.error('  Query Params:', JSON.stringify(error.config.params, null, 2));
+            }
+
+            if (error.config?.data) {
+              console.error('  Request Body:', JSON.stringify(error.config.data, null, 2));
+            }
+
+            console.error(`\n  Response Status: ${status} ${error.response.statusText}`);
+
+            // Trim response body
+            if (error.response.data) {
+              const isHtml = error.response.headers['content-type']?.includes('text/html');
+              let bodyString = '';
+
+              if (typeof error.response.data === 'string') {
+                bodyString = error.response.data;
+              } else {
+                bodyString = JSON.stringify(error.response.data, null, 2);
+              }
+
+              // For HTML, trim more aggressively (200 chars)
+              // For other content, trim to 500 chars
+              const maxLength = isHtml ? 200 : 500;
+
+              if (bodyString.length > maxLength) {
+                console.error(`  Response Body (trimmed to ${maxLength} chars):`, bodyString.substring(0, maxLength) + '...[truncated]');
+              } else {
+                console.error('  Response Body:', bodyString);
+              }
+            }
+
+            console.error('');
+          }
+        }
+
         return Promise.reject(error);
       }
     );

@@ -188,6 +188,9 @@ cxone-kb --debug list --search "feature toggle"
 
 Shows: method, URL, headers (masked tokens), request body, response status, response body
 
+**Auto-logging for 500 errors:**
+Server errors (HTTP 500+) are automatically logged with request/response details even without `--debug` flag. Response bodies are trimmed to 500 characters (200 for HTML) to avoid huge payloads.
+
 ## Insecure Mode (Development Only)
 
 Disable SSL verification for local/test environments with self-signed certificates:
