@@ -203,7 +203,16 @@ cxone-kb --debug --insecure list  # Combine with debug
 All commands support these global flags:
 - `--debug` - Show HTTP request/response details
 - `--insecure` / `-k` - Disable SSL verification (dev/test only)
+- `--no-color` - Disable colored output (auto-enabled in CI and when run by Claude)
 - `--help` / `-h` - Show command-specific help
+
+**Auto-detection of environments:**
+Colors are automatically disabled when:
+- Running in CI environments (`CI=true` or `GITHUB_ACTIONS=true`)
+- Executed by Claude Code (`CLAUDECODE=1`)
+- `NO_COLOR` environment variable is set (standard convention)
+
+This ensures clean, parseable output in automated environments without requiring explicit flags.
 
 ## Help
 

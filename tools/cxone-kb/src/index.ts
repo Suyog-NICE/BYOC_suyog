@@ -29,6 +29,7 @@ import {
   displayJson,
   displayFieldOptions,
   displayValidationErrors,
+  configureColors,
 } from './utils';
 import { FieldValidator } from './validation';
 
@@ -39,7 +40,13 @@ program
   .description('CLI tool to interact with dx-knowledge-base API')
   .version('1.0.0')
   .option('--debug', 'Enable debug mode (shows HTTP requests and responses)', false)
-  .option('-k, --insecure', 'Disable SSL certificate verification (use with caution)', false);
+  .option('-k, --insecure', 'Disable SSL certificate verification (use with caution)', false)
+  .option('--no-color', 'Disable colored output (auto-enabled in CI and when run by Claude)', false)
+  .hook('preAction', (thisCommand) => {
+    // Configure colors before any command runs
+    const opts = thisCommand.optsWithGlobals();
+    configureColors(opts.color === false); // --no-color sets color to false
+  });
 
 /**
  * List command - List knowledge entries with optional filters
