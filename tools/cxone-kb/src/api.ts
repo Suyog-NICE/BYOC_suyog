@@ -158,6 +158,10 @@ export class KnowledgeBaseApi {
           console.error('🔴 HTTP Error Response:');
           console.error(`  Status: ${error.response.status} ${error.response.statusText}`);
           console.error(`  URL: ${error.config?.url}`);
+          const traceId = error.response.headers?.['x-trace-id'];
+          if (traceId) {
+            console.error(`  Trace ID: ${traceId}`);
+          }
           if (error.response.data) {
             console.error('  Body:', JSON.stringify(error.response.data, null, 2));
           }
@@ -187,62 +191,64 @@ export class KnowledgeBaseApi {
 
           // Log 500+ errors even without debug mode
           if (status >= 500 && !this.debug) {
-            console.error('\n🔴 Server Error (500+) - Request Details:');
-            console.error(`  Method: ${error.config?.method?.toUpperCase()}`);
-            console.error(`  URL: ${error.config?.baseURL}${error.config?.url}`);
+            // First, show clean error summary
+            console.error('\n🔴 Server Error:');
 
-            if (error.config?.params && Object.keys(error.config.params).length > 0) {
-              console.error('  Query Params:', JSON.stringify(error.config.params, null, 2));
-            }
-
-            if (error.config?.data) {
-              console.error('  Request Body:', JSON.stringify(error.config.data, null, 2));
-            }
-
-            console.error(`\n  Response Status: ${status} ${error.response.statusText}`);
-
-            // Parse and display error message as text (not raw JSON)
             if (error.response.data) {
               const data = error.response.data;
               const isHtml = error.response.headers['content-type']?.includes('text/html');
 
               if (isHtml) {
-                // For HTML responses, trim to 200 chars
                 const bodyString = typeof data === 'string' ? data : String(data);
-                if (bodyString.length > 200) {
-                  console.error('  Error (HTML response, trimmed):', bodyString.substring(0, 200) + '...[truncated]');
-                } else {
-                  console.error('  Error (HTML response):', bodyString);
-                }
+                const trimmed = bodyString.length > 200 ? bodyString.substring(0, 200) + '...' : bodyString;
+                console.error(`   ${trimmed}\n`);
               } else if (typeof data === 'object') {
-                // Parse structured error responses as text
-                const errorMsg = data.message || data.error || data.detail || 'Unknown error';
-                console.error('  Error Message:', errorMsg);
+                const errorMsg = data.message || data.error || data.detail || 'Unknown server error';
+                console.error(`   ${errorMsg}\n`);
 
-                // Show violations if present
                 if (data.violations && Array.isArray(data.violations)) {
-                  console.error('  Validation Errors:');
+                  console.error('   Validation Errors:');
                   data.violations.forEach((v: any) => {
-                    console.error(`    • ${v.field}: ${v.message}`);
+                    console.error(`     • ${v.field}: ${v.message}`);
                   });
+                  console.error('');
                 } else if (data.errors && Array.isArray(data.errors)) {
-                  console.error('  Validation Errors:');
+                  console.error('   Validation Errors:');
                   data.errors.forEach((e: any) => {
-                    console.error(`    • ${e.field || 'unknown'}: ${e.message || String(e)}`);
+                    console.error(`     • ${e.field || 'unknown'}: ${e.message || String(e)}`);
                   });
+                  console.error('');
                 }
               } else {
-                // Plain text error
                 const bodyString = String(data);
-                if (bodyString.length > 500) {
-                  console.error('  Error:', bodyString.substring(0, 500) + '...[truncated]');
-                } else {
-                  console.error('  Error:', bodyString);
-                }
+                const trimmed = bodyString.length > 200 ? bodyString.substring(0, 200) + '...' : bodyString;
+                console.error(`   ${trimmed}\n`);
               }
+            } else {
+              console.error(`   HTTP ${status} ${error.response.statusText}\n`);
             }
 
-            console.error('');
+            // Show trace ID for correlating with server logs
+            const traceId = error.response.headers['x-trace-id'];
+            if (traceId) {
+              console.error(`Trace ID: ${traceId}\n`);
+            }
+
+            // Then show request details for debugging
+            console.error('Request Details:');
+            console.error(`   ${error.config?.method?.toUpperCase()} ${error.config?.baseURL}${error.config?.url}`);
+
+            if (error.config?.params && Object.keys(error.config.params).length > 0) {
+              console.error('   Params:', JSON.stringify(error.config.params));
+            }
+
+            if (error.config?.data) {
+              const dataStr = JSON.stringify(error.config.data);
+              const trimmed = dataStr.length > 200 ? dataStr.substring(0, 200) + '...' : dataStr;
+              console.error('   Body:', trimmed);
+            }
+
+            console.error('\nTip: Use --debug flag for full HTTP request/response details\n');
           }
         }
 
