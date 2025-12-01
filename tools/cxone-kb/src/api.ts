@@ -158,6 +158,10 @@ export class KnowledgeBaseApi {
           console.error('🔴 HTTP Error Response:');
           console.error(`  Status: ${error.response.status} ${error.response.statusText}`);
           console.error(`  URL: ${error.config?.url}`);
+          const traceId = error.response.headers?.['x-trace-id'];
+          if (traceId) {
+            console.error(`  Trace ID: ${traceId}`);
+          }
           if (error.response.data) {
             console.error('  Body:', JSON.stringify(error.response.data, null, 2));
           }
@@ -222,6 +226,12 @@ export class KnowledgeBaseApi {
               }
             } else {
               console.error(`   HTTP ${status} ${error.response.statusText}\n`);
+            }
+
+            // Show trace ID for correlating with server logs
+            const traceId = error.response.headers['x-trace-id'];
+            if (traceId) {
+              console.error(`Trace ID: ${traceId}\n`);
             }
 
             // Then show request details for debugging
