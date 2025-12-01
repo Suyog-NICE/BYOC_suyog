@@ -56,10 +56,16 @@ export function generateJwtToken(): string {
 
   // Create JWT payload with GitHub token
   // Must match the structure expected by dx-knowledge-base API:
-  // {"githubAccessToken": "..."}
-  const payload = {
+  // {"githubAccessToken": "...", "onBehalfOfUser": "..."} (optional)
+  const payload: { githubAccessToken: string; onBehalfOfUser?: string } = {
     githubAccessToken: githubToken,
   };
+
+  // Add onBehalfOfUser for GitHub App token authentication (CI environment)
+  const onBehalfOfUser = process.env.DX_CLAUDE_ON_BEHALF_OF_USER;
+  if (onBehalfOfUser) {
+    payload.onBehalfOfUser = onBehalfOfUser;
+  }
 
   // Sign the token with the secret using HS256 algorithm
   const token = jwt.sign(payload, jwtSecret, {
