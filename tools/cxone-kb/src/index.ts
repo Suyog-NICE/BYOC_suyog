@@ -37,7 +37,16 @@ const program = new Command();
 
 program
   .name('cxone-kb')
-  .description('CLI tool to interact with dx-knowledge-base API')
+  .description(
+    'AI-friendly CLI for dx-knowledge-base - store and retrieve institutional knowledge.\n\n' +
+    'Why this tool exists:\n' +
+    '  • Automatic validation prevents errors before they hit the API\n' +
+    '  • Clean text output (no JSON dumps) for AI agents and humans\n' +
+    '  • Field validation with helpful suggestions for valid values\n' +
+    '  • Semantic search for finding relevant knowledge by meaning\n' +
+    '  • Environment-aware output (auto-disables colors in CI/Claude)\n\n' +
+    'Use "cxone-kb fields" to see all valid field options.'
+  )
   .version('1.0.0')
   .option('--debug', 'Enable debug mode (shows HTTP requests and responses)', false)
   .option('-k, --insecure', 'Disable SSL certificate verification (use with caution)', false)
