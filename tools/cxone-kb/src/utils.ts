@@ -2,6 +2,38 @@ import chalk from 'chalk';
 import { ApiError, KnowledgeEntry, ValidationError } from './api';
 
 /**
+ * Detect if colors should be disabled
+ * Auto-disables in CI environments (GITHUB_ACTIONS, CI) and when run by Claude (CLAUDECODE)
+ */
+export function shouldDisableColors(): boolean {
+  // Check if explicitly disabled via NO_COLOR environment variable (standard)
+  if (process.env.NO_COLOR) {
+    return true;
+  }
+
+  // Auto-disable in CI environments
+  if (process.env.CI === 'true' || process.env.GITHUB_ACTIONS === 'true') {
+    return true;
+  }
+
+  // Auto-disable when run by Claude
+  if (process.env.CLAUDECODE === '1') {
+    return true;
+  }
+
+  return false;
+}
+
+/**
+ * Configure chalk based on color settings
+ */
+export function configureColors(noColor: boolean): void {
+  if (noColor || shouldDisableColors()) {
+    chalk.level = 0; // Disable all colors
+  }
+}
+
+/**
  * Display error messages in a user-friendly format
  */
 export function displayError(error: ApiError): void {

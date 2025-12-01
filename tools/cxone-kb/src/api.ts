@@ -98,6 +98,9 @@ export class KnowledgeBaseApi {
     if (this.debug) {
       this.setupDebugInterceptors();
     }
+
+    // Always add 500 error logging interceptor (even without debug mode)
+    this.setup500ErrorInterceptor();
   }
 
   /**
@@ -167,6 +170,82 @@ export class KnowledgeBaseApi {
           console.error('🔴 Request Setup Error:', error.message);
           console.error('');
         }
+        return Promise.reject(error);
+      }
+    );
+  }
+
+  /**
+   * Setup interceptor to log 500 errors even without debug mode
+   */
+  private setup500ErrorInterceptor(): void {
+    this.client.interceptors.response.use(
+      undefined, // Don't intercept successful responses
+      (error) => {
+        if (axios.isAxiosError(error) && error.response) {
+          const status = error.response.status;
+
+          // Log 500+ errors even without debug mode
+          if (status >= 500 && !this.debug) {
+            console.error('\n🔴 Server Error (500+) - Request Details:');
+            console.error(`  Method: ${error.config?.method?.toUpperCase()}`);
+            console.error(`  URL: ${error.config?.baseURL}${error.config?.url}`);
+
+            if (error.config?.params && Object.keys(error.config.params).length > 0) {
+              console.error('  Query Params:', JSON.stringify(error.config.params, null, 2));
+            }
+
+            if (error.config?.data) {
+              console.error('  Request Body:', JSON.stringify(error.config.data, null, 2));
+            }
+
+            console.error(`\n  Response Status: ${status} ${error.response.statusText}`);
+
+            // Parse and display error message as text (not raw JSON)
+            if (error.response.data) {
+              const data = error.response.data;
+              const isHtml = error.response.headers['content-type']?.includes('text/html');
+
+              if (isHtml) {
+                // For HTML responses, trim to 200 chars
+                const bodyString = typeof data === 'string' ? data : String(data);
+                if (bodyString.length > 200) {
+                  console.error('  Error (HTML response, trimmed):', bodyString.substring(0, 200) + '...[truncated]');
+                } else {
+                  console.error('  Error (HTML response):', bodyString);
+                }
+              } else if (typeof data === 'object') {
+                // Parse structured error responses as text
+                const errorMsg = data.message || data.error || data.detail || 'Unknown error';
+                console.error('  Error Message:', errorMsg);
+
+                // Show violations if present
+                if (data.violations && Array.isArray(data.violations)) {
+                  console.error('  Validation Errors:');
+                  data.violations.forEach((v: any) => {
+                    console.error(`    • ${v.field}: ${v.message}`);
+                  });
+                } else if (data.errors && Array.isArray(data.errors)) {
+                  console.error('  Validation Errors:');
+                  data.errors.forEach((e: any) => {
+                    console.error(`    • ${e.field || 'unknown'}: ${e.message || String(e)}`);
+                  });
+                }
+              } else {
+                // Plain text error
+                const bodyString = String(data);
+                if (bodyString.length > 500) {
+                  console.error('  Error:', bodyString.substring(0, 500) + '...[truncated]');
+                } else {
+                  console.error('  Error:', bodyString);
+                }
+              }
+            }
+
+            console.error('');
+          }
+        }
+
         return Promise.reject(error);
       }
     );
@@ -304,7 +383,7 @@ export class KnowledgeBaseApi {
       if (axiosError.response) {
         const data = axiosError.response.data;
 
-        // Handle validation errors
+        // Handle validation errors with "errors" array format
         if (data.errors && Array.isArray(data.errors)) {
           return {
             message: data.message || 'Validation failed',
@@ -313,9 +392,22 @@ export class KnowledgeBaseApi {
           };
         }
 
+        // Handle validation errors with "violations" array format (dx-knowledge-base API)
+        // Format: { error: "...", violations: [{ field: "...", message: "..." }] }
+        if (data.violations && Array.isArray(data.violations)) {
+          return {
+            message: data.error || data.message || 'Validation failed',
+            errors: data.violations.map((v: any) => ({
+              field: v.field || 'unknown',
+              message: v.message || String(v),
+            })),
+            statusCode: axiosError.response.status,
+          };
+        }
+
         // Handle general API errors
         return {
-          message: data.message || data.error || axiosError.message,
+          message: data.message || data.error || data.detail || axiosError.message,
           statusCode: axiosError.response.status,
         };
       }
