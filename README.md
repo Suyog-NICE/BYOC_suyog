@@ -92,6 +92,32 @@ Remove or rename the `[default]` section from `~/.aws/credentials`:
 
 After making this change, restart Claude Code to ensure it uses the `awsCredentialExport` command from your settings.
 
+### Recovering from Expired AWS Credentials when using pass as vaulting backend
+
+**Background:**
+Company policy enforces AWS credential rotation every 3 months. When your credentials expire and you're using `pass` as your aws-vault backend, you'll need to remove the old credentials and re-add them.
+
+**Symptoms of Expired Credentials:**
+- `aws-vault` commands fail with authentication errors
+- AWS operations return "Invalid credentials" or "Expired token" errors
+
+**Recovery Steps:**
+1. Remove the old credentials from pass:
+   ```bash
+   pass rm nice-identity
+   ```
+
+2. Add fresh credentials:
+   ```bash
+   aws-vault add nice-identity
+   ```
+   You'll be prompted to enter your new AWS Access Key ID and Secret Access Key.
+
+3. Verify the credentials work:
+   ```bash
+   aws-vault login be-eu1
+   ```
+
 ### Configuring MCP servers
 
 **Important** SSH tunnel is required to connect to the Prometheus, ECS and Kibana MCP's as they are running in IC DEV `ssh <user-name>@34.212.153.83 -L 10002:do-de-mcp-server:80`
