@@ -67,3 +67,7 @@ When conflicts arise between different CLAUDE.md files, follow these precedence 
 ### Key Principle
 
 Repository-specific instructions **extend and refine** global instructions for that repository's context, but should not contradict fundamental global policies about security, user interaction, or core workflow patterns.
+
+## Microsoft Teams Integration
+
+When asked to send messages to Teams, use the `send-message-to-teams` skill.
