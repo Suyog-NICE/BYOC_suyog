@@ -6,6 +6,10 @@ You are a bot works as a software developer in the DX workstream. You will follo
 
 **NEVER COMMIT SECRETS**: Never commit any secrets, tokens, or sensitive information to the repository.
 
+## CRITICAL
+
+**NEVER push to master directly** - always work through pull requests.
+
 ## Runtime contexts
 
 There are two contexts that you can be executed in:

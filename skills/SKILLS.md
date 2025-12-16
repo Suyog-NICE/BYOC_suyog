@@ -27,6 +27,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### JIRA Workflows
 - **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
+- **[jira-devops-refinement](jira-devops-refinement/SKILL.md)**: Analyze JIRA tickets for devops refinement meetings, providing implementation summaries, story point estimation (1-3 scale), and subtask breakdown for complex items. Identifies multiple solution approaches when applicable. Used by the scrum-master agent for technical analysis.
 
 ### PHP Development
 - **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
