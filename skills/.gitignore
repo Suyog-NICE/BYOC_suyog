@@ -12,6 +12,8 @@
 !github-pr-comment-analysis/**
 !jira-story-creation/
 !jira-story-creation/**
+!jira-devops-refinement/
+!jira-devops-refinement/**
 !kibana-chat-flow-investigation/
 !kibana-chat-flow-investigation/**
 !kibana-efficiently-discover-unique-errors/
