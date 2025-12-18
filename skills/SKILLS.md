@@ -59,6 +59,9 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[mcp-server-upgrade-validation](mcp-server-upgrade-validation/SKILL.md)**: Systematic validation of MCP server tool references across all documentation, skills, agents, and configuration files to ensure compatibility after MCP server upgrades. Essential for maintaining repository integrity when upgrading MCP servers.
 - **[infra-add-microservice-to-pipeline](infra-add-microservice-to-pipeline/skill.md)**: Comprehensive guide for adding new microservices to the Digital Engagement deployment pipeline, covering all required changes across docker, infra-ci, infra-ansible, and infra-terraform repositories with naming conventions, file templates, and environment-specific configurations.
 
+### Infrastructure & IAM
+- **[service-role-iam-permission-update](service-role-iam-permission-update/skill.md)**: Add AWS IAM permissions to service roles (platform, channel-integrations, etc.) in both infra-iam-service-roles (legacy) and cicd-iam-service-roles (IC environments) repositories. Includes critical branching requirements for cicd repo (pre-prod-digital-engagement), Spacelift deployment process, and DX DevOps coordination.
+
 ## How Skills Work
 
 Skills are automatically discovered by Claude Code when:
