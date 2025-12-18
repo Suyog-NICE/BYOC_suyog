@@ -2,7 +2,7 @@
 name: "Service Role IAM Permission Update"
 description: "Add AWS IAM permissions to service roles in legacy and IC environments via infra-iam-service-roles and cicd-iam-service-roles repositories"
 when_to_use: "When a service (platform, channel-integrations, etc.) needs new AWS permissions for SQS, S3, Kinesis, or other AWS services"
-allowed-tools: "Bash, Read, Edit, Write, Glob, Grep"
+allowed-tools: "Bash, Read, Edit, Write, Glob, Grep, mcp__github__create_pull_request, mcp__github__add_issue_comment"
 ---
 
 # Service Role IAM Permission Update
@@ -68,13 +68,13 @@ grep -n 'data "aws_iam_policy_document" "platform"' modules/be_iam_definitions/i
 4. **Commit and push**:
 ```bash
 git add modules/be_iam_definitions/iam_policies.tf
-git commit -m "DE-XXXXX: Add [permission] for [service] service"
+git commit -m "DE-XXXXX Add [permission] for [service] service"
 git push -u origin DE-XXXXX-add-permission-description
 ```
 
 5. **Create PR** targeting `master`:
 ```bash
-gh pr create --title "DE-XXXXX: Add [permission] for [service]" --body "Description..."
+gh pr create --title "DE-XXXXX Add [permission] for [service]" --body "Description..."
 ```
 
 ### Step 3: Update cicd-iam-service-roles (IC)
@@ -100,13 +100,13 @@ grep -n 'data "aws_iam_policy_document" "platform"' digital-engagement/policies.
 4. **Commit and push**:
 ```bash
 git add digital-engagement/policies.tf
-git commit -m "DE-XXXXX: Add [permission] for [service] service"
+git commit -m "DE-XXXXX Add [permission] for [service] service"
 git push -u origin DE-XXXXX-add-permission-description
 ```
 
 5. **Create PR targeting `pre-prod-digital-engagement`**:
 ```bash
-gh pr create --base pre-prod-digital-engagement --title "DE-XXXXX: Add [permission] for [service]" --body "Description..."
+gh pr create --base pre-prod-digital-engagement --title "DE-XXXXX Add [permission] for [service]" --body "Description..."
 ```
 
 ### Step 4: Coordinate with DX DevOps
@@ -138,7 +138,7 @@ grep -n 'data "aws_iam_policy_document" "[service-name]"' [file-path]
 - ✅ Add only necessary permissions
 
 ### Commit Messages
-- Include JIRA ticket: `DE-XXXXX: Add permission description`
+- Include JIRA ticket: `DE-XXXXX Add permission description`
 - Explain why: "Enable queue monitoring dashboard"
 - Mention affected service: "for platform service"
 
