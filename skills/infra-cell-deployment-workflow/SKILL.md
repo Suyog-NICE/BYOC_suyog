@@ -78,8 +78,8 @@ Phase 4: Initial Deployment
 └── 12. Run Prometheus deployment job
 
 Phase 5: Final Infrastructure (infra-terraform)
-├── 13. Update default EventHub CloudFront configuration
-└── 14. Create and merge Second PR (API Gateway & CloudFront)
+├── 13. Create Third PR (Update default EventHub CloudFront)
+└── 14. Create Second PR (API Gateway & CloudFront)
 ```
 
 ## Phase 1: Infrastructure Template Creation (infra-terraform)
@@ -709,11 +709,13 @@ Update Prometheus configuration to monitor new cell resources:
 **Verification**:
 After deployment, check Prometheus UI to verify the new cell's targets are being discovered and scraped.
 
-## Phase 4: Final Infrastructure (infra-terraform)
+## Phase 5: Final Infrastructure (infra-terraform)
 
-### Step 12: Update Default EventHub CloudFront Configuration
+### Step 13: Create Third PR (Update Default EventHub CloudFront)
 
-**CRITICAL**: Before creating the Phase 2 PR, update the default EventHub CloudFront to exclude the new cell from its domain loop.
+**CRITICAL**: Create a separate PR to update the default EventHub CloudFront to exclude the new cell from its domain loop.
+
+**Why a Separate PR?**: This change is independent and doesn't depend on EventHub being deployed. It's a preventive measure to avoid domain conflicts and can be merged at any time.
 
 Navigate to the default event-hub CloudFront configuration:
 
@@ -786,9 +788,57 @@ inputs = {
 **Important Notes**:
 - Only the `event-hub` (not `event-hub-api`) CloudFront needs this update
 - Adjust `cell_count` to a reasonable maximum (15 is typical)
-- This change should be included in the Phase 2 PR
 
-### Step 13: Create and Merge Second PR (API Gateway & CloudFront)
+**Git Workflow for Phase 3 PR**:
+
+```bash
+cd infra-terraform
+git checkout master
+git pull
+git checkout -b add-cell-<cell-id>-<environment>-phase3
+
+# Stage only the event-hub CloudFront update
+git add env/ic/<region>/<env>/aws_cloudfront/event-hub/terragrunt.hcl
+
+# Commit
+git commit -m "$(cat <<'EOF'
+Update default EventHub CloudFront to exclude cell <cell-id> (phase 3)
+
+Description: Prevent domain conflicts by excluding cell <cell-id> from default CloudFront
+Possible impact: EventHub CloudFront domain aliases
+
+---
+## Summary
+- Update default EventHub CloudFront configuration to exclude cell <cell-id>
+- Prevents domain alias conflicts between default and cell-specific CloudFront
+
+## Changes Made
+- Modified: aws_cloudfront/event-hub/terragrunt.hcl
+- Added cell_count and cell_ids configuration
+- cell_ids loop starts from <next-cell> (excluding <cell-id>)
+
+## Why This Is Necessary
+Each cell has its own dedicated CloudFront distribution. The default CloudFront
+should NOT include cell <cell-id> domain in its aliases to prevent conflicts.
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+EOF
+)"
+
+# Push and create PR
+git push -u origin add-cell-<cell-id>-<environment>-phase3
+gh pr create --title "Update default EventHub CloudFront to exclude cell <cell-id> (phase 3)" \
+  --body "Prevent domain conflicts by excluding cell <cell-id> from default CloudFront"
+```
+
+**Merge Order**: This PR can be merged independently at any time. Recommended order:
+1. Phase 1 (core infrastructure)
+2. **Phase 3 (this PR)** - CloudFront update
+3. Phase 2 (API Gateway & CloudFront for cell)
+
+### Step 14: Create Second PR (API Gateway & CloudFront)
 
 Now that EventHub is deployed, we can add the API Gateway and CloudFront resources.
 
@@ -803,12 +853,11 @@ git checkout master
 git pull
 git checkout -b add-cell-<cell-id>-<environment>-phase2
 
-# Stage the remaining resources
+# Stage the cell-specific resources (NOT the default event-hub)
 git add env/ic/na1/prod/aws_api_gateway/eventhub_<cell-id>/
 git add env/ic/na1/prod/aws_api_gateway/eventhub-api_<cell-id>/
 git add env/ic/na1/prod/aws_cloudfront/event-hub-<cell-id>/
 git add env/ic/na1/prod/aws_cloudfront/event-hub-api-<cell-id>/
-git add env/ic/na1/prod/aws_cloudfront/event-hub/terragrunt.hcl
 
 # Commit
 git commit -m "$(cat <<'EOF'
@@ -821,21 +870,17 @@ Possible impact: EventHub API routing and CDN distribution
 ## Summary
 - Phase 2 of cell <cell-id> deployment
 - Add API Gateway and CloudFront resources now that EventHub is deployed
-- Update default EventHub CloudFront to exclude cell <cell-id> from domain loop
 
 ## Resources Created
 - API Gateway: eventhub_<cell-id>, eventhub-api_<cell-id>
 - CloudFront: event-hub-<cell-id>, event-hub-api-<cell-id>
 
-## Resources Modified
-- CloudFront event-hub (default): Added cell_ids configuration to exclude cell <cell-id>
-  - cell_ids now starts from <next-cell> instead of <cell-id>
-  - This prevents domain alias conflicts between default and cell-specific CloudFront
-
 ## Prerequisites
 ✅ Phase 1 infrastructure deployed
+✅ Platform Backend deployed for cell <cell-id>
 ✅ EventHub deployed for cell <cell-id>
 ✅ Monitoring configured
+✅ Phase 3 PR merged (default CloudFront updated)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
