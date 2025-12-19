@@ -78,7 +78,8 @@ Phase 4: Initial Deployment
 └── 12. Run Prometheus deployment job
 
 Phase 5: Final Infrastructure (infra-terraform)
-└── 13. Create and merge Second PR (API Gateway & CloudFront)
+├── 13. Update default EventHub CloudFront configuration
+└── 14. Create and merge Second PR (API Gateway & CloudFront)
 ```
 
 ## Phase 1: Infrastructure Template Creation (infra-terraform)
@@ -710,7 +711,84 @@ After deployment, check Prometheus UI to verify the new cell's targets are being
 
 ## Phase 4: Final Infrastructure (infra-terraform)
 
-### Step 12: Create and Merge Second PR (API Gateway & CloudFront)
+### Step 12: Update Default EventHub CloudFront Configuration
+
+**CRITICAL**: Before creating the Phase 2 PR, update the default EventHub CloudFront to exclude the new cell from its domain loop.
+
+Navigate to the default event-hub CloudFront configuration:
+
+```bash
+cd infra-terraform
+vi env/ic/<region>/<env>/aws_cloudfront/event-hub/terragrunt.hcl
+```
+
+**Example**:
+```bash
+vi env/ic/uk1/prod/aws_cloudfront/event-hub/terragrunt.hcl
+```
+
+**Update the configuration to exclude cell 001**:
+
+**Before** (without cells):
+```hcl
+locals {
+  area_id = include.root.locals.area_id
+}
+
+inputs = {
+  origin_behavior = {
+    path_pattern    = "*"
+    allowed_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods  = ["GET", "HEAD"]
+
+    target_origin_id = "eventhub-de-${local.area_id}"
+  }
+}
+```
+
+**After** (excluding cell 001):
+```hcl
+locals {
+  area_id                  = include.root.locals.area_id
+  cell_count               = 15
+  cell_ids                 = [for i in range(2, local.cell_count + 1) : format("%03d", i)]
+  host_prefix              = "eventhub-de-${local.area_id}"
+  route53_zone_name_public = include.root.locals.route53_zone_name_public
+}
+
+inputs = {
+  domain_aliases = concat(
+    ["${local.host_prefix}.${local.route53_zone_name_public}"],
+    [for id in local.cell_ids : "${local.host_prefix}-cell${id}.${local.route53_zone_name_public}"],
+  )
+
+  origin_behavior = {
+    path_pattern    = "*"
+    allowed_methods = ["GET", "HEAD", "OPTIONS", "PUT", "POST", "PATCH", "DELETE"]
+    cached_methods  = ["GET", "HEAD"]
+
+    target_origin_id = "eventhub-de-${local.area_id}"
+  }
+}
+```
+
+**What This Does**:
+- `cell_count = 15`: Maximum number of cells (adjust as needed)
+- `cell_ids = [for i in range(2, local.cell_count + 1) : ...]`: Generates cell IDs from 002 to 015, **excluding 001**
+- `domain_aliases`: Adds domain aliases for the default EventHub plus all cells from 002 onwards
+- This prevents domain conflicts between the default CloudFront and cell 001's dedicated CloudFront
+
+**Why This Is Necessary**:
+- Each cell has its own dedicated CloudFront distribution (e.g., `event-hub-001`)
+- The default CloudFront should NOT include cell 001's domain in its aliases
+- Starting the loop at 002 ensures cell 001's domain (`eventhub-de-uk1-cell001.niceincontact.com`) is only served by the cell-specific CloudFront
+
+**Important Notes**:
+- Only the `event-hub` (not `event-hub-api`) CloudFront needs this update
+- Adjust `cell_count` to a reasonable maximum (15 is typical)
+- This change should be included in the Phase 2 PR
+
+### Step 13: Create and Merge Second PR (API Gateway & CloudFront)
 
 Now that EventHub is deployed, we can add the API Gateway and CloudFront resources.
 
@@ -730,6 +808,7 @@ git add env/ic/na1/prod/aws_api_gateway/eventhub_<cell-id>/
 git add env/ic/na1/prod/aws_api_gateway/eventhub-api_<cell-id>/
 git add env/ic/na1/prod/aws_cloudfront/event-hub-<cell-id>/
 git add env/ic/na1/prod/aws_cloudfront/event-hub-api-<cell-id>/
+git add env/ic/na1/prod/aws_cloudfront/event-hub/terragrunt.hcl
 
 # Commit
 git commit -m "$(cat <<'EOF'
@@ -742,10 +821,16 @@ Possible impact: EventHub API routing and CDN distribution
 ## Summary
 - Phase 2 of cell <cell-id> deployment
 - Add API Gateway and CloudFront resources now that EventHub is deployed
+- Update default EventHub CloudFront to exclude cell <cell-id> from domain loop
 
 ## Resources Created
 - API Gateway: eventhub_<cell-id>, eventhub-api_<cell-id>
 - CloudFront: event-hub-<cell-id>, event-hub-api-<cell-id>
+
+## Resources Modified
+- CloudFront event-hub (default): Added cell_ids configuration to exclude cell <cell-id>
+  - cell_ids now starts from <next-cell> instead of <cell-id>
+  - This prevents domain alias conflicts between default and cell-specific CloudFront
 
 ## Prerequisites
 ✅ Phase 1 infrastructure deployed
