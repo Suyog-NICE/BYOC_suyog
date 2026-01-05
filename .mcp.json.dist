@@ -7,7 +7,8 @@
         "-e", "GITHUB_PERSONAL_ACCESS_TOKEN",
         "ghcr.io/github/github-mcp-server:v0.26.3",
         "--tools",
-        "issue_read,issue_write,add_issue_comment,search_issues,list_issues,list_issue_types,pull_request_read,create_pull_request,update_pull_request,merge_pull_request,pull_request_review_write,add_comment_to_pending_review,search_pull_requests,list_pull_requests,request_copilot_review,update_pull_request_branch,get_file_contents,search_code,search_repositories,create_or_update_file"
+        "issue_read,issue_write,add_issue_comment,search_issues,list_issues,list_issue_types,pull_request_read,create_pull_request,update_pull_request,merge_pull_request,pull_request_review_write,add_comment_to_pending_review,search_pull_requests,list_pull_requests,request_copilot_review,update_pull_request_branch,get_file_contents,search_code,search_repositories,create_or_update_file",
+        "stdio"
       ],
       "env": {
         "GITHUB_PERSONAL_ACCESS_TOKEN": "ghp_*****"
