@@ -13,8 +13,7 @@
   "permissions": {
     "allow": [],
     "deny": [
-      "mcp__github__list_workflow_runs",
-      "Task"
+        "mcp__github__list_workflow_runs"
     ],
     "ask": [
       "Bash(git reset:*)"

@@ -61,6 +61,12 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[infra-add-microservice-to-pipeline](infra-add-microservice-to-pipeline/skill.md)**: Comprehensive guide for adding new microservices to the Digital Engagement deployment pipeline, covering all required changes across docker, infra-ci, infra-ansible, and infra-terraform repositories with naming conventions, file templates, and environment-specific configurations.
 - **[infra-cell-deployment-workflow](infra-cell-deployment-workflow/SKILL.md)** ⭐ **PRIMARY**: Complete end-to-end workflow for creating, configuring, and deploying a new cell in the infrastructure. Covers infra-terraform resource generation, infra-ansible configuration, infra-ci Jenkins job setup, detailed two-phase deployment process, and verification steps. **Use this skill for all cell deployment tasks** (supersedes `infra-terraform-add-cell`).
 
+### Infrastructure & IAM
+- **[service-role-iam-permission-update](service-role-iam-permission-update/skill.md)**: Add AWS IAM permissions to service roles (platform, channel-integrations, etc.) in both infra-iam-service-roles (legacy) and cicd-iam-service-roles (IC environments) repositories. Includes critical branching requirements for cicd repo (pre-prod-digital-engagement), Spacelift deployment process, and DX DevOps coordination.
+
+### System Administration & User Management
+- **[office-user-password-change](office-user-password-change/SKILL.md)**: Change user passwords in Office environments using Chrome DevTools MCP with support for all Digital environments (DEV, TEST, STAGING, PROD). Includes automated environment discovery, user verification, and context-safe operations to avoid loading large employee tables.
+
 ## How Skills Work
 
 Skills are automatically discovered by Claude Code when:
