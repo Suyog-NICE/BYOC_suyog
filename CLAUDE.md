@@ -76,11 +76,9 @@ Repository-specific instructions **extend and refine** global instructions for t
 
 When asked to send messages to Teams, use the `send-message-to-teams` skill.
 
-## Available Tools and Context Optimization
+## GitHub MCP Tool Restriction
 
-### GitHub MCP Tool Restriction
-
-**IMPORTANT**: The GitHub MCP server is configured with a **restricted set of 20 essential tools** (instead of all 49 available tools) to optimize context usage and preserve working memory for actual code and conversations.
+**IMPORTANT**: GitHub MCP is configured with a restricted set of tools. Many GitHub and git operations should use CLI commands instead.
 
 **Available GitHub MCP tools:**
 - **Issues:** issue_read, issue_write, add_issue_comment, search_issues, list_issues, list_issue_types
@@ -88,22 +86,11 @@ When asked to send messages to Teams, use the `send-message-to-teams` skill.
 - **Code/Search:** get_file_contents, search_code, search_repositories
 - **Files:** create_or_update_file
 
-**Intentionally excluded tools:**
-- **Workflow/Actions tools** (14 tools) - Use GitHub UI or `gh` CLI instead
-- **Git operations** (5 tools) - Use `git` CLI commands instead:
-  - For branches: `git branch -a`, `git checkout -b <name>`
-  - For commits: `git log`, `git show <sha>`
-  - For pushing files: `git add`, `git commit`, `git push`
-- **Releases/Tags** (5 tools) - Rarely needed
-- **Repository management** (3 tools) - Creating repos, forking, etc.
-- **Other** (2 tools) - Labels, sub-issues, etc.
+**Use CLI alternatives for:**
+- **Git operations:** `git branch -a`, `git checkout -b <name>`, `git log`, `git show <sha>`, `git add`, `git commit`, `git push`
+- **Workflows/Actions:** GitHub UI or `gh` CLI
+- **Releases/Tags:** GitHub UI or `gh` CLI
 
-**When you need a restricted tool:**
-If you encounter a scenario where an excluded tool would be helpful:
-1. **First, try an alternative approach** using git CLI or available tools
-2. **If truly necessary**, inform the user that the tool is restricted and ask them to:
-   - Add the tool name to the `--tools` list in `.mcp.json`
-   - Restart Claude Code
-3. **Example message:** "I need the `list_branches` tool to complete this task, but it's excluded for context optimization. You can use `git branch -a` directly, or if you prefer the MCP tool, please add `list_branches` to the `--tools` list in `.mcp.json` and restart Claude Code."
-
-**Context savings:** This restriction saves ~23k tokens (60% reduction from 35k to 12k), giving you more working memory for code, conversations, and complex tasks.
+**If no alternative exists:**
+Ask the user to add the needed tool to `.mcp.json` and restart Claude Code.
+Example: "I need the `list_branches` tool but it's not available. You can use `git branch -a` directly, or add `list_branches` to the `--tools` list in `.mcp.json` and restart Claude Code if you prefer the MCP tool."
