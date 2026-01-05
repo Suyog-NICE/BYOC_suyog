@@ -103,6 +103,10 @@
         "--custom-auth-credentials",
         "REPLACE_WITH_YOUR_CREDENTIALS"
       ]
+    },
+    "chrome-devtools": {
+      "command": "npx",
+      "args": ["-y", "chrome-devtools-mcp@latest"]
     }
   }
 }
