@@ -16,26 +16,50 @@ https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/environme
 
 For each environment in the YAML file, extract the "office" URL from the "links" section. Create a list of all available environments with their office URLs.
 
+**CRITICAL**: Always use the exact URL from the environments.yml file. Never try to construct or guess URLs - different environments use different domain patterns. Always fetch and use the URL directly from the YAML file.
+
 ## Step 2: Gather Required Information
 
 Ask the user for the following information:
-1. **Which environment** to use (from the list fetched in Step 1)
-2. **Login credentials** for authentication:
+1. **Which environment(s)** to use (from the list fetched in Step 1)
+   - Can be a single environment or multiple environments
+2. **Execution mode** (only ask if multiple environments are selected):
+   - **Sequential (default, recommended)**: Process environments one by one - safer and easier to track
+   - **Parallel**: Process multiple environments simultaneously using parallel tool calls - faster but uses more browser tabs
+3. **Login credentials** for authentication:
    - Email (for login)
    - Password (for login)
-3. **Target user information**:
+4. **Target user information**:
    - Email of the user whose password will be changed
    - Name of the user (for verification)
-4. **New password** to set for the target user
+5. **New password** to set for the target user
 
 ## Step 3: Perform Password Change
 
-Using Chrome DevTools MCP, perform the following steps:
+### Multiple Environments Execution Strategy
+
+**Sequential Mode (Default)**:
+- Process each environment one by one in a loop
+- Open one environment, complete the password change, then move to the next
+- Update progress after each environment (use TodoWrite to track progress)
+- Report any failures immediately
+
+**Parallel Mode**:
+- Open all environments in separate browser tabs simultaneously using parallel tool calls
+- Execute login, navigation, and password change for all environments in parallel
+- Collect results from all parallel operations
+- Report combined results at the end
+- Note: This mode is faster but harder to debug if issues occur
+
+Using Chrome DevTools MCP, perform the following steps for each environment:
 
 ### 3.1 Login
 1. Open the environment's office URL and navigate to `/system/auth`
 2. Fill in the login form with provided credentials
 3. Click the "Login" button
+4. **IMPORTANT - 2FA Authentication**:
+   - **BE PROD** requires 2FA code - ask the user to provide the code when login page shows 2FA prompt
+   - Most other environments do not require 2FA
 
 ### 3.2 Navigate to Employees Page
 1. Use `navigate_page` tool to go to `/employees` endpoint
@@ -62,6 +86,8 @@ Use `evaluate_script` to find the target user's row in the table:
 
 This will return the edit URL in format: `/employees/index/user-form/id/USER_ID/`
 Extract the USER_ID from this URL - you'll need it for step 3.5.
+
+**IMPORTANT**: If this returns `null`, it means the target user does not exist on this environment. Skip this environment and note that the user was not found.
 
 ### 3.4 Verify User Identity
 1. Navigate to the edit URL obtained in step 3.3
