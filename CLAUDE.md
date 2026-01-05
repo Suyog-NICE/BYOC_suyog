@@ -75,3 +75,22 @@ Repository-specific instructions **extend and refine** global instructions for t
 ## Microsoft Teams Integration
 
 When asked to send messages to Teams, use the `send-message-to-teams` skill.
+
+## GitHub MCP Tool Restriction
+
+**IMPORTANT**: GitHub MCP is configured with a restricted set of tools. Many GitHub and git operations should use CLI commands instead.
+
+**Available GitHub MCP tools:**
+- **Issues:** issue_read, issue_write, add_issue_comment, search_issues, list_issues, list_issue_types
+- **Pull Requests:** pull_request_read, create_pull_request, update_pull_request, merge_pull_request, pull_request_review_write, add_comment_to_pending_review, search_pull_requests, list_pull_requests, request_copilot_review, update_pull_request_branch
+- **Code/Search:** get_file_contents, search_code, search_repositories
+- **Files:** create_or_update_file
+
+**Use CLI alternatives for:**
+- **Git operations:** `git branch -a`, `git checkout -b <name>`, `git log`, `git show <sha>`, `git add`, `git commit`, `git push`
+- **Workflows/Actions:** GitHub UI or `gh` CLI
+- **Releases/Tags:** GitHub UI or `gh` CLI
+
+**If no alternative exists:**
+Ask the user to add the needed tool to `.mcp.json` and restart Claude Code.
+Example: "I need the `list_branches` tool but it's not available. You can use `git branch -a` directly, or add `list_branches` to the `--tools` list in `.mcp.json` and restart Claude Code if you prefer the MCP tool."
