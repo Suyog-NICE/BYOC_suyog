@@ -58,6 +58,8 @@
 !create-new-skill/**
 !infra-add-microservice-to-pipeline/
 !infra-add-microservice-to-pipeline/**
+!infra-cell-deployment-workflow/
+!infra-cell-deployment-workflow/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

@@ -28,6 +28,7 @@ A cell is a complete set of infrastructure resources that provides an isolated c
 - **API Gateways** - Entry points for EventHub API traffic
 - **CloudFront Distributions** - CDN for EventHub content delivery
 - **Kinesis Streams** - Data streaming infrastructure
+- **OpenSearch Cluster** - Search and analytics engine
 
 Cells enable horizontal scaling by allowing the platform to distribute load across multiple isolated resource sets.
 
@@ -53,38 +54,51 @@ Cells enable horizontal scaling by allowing the platform to distribute load acro
 
 ## Complete Workflow Overview
 
-```
-Phase 1: Infrastructure Template Creation (infra-terraform)
-├── 1. Prepare Python environment
-├── 2. Generate cell resources from template
-├── 3. Review generated resources
-└── 4. Create First PR (core infrastructure)
+**IMPORTANT**: When asked to create a new cell deployment/configuration, prepare ALL pull requests at once before any deployment. This allows for parallel review and ensures all changes are ready before starting the deployment process.
 
-Phase 2: Ansible Configuration (infra-ansible)
-├── 5. Generate cell resources from template
+```
+Phase 1: Prepare All Pull Requests (Do This First!)
+├── 1. Prepare Python environment
+├── 2. Generate cell resources from infra-terraform template
+├── 3. Review generated resources
+├── 4. Create infra-terraform PR #1 (core infrastructure)
+├── 5. Generate cell resources from infra-ansible template
 ├── 5a. Update Prometheus ECS discovery configuration
 ├── 5b. Update platform (engager) configuration in site.engager.yml
-└── 5c. Update cell count variable in all.yml
+├── 5c. Update cell count variable in all.yml
+├── 6. Create infra-ansible PR
+├── 7. Update infra-ci getCellIds function
+├── 8. Create infra-ci PR
+├── 9. Create infra-terraform PR #3 (Update default EventHub CloudFront)
+└── 10. Create infra-terraform PR #2 (API Gateway & CloudFront)
 
-Phase 3: CI Job Configuration (infra-ci)
-├── 6. Update getCellIds function
-└── 7. Create PR for CI configuration
-
-Phase 4: Initial Deployment
-├── 8. Merge and deploy First PR
-├── 9. Deploy Platform Backend for cell
-├── 10. Deploy EventHub for cell
-├── 11. Deploy monitoring agents
-└── 12. Run Prometheus deployment job
-
-Phase 5: Final Infrastructure (infra-terraform)
-├── 13. Create Third PR (Update default EventHub CloudFront)
-└── 14. Create Second PR (API Gateway & CloudFront)
+Phase 2: Deployment & Merge Workflow (Strict Order Required)
+├── 11. Merge and deploy infra-terraform PR #1 (core infrastructure)
+├── 12. Merge infra-ansible PR
+├── 13. Merge infra-ci PR
+├── 14. Deploy Platform Backend for cell
+├── 15. Deploy EventHub for cell
+├── 16. Deploy monitoring agents
+├── 17. Run Prometheus deployment job
+├── 18. Remove cell DNS from default CloudFront state
+├── 19. Merge infra-terraform PR #3 (default CloudFront update)
+├── 20. Import cell DNS into new CloudFront state
+└── 21. Merge infra-terraform PR #2 (API Gateway & CloudFront)
 ```
 
-## Phase 1: Infrastructure Template Creation (infra-terraform)
+**Key Points**:
+- **ALL PRs are created upfront** before any deployment begins
+- PRs can be reviewed in parallel
+- Merging and deployment must follow the strict order shown in Phase 2
+- infra-terraform has 3 separate PRs (PR #1, #2, #3) that merge at different times
 
-### Step 1: Prepare Python Environment
+## Phase 1: Prepare All Pull Requests
+
+This phase creates ALL pull requests across all repositories before any deployment begins. This allows for parallel review and ensures everything is ready before deployment.
+
+### Part A: infra-terraform PR #1 (Core Infrastructure)
+
+#### Step 1: Prepare Python Environment
 
 Navigate to the infra-terraform repository and set up the Python virtual environment:
 
@@ -184,6 +198,8 @@ find env/ic/na1/prod -type f -name "*002*"
 │   └── eventhub-<cell-id>/terragrunt.hcl      # EventHub cache
 ├── aws_kinesis/
 │   └── platform-<cell-id>/terragrunt.hcl      # Kinesis stream
+├── aws_opensearch/
+│   └── platform-v<cell-id>c01/terragrunt.hcl  # Visitors OpenSearch
 ├── aws_api_gateway/
 │   ├── eventhub_<cell-id>/terragrunt.hcl      # EventHub gateway
 │   └── eventhub-api_<cell-id>/terragrunt.hcl  # EventHub API gateway
@@ -225,6 +241,7 @@ git add env/ic/na1/prod/aws_nlb/
 git add env/ic/na1/prod/aws_ecs_cluster/
 git add env/ic/na1/prod/aws_elasticache/
 git add env/ic/na1/prod/aws_kinesis/
+git add env/ic/na1/prod/aws_opensearch/
 
 # DO NOT add aws_api_gateway/ or aws_cloudfront/ yet!
 
@@ -237,7 +254,7 @@ Possible impact: New compute and data resources in <environment>
 
 ---
 ## Summary
-- Add ECS cluster, load balancers, ElastiCache, and Kinesis for cell <cell-id>
+- Add ECS cluster, load balancers, ElastiCache, OpenSearch and Kinesis for cell <cell-id>
 - Phase 1 of 2-phase deployment (excludes API Gateway and CloudFront)
 
 ## Resources Created
@@ -246,6 +263,7 @@ Possible impact: New compute and data resources in <environment>
 - NLB: nlb_platform_<cell-id>, nlb_platform_public_<cell-id>
 - ElastiCache: platform-<cell-id>, eventhub-<cell-id>, platform-visitors-<cell-id>, platform-tracked-<cell-id>
 - Kinesis: platform-<cell-id>
+- OpenSearch: platform-v<cell-id>c01
 
 ## Configuration
 Instance types and shard counts configured in .copier-answers-cell-<cell-id>.yml
@@ -280,6 +298,8 @@ Phase 1 of cell <cell-id> deployment - includes core infrastructure only.
 ✅ Load Balancers (ALB, NLB)
 ✅ ElastiCache clusters
 ✅ Kinesis streams
+✅ Visitors OpenSearch cluster
+
 
 ## Resources Excluded (Phase 2)
 ❌ API Gateway (depends on EventHub deployment)
@@ -298,9 +318,9 @@ EOF
 )"
 ```
 
-## Phase 2 : Ansible Configuration (infra-ansible)
+### Part B: infra-ansible PR
 
-### Step 5: Generate Cell Resources from Template
+#### Step 5: Generate Cell Resources from Template
 
 Run the make cell command with the cell ID and environment path:
 
@@ -409,18 +429,18 @@ Find the `engager_backend_nette_config.parameters.redis` section and add the new
 
 ```yaml
 redis:
-  connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+  connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
   useSingleConnection: true
   useRelay: true
   useRelayClusterRedisClient: true
   cells:
     cell-default:
-      connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+      connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
       useSingleConnection: true
       useRelay: true
       useRelayClusterRedisClient: true
     cell-<cell-id>:  # ← ADD THIS
-      connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey-<cell-id>.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+      connectionString: 'tcp://clustercfg.<env-prefix>-platform-valkey-<cell-id>.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
       useSingleConnection: true
       useRelay: true
       useRelayClusterRedisClient: true
@@ -434,12 +454,12 @@ Find the `engager_backend_visitors_nette_config_override.parameters.redis` secti
 engager_backend_visitors_nette_config_override:
   parameters:
     redis:
-      connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+      connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
       cells:
         cell-default:
-          connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+          connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
         cell-<cell-id>:  # ← ADD THIS
-          connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey-<cell-id>.<cluster-id>.<aws-region>.cache.amazonaws.com:6379'
+          connectionString: 'tcp://clustercfg.<env-prefix>-platform-visitors-valkey-<cell-id>.<cluster-id>.<aws-region-short>.cache.amazonaws.com:6379'
 ```
 
 #### 3. EventHub Configuration
@@ -539,6 +559,7 @@ aws elasticache describe-cache-clusters \
 - Replace `<cluster-id>` with the actual ElastiCache cluster ID (e.g., `s6sxcq` for CA1)
 - Replace `<region>` with repository region code (e.g., `ca1` for CA1, `uk1` for UK1)
 - Replace `<aws-region>` with the AWS region code (e.g., `ca-central-1` for CA1, `us-west-2` for UK1). infra-ansible may define this as `all_region`
+- Replace `<aws-region-short>` with the AWS short region code (e.g., `euw2` for UK1).
 - Replace `<cell-id>` with your 3-digit cell ID (e.g., `001`, `002`)
 
 ### Step 5c: Update Cell Count Variable
@@ -588,9 +609,85 @@ ansible-playbook --syntax-check -i <inventory> playbooks/deploy-platform-backend
 ansible-playbook -i <inventory> playbooks/deploy-platform-backend.yml --check --diff
 ```
 
-## Phase 3: CI Job Configuration (infra-ci)
+#### Step 5d: Create infra-ansible PR
 
-### Step 6: Update getCellIds Function
+Now create the pull request with all ansible configuration changes:
+
+**Git Workflow**:
+
+```bash
+cd infra-ansible
+git checkout master
+git pull
+git checkout -b add-cell-<cell-id>-<environment>-ansible
+
+# Stage all ansible configuration changes
+git add <inventory-path>/cell/<cell-id>/
+git add <inventory-path>/group_vars/tag_site_prometheus/all.yml
+git add <inventory-path>/group_vars/tag_env_<env>/site.engager.yml
+git add <inventory-path>/group_vars/all/all.yml
+
+# Commit
+git commit -m "$(cat <<'EOF'
+Add ansible configuration for cell <cell-id>
+
+Description: Configure ansible for new cell <cell-id>
+Possible impact: Platform-backend and EventHub ansible configuration
+
+---
+## Summary
+- Add cell <cell-id> ansible configuration
+- Update Prometheus ECS discovery configuration
+- Update platform-backend (engager) cell configuration
+- Update cell count variable
+
+## Changes Made
+- Added: cell/<cell-id>/ (generated cell configuration)
+- Modified: group_vars/tag_site_prometheus/all.yml (Prometheus ECS discovery)
+- Modified: group_vars/tag_env_<env>/site.engager.yml (platform-backend cell config)
+- Modified: group_vars/all/all.yml (all_cell_count variable)
+
+## Configuration Updates
+- Prometheus will discover services in platform-<cell-id> ECS cluster
+- Platform-backend configured with Redis/EventHub endpoints for cell <cell-id>
+- Cell count updated to <new-count>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+
+Co-Authored-By: Claude Sonnet 4.5 <noreply@anthropic.com>
+EOF
+)"
+
+# Push and create PR
+git push -u origin add-cell-<cell-id>-<environment>-ansible
+gh pr create --title "Add ansible configuration for cell <cell-id>" \
+  --body "$(cat <<'EOF'
+Description: Configure ansible for new cell <cell-id>
+Possible impact: Platform-backend and EventHub ansible configuration
+
+---
+## Summary
+Add complete ansible configuration for cell <cell-id> deployment.
+
+## Changes Included
+✅ Cell-specific ansible configuration generated
+✅ Prometheus ECS discovery updated
+✅ Platform-backend cell configuration (Redis, EventHub)
+✅ Cell count variable updated
+
+## Will Enable
+- Prometheus monitoring of cell <cell-id> services
+- Platform-backend routing to cell <cell-id> resources
+- EventHub deployment to cell <cell-id>
+
+🤖 Generated with [Claude Code](https://claude.com/claude-code)
+EOF
+)"
+```
+
+### Part C: infra-ci PR
+
+#### Step 6: Update getCellIds Function
 
 Navigate to the infra-ci repository and locate the environment file:
 
@@ -669,58 +766,36 @@ gh pr create --title "Add Jenkins deployment jobs for cell <cell-id>" \
   --body "Configure CI deployment jobs for new cell"
 ```
 
-## Phase 3: Initial Deployment
+---
 
-### Step 7: Merge and Deploy First PR
+**✅ Phase 1 Checkpoint: 3 of 5 PRs Created**
 
-1. **Wait for PR approval and checks**
-2. **Merge the first infra-terraform PR**
-3. **Monitor Jenkins deployment** 
+You've now created:
+1. ✅ **infra-terraform PR #1** - Core infrastructure (ECS, ALB, NLB, ElastiCache, Kinesis, OpenSearch)
+2. ✅ **infra-ansible PR** - Ansible configuration for cell
+3. ✅ **infra-ci PR** - Jenkins job configuration
 
-### Step 8: Deploy Platform Backend for Cell
-<env> = environment (e.g., `prod`, `staging`)
+**Still to create:**
+4. ⏳ **infra-terraform PR #3** - Default CloudFront update (next section)
+5. ⏳ **infra-terraform PR #2** - API Gateway & CloudFront for cell (final section)
 
-Use Jenkins job or manual deployment:
+---
 
-**Jenkins**: Run `platform-backend-<env>-deploy-container` job with CELL_ID parameter set to `<cell-id>`
+### Part D: infra-terraform PR #3 (Update Default EventHub CloudFront)
 
-
-### Step 9: Deploy EventHub for Cell
-
-**Jenkins**: Run `lambda-event-hub-<env>-deploy`  job with CELL_ID parameter set to `<cell-id>`
-
-### Step 10: Deploy Monitoring Agents
-
-Deploy monitoring agents to the new cell resources:
-
-**Jenkins**: Run `infra-ecs-monitoring-agents-<env>`  job
-
-### Step 11: Run Prometheus Deployment Job
-
-Update Prometheus configuration to monitor new cell resources:
-
-**Jenkins**: Run the Prometheus deployment job for the environment
-
-**What This Does**:
-- Deploys the updated Prometheus configuration that includes the new cell's ECS cluster (from Step 5a)
-- Enables automatic discovery and scraping of metrics from services running in the new cell
-- Adds scrape configurations for the new cell's metrics endpoints
-
-**Verification**:
-After deployment, check Prometheus UI to verify the new cell's targets are being discovered and scraped.
-
-## Phase 5: Final Infrastructure (infra-terraform)
-
-### Step 13: Create Third PR (Update Default EventHub CloudFront)
+#### Step 7: Create Third PR (Update default EventHub CloudFront)
 
 **CRITICAL**: Create a separate PR to update the default EventHub CloudFront to exclude the new cell from its domain loop.
 
-**Why a Separate PR?**: This change is independent and doesn't depend on EventHub being deployed. It's a preventive measure to avoid domain conflicts and can be merged at any time.
+**Why a Separate PR?**: This change is independent and doesn't depend on EventHub being deployed. It's a preventive measure to avoid domain conflicts and can be merged early in the deployment process.
 
 Navigate to the default event-hub CloudFront configuration:
 
 ```bash
 cd infra-terraform
+git checkout master
+git pull
+git checkout -b add-cell-<cell-id>-<environment>-phase3
 vi env/ic/<region>/<env>/aws_cloudfront/event-hub/terragrunt.hcl
 ```
 
@@ -729,7 +804,7 @@ vi env/ic/<region>/<env>/aws_cloudfront/event-hub/terragrunt.hcl
 vi env/ic/uk1/prod/aws_cloudfront/event-hub/terragrunt.hcl
 ```
 
-**Update the configuration to exclude cell 001**:
+**Update the configuration to exclude the new cell**:
 
 **Before** (without cells):
 ```hcl
@@ -748,12 +823,12 @@ inputs = {
 }
 ```
 
-**After** (excluding cell 001):
+**After** (excluding new cell):
 ```hcl
 locals {
   area_id                  = include.root.locals.area_id
   cell_count               = 15
-  cell_ids                 = [for i in range(2, local.cell_count + 1) : format("%03d", i)]
+  cell_ids                 = [for i in range(2, local.cell_count + 1) : format("%03d", i)]  # Starts from 002 to exclude 001
   host_prefix              = "eventhub-de-${local.area_id}"
   route53_zone_name_public = include.root.locals.route53_zone_name_public
 }
@@ -776,27 +851,13 @@ inputs = {
 
 **What This Does**:
 - `cell_count = 15`: Maximum number of cells (adjust as needed)
-- `cell_ids = [for i in range(2, local.cell_count + 1) : ...]`: Generates cell IDs from 002 to 015, **excluding 001**
+- `cell_ids = [for i in range(2, local.cell_count + 1) : ...]`: Generates cell IDs from 002 to 015, **excluding the new cell 001**
 - `domain_aliases`: Adds domain aliases for the default EventHub plus all cells from 002 onwards
-- This prevents domain conflicts between the default CloudFront and cell 001's dedicated CloudFront
+- This prevents domain conflicts between the default CloudFront and the new cell's dedicated CloudFront
 
-**Why This Is Necessary**:
-- Each cell has its own dedicated CloudFront distribution (e.g., `event-hub-001`)
-- The default CloudFront should NOT include cell 001's domain in its aliases
-- Starting the loop at 002 ensures cell 001's domain (`eventhub-de-uk1-cell001.niceincontact.com`) is only served by the cell-specific CloudFront
-
-**Important Notes**:
-- Only the `event-hub` (not `event-hub-api`) CloudFront needs this update
-- Adjust `cell_count` to a reasonable maximum (15 is typical)
-
-**Git Workflow for Phase 3 PR**:
+**Git Workflow for PR #3**:
 
 ```bash
-cd infra-terraform
-git checkout master
-git pull
-git checkout -b add-cell-<cell-id>-<environment>-phase3
-
 # Stage only the event-hub CloudFront update
 git add env/ic/<region>/<env>/aws_cloudfront/event-hub/terragrunt.hcl
 
@@ -833,31 +894,25 @@ gh pr create --title "Update default EventHub CloudFront to exclude cell <cell-i
   --body "Prevent domain conflicts by excluding cell <cell-id> from default CloudFront"
 ```
 
-**Merge Order**: This PR can be merged independently at any time. Recommended order:
-1. Phase 1 (core infrastructure)
-2. **Phase 3 (this PR)** - CloudFront update
-3. Phase 2 (API Gateway & CloudFront for cell)
+### Part E: infra-terraform PR #2 (API Gateway & CloudFront)
 
-### Step 14: Create Second PR (API Gateway & CloudFront)
+#### Step 8: Create Second PR (API Gateway & CloudFront for Cell)
 
-Now that EventHub is deployed, we can add the API Gateway and CloudFront resources.
+Now create the PR for the cell-specific API Gateway and CloudFront resources that will be merged AFTER EventHub is deployed.
 
 **Git Workflow**:
 
 ```bash
 cd infra-terraform
-git checkout add-cell-<cell-id>-<environment>
-
-# If the branch was deleted after merge, create new one from master
 git checkout master
 git pull
 git checkout -b add-cell-<cell-id>-<environment>-phase2
 
-# Stage the cell-specific resources (NOT the default event-hub)
-git add env/ic/na1/prod/aws_api_gateway/eventhub_<cell-id>/
-git add env/ic/na1/prod/aws_api_gateway/eventhub-api_<cell-id>/
-git add env/ic/na1/prod/aws_cloudfront/event-hub-<cell-id>/
-git add env/ic/na1/prod/aws_cloudfront/event-hub-api-<cell-id>/
+# Stage ONLY the cell-specific resources (NOT the default event-hub)
+git add env/ic/<region>/<env>/aws_api_gateway/eventhub_<cell-id>/
+git add env/ic/<region>/<env>/aws_api_gateway/eventhub-api_<cell-id>/
+git add env/ic/<region>/<env>/aws_cloudfront/event-hub-<cell-id>/
+git add env/ic/<region>/<env>/aws_cloudfront/event-hub-api-<cell-id>/
 
 # Commit
 git commit -m "$(cat <<'EOF'
@@ -869,18 +924,20 @@ Possible impact: EventHub API routing and CDN distribution
 ---
 ## Summary
 - Phase 2 of cell <cell-id> deployment
-- Add API Gateway and CloudFront resources now that EventHub is deployed
+- Add API Gateway and CloudFront resources (will be merged after EventHub is deployed)
 
 ## Resources Created
 - API Gateway: eventhub_<cell-id>, eventhub-api_<cell-id>
 - CloudFront: event-hub-<cell-id>, event-hub-api-<cell-id>
 
-## Prerequisites
-✅ Phase 1 infrastructure deployed
-✅ Platform Backend deployed for cell <cell-id>
-✅ EventHub deployed for cell <cell-id>
-✅ Monitoring configured
-✅ Phase 3 PR merged (default CloudFront updated)
+## Prerequisites (Must Be Met Before Merge)
+❌ Phase 1 infrastructure deployed
+❌ infra-ansible PR merged
+❌ infra-ci PR merged
+❌ Platform Backend deployed for cell <cell-id>
+❌ EventHub deployed for cell <cell-id>
+❌ Monitoring configured
+❌ Phase 3 PR merged (default CloudFront updated)
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 
@@ -903,22 +960,221 @@ Phase 2 of cell <cell-id> deployment - completes the infrastructure.
 ✅ API Gateway for EventHub
 ✅ CloudFront distributions for EventHub
 
-## Prerequisites Met
-✅ Phase 1 infrastructure deployed
-✅ Platform Backend deployed for cell <cell-id>
-✅ EventHub deployed for cell <cell-id>
-✅ Monitoring agents deployed
-✅ Prometheus configuration updated
+## Prerequisites (Will Be Met Before Merge)
+❌ Phase 1 infrastructure deployed
+❌ infra-ansible PR merged
+❌ infra-ci PR merged
+❌ Platform Backend deployed for cell <cell-id>
+❌ EventHub deployed for cell <cell-id>
+❌ Monitoring agents deployed
+❌ Prometheus configuration updated
 
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 EOF
 )"
 ```
 
-**Merge and Deploy**:
-1. Wait for PR approval
-2. Merge the PR
-3. Monitor deployment jobs in Jenkins
+---
+
+**✅ Phase 1 COMPLETE: All 5 PRs Created!**
+
+Congratulations! You have successfully created ALL pull requests:
+
+1. ✅ **infra-terraform PR #1** - Core infrastructure (ECS, ALB, NLB, ElastiCache, Kinesis, OpenSearch)
+2. ✅ **infra-ansible PR** - Ansible configuration for cell
+3. ✅ **infra-ci PR** - Jenkins job configuration
+4. ✅ **infra-terraform PR #3** - Default CloudFront update (to exclude new cell)
+5. ✅ **infra-terraform PR #2** - API Gateway & CloudFront for cell
+
+**All PRs are ready for parallel review!**
+
+**Next Steps:**
+- Have all PRs reviewed and approved
+- Do NOT merge any PRs yet
+- Once all PRs are approved, proceed to Phase 2 for deployment and merge in the correct order
+
+---
+
+## Phase 2: Deployment & Merge Workflow
+
+This phase executes the deployment in strict order. All PRs should already be created and under review.
+
+### Step 9: Merge and Deploy infra-terraform PR #1
+
+1. **Wait for PR approval and checks**
+2. **Merge the first infra-terraform PR**
+3. **Monitor Jenkins deployment** 
+
+### Step 10: Merge infra-ansible PR
+
+1. **Wait for PR approval and checks**
+2. **Merge the infra-ansible PR**
+3. **Monitor Jenkins deployment**
+
+### Step 11: Merge infra-ci PR
+
+1. **Wait for PR approval and checks**
+2. **Merge the infra-ci PR**
+3. **Run the `infra-dsl-seed` job in Jenkins** to regenerate job configurations with the new cell
+
+### Step 12: Deploy Platform Backend for Cell
+
+<env> = environment (e.g., `prod`, `staging`)
+
+Use Jenkins job or manual deployment:
+
+**Jenkins**: Run `platform-backend-<env>-deploy-container` job with CELL_ID parameter set to `<cell-id>`
+
+### Step 13: Deploy EventHub for Cell
+
+**Jenkins**: Run `lambda-event-hub-<env>-deploy` job with CELL_ID parameter set to `<cell-id>`
+
+### Step 14: Deploy Monitoring Agents
+
+Deploy monitoring agents to the new cell resources:
+
+**Jenkins**: Run `infra-ecs-monitoring-agents-<env>` job
+
+### Step 15: Run Prometheus Deployment Job
+
+Update Prometheus configuration to monitor new cell resources:
+
+**Jenkins**: Run the Prometheus deployment job for the environment
+
+**What This Does**:
+- Deploys the updated Prometheus configuration that includes the new cell's ECS cluster (from Step 5a)
+- Enables automatic discovery and scraping of metrics from services running in the new cell
+- Adds scrape configurations for the new cell's metrics endpoints
+
+**Verification**:
+After deployment, check Prometheus UI to verify the new cell's targets are being discovered and scraped.
+
+### Step 16: Remove Cell DNS from Default CloudFront State
+
+**IMPORTANT**: Before merging infra-terraform PR #3, you must remove the new cell DNS record from the default CloudFront terraform state:
+
+```bash
+cd infra-terraform/env/ic/<region>/<env>/aws_cloudfront/event-hub
+terragrunt state rm 'aws_route53_record.this["eventhub-de-<area-id>-cell<cell-id>.<zone-name>"]'
+```
+
+**Example**:
+```bash
+# For cell 001 in UK1 prod (area_id: uk1, zone: niceincontact.com)
+cd infra-terraform/env/ic/uk1/prod/aws_cloudfront/event-hub
+terragrunt state rm 'aws_route53_record.this["eventhub-de-uk1-cell001.niceincontact.com"]'
+
+# For cell 001 in NA1 staging (area_id: na1, zone: staging.niceincontact.com)
+cd infra-terraform/env/ic/na1/staging/aws_cloudfront/event-hub
+terragrunt state rm 'aws_route53_record.this["eventhub-de-na1-cell001.staging.niceincontact.com"]'
+```
+
+**Why This Is Necessary**:
+- The default EventHub CloudFront creates DNS records for all cell domains in the loop
+- Cell 001's DNS record was created by the default CloudFront during initial setup
+- When we exclude cell 001 from the loop, terraform will try to delete this DNS record
+- But cell 001 now has its own dedicated CloudFront (from PR #2) that needs to own this DNS record
+- Removing the record from state tells terraform "I don't manage this anymore" without deleting it
+- This prevents DNS record conflicts between the default and cell-specific CloudFront distributions
+
+**How to Find the Correct DNS Record Name**:
+1. Check the area_id from the environment configuration
+2. Check the Route53 zone name from the environment configuration
+3. Format: `eventhub-de-<area-id>-cell<cell-id>.<zone-name>`
+
+**Zone Name by Environment Type**:
+- **Production**: `niceincontact.com` (NO `.prod.` prefix)
+- **Staging**: `staging.niceincontact.com`
+- **Test**: `test.niceincontact.com`
+- **Dev**: `dev.niceincontact.com`
+
+**Important**: Production environments do NOT include `.prod.` in the DNS name.
+
+**Verification**:
+```bash
+# Before removal - should show the DNS record
+terragrunt state list | grep eventhub-de
+
+# After removal - DNS record should not appear in state
+terragrunt state list | grep eventhub-de
+```
+
+### Step 17: Merge infra-terraform PR #3 (Default CloudFront Update)
+
+1. **Verify DNS record removed from state** (Step 16)
+2. **Wait for PR approval and checks**
+3. **Merge the PR**
+4. **Monitor Jenkins deployment**
+
+### Step 18: Import Cell DNS into New CloudFront State
+
+**IMPORTANT**: Before merging infra-terraform PR #2, you must import the cell DNS record into the new cell-specific CloudFront's terraform state:
+
+```bash
+# Switch to the feature branch
+cd infra-terraform
+git checkout add-cell-<cell-id>-<environment>-phase2
+
+# Navigate to the cell's CloudFront directory
+cd env/ic/<region>/<env>/aws_cloudfront/event-hub-<cell-id>
+
+# Import the DNS record into state
+terragrunt import 'aws_route53_record.this["eventhub-de-<area-id>-cell<cell-id>.<zone-name>"]' <ZONE_ID>_eventhub-de-<area-id>-cell<cell-id>.<zone-name>_A
+```
+
+**Example**:
+```bash
+# For cell 001 in NA1 prod (area_id: na1, zone: niceincontact.com, zone_id: Z1M6ZMTFH43UPA)
+cd infra-terraform
+git checkout add-cell-001-na1-prod-phase2
+cd env/ic/na1/prod/aws_cloudfront/event-hub-001
+
+# Run terragrunt plan to find the zone ID
+terragrunt plan
+
+# Import using the zone ID from the plan output
+terragrunt import 'aws_route53_record.this["eventhub-de-na1-cell001.niceincontact.com"]' Z1M6ZMTFH43UPA_eventhub-de-na1-cell001.niceincontact.com_A
+
+# For cell 001 in UK1 prod
+cd infra-terraform
+git checkout add-cell-001-uk1-prod-phase2
+cd env/ic/uk1/prod/aws_cloudfront/event-hub-001
+terragrunt plan  # Check for zone ID in output
+terragrunt import 'aws_route53_record.this["eventhub-de-uk1-cell001.niceincontact.com"]' <ZONE_ID>_eventhub-de-uk1-cell001.niceincontact.com_A
+```
+
+**Why This Is Necessary**:
+- In Step 16, we removed the cell DNS record from the default CloudFront's state
+- The DNS record still exists in Route53 (it wasn't deleted, just removed from state)
+- The cell's dedicated CloudFront (PR #2) needs to manage this DNS record
+- Importing it into the new CloudFront's state tells terraform "I now manage this record"
+- Without the import, terraform will try to CREATE the DNS record, which will fail because it already exists
+
+**How to Find the Zone ID**:
+1. Run `terragrunt plan` in the cell's CloudFront directory
+2. Look for the Route53 zone ID in the plan output (usually in the error message or resource details)
+3. Format: `<ZONE_ID>_<dns-record-name>_A` (e.g., `Z1M6ZMTFH43UPA_eventhub-de-na1-cell001.niceincontact.com_A`)
+
+**Verification**:
+```bash
+# After import - should show the DNS record in state
+terragrunt state list | grep eventhub-de-<area-id>-cell<cell-id>
+
+# Run plan again - should show no changes for the DNS record
+terragrunt plan
+```
+
+**What Happens If You Skip This Step**:
+- Terraform will try to CREATE the DNS record that already exists in Route53
+- The apply will fail with "record already exists" error
+- You'll need to import it anyway before the deployment can succeed
+
+### Step 19: Merge infra-terraform PR #2 (API Gateway & CloudFront)
+
+1. **Verify DNS record imported into state** (Step 18)
+2. **Wait for PR approval and checks**
+3. **Merge the PR**
+4. **Monitor Jenkins deployment**
 
 ## Post-Deployment Verification
 
