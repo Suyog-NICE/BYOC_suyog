@@ -60,6 +60,8 @@
 !create-new-skill/**
 !infra-add-microservice-to-pipeline/
 !infra-add-microservice-to-pipeline/**
+!infra-cell-deployment-workflow/
+!infra-cell-deployment-workflow/**
 !office-user-password-change/
 !office-user-password-change/**
 
