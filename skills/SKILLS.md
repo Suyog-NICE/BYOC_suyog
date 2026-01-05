@@ -63,6 +63,9 @@ Instructions from repository-specific skills have greater weight than global ski
 ### Infrastructure & IAM
 - **[service-role-iam-permission-update](service-role-iam-permission-update/skill.md)**: Add AWS IAM permissions to service roles (platform, channel-integrations, etc.) in both infra-iam-service-roles (legacy) and cicd-iam-service-roles (IC environments) repositories. Includes critical branching requirements for cicd repo (pre-prod-digital-engagement), Spacelift deployment process, and DX DevOps coordination.
 
+### System Administration & User Management
+- **[office-user-password-change](office-user-password-change/SKILL.md)**: Change user passwords in Office environments using Chrome DevTools MCP with support for all Digital environments (DEV, TEST, STAGING, PROD). Includes automated environment discovery, user verification, and context-safe operations to avoid loading large employee tables.
+
 ## How Skills Work
 
 Skills are automatically discovered by Claude Code when:
