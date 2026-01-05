@@ -75,3 +75,35 @@ Repository-specific instructions **extend and refine** global instructions for t
 ## Microsoft Teams Integration
 
 When asked to send messages to Teams, use the `send-message-to-teams` skill.
+
+## Available Tools and Context Optimization
+
+### GitHub MCP Tool Restriction
+
+**IMPORTANT**: The GitHub MCP server is configured with a **restricted set of 20 essential tools** (instead of all 49 available tools) to optimize context usage and preserve working memory for actual code and conversations.
+
+**Available GitHub MCP tools:**
+- **Issues:** issue_read, issue_write, add_issue_comment, search_issues, list_issues, list_issue_types
+- **Pull Requests:** pull_request_read, create_pull_request, update_pull_request, merge_pull_request, pull_request_review_write, add_comment_to_pending_review, search_pull_requests, list_pull_requests, request_copilot_review, update_pull_request_branch
+- **Code/Search:** get_file_contents, search_code, search_repositories
+- **Files:** create_or_update_file
+
+**Intentionally excluded tools:**
+- **Workflow/Actions tools** (14 tools) - Use GitHub UI or `gh` CLI instead
+- **Git operations** (5 tools) - Use `git` CLI commands instead:
+  - For branches: `git branch -a`, `git checkout -b <name>`
+  - For commits: `git log`, `git show <sha>`
+  - For pushing files: `git add`, `git commit`, `git push`
+- **Releases/Tags** (5 tools) - Rarely needed
+- **Repository management** (3 tools) - Creating repos, forking, etc.
+- **Other** (2 tools) - Labels, sub-issues, etc.
+
+**When you need a restricted tool:**
+If you encounter a scenario where an excluded tool would be helpful:
+1. **First, try an alternative approach** using git CLI or available tools
+2. **If truly necessary**, inform the user that the tool is restricted and ask them to:
+   - Add the tool name to the `--tools` list in `.mcp.json`
+   - Restart Claude Code
+3. **Example message:** "I need the `list_branches` tool to complete this task, but it's excluded for context optimization. You can use `git branch -a` directly, or if you prefer the MCP tool, please add `list_branches` to the `--tools` list in `.mcp.json` and restart Claude Code."
+
+**Context savings:** This restriction saves ~23k tokens (60% reduction from 35k to 12k), giving you more working memory for code, conversations, and complex tasks.

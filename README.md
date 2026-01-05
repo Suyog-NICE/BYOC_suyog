@@ -126,6 +126,39 @@ Company policy enforces AWS credential rotation every 3 months. When your creden
 For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.mcp.json` file. You can use fine-grained token configured like this, just include all the repositories that want Claude to work with.
 ![dx-claude-fine-grained-token.png](docs/dx-claude-fine-grained-token.png)
 
+##### Context Optimization: Restricted Tool Set
+
+**Why we restrict GitHub MCP tools:**
+The GitHub MCP server can expose 49 different tools, consuming ~35k tokens of context. To optimize Claude's working memory, we've configured it to expose only **20 essential tools** (~12k tokens), achieving a **60% reduction** in context footprint.
+
+**Tools included (20):**
+- **Issues (6):** Read, write, comment, search, list issues and issue types
+- **Pull Requests (10):** Read, create, update, merge, review, comment, search, list PRs, request Copilot reviews
+- **Code/Search (3):** Get file contents, search code, search repositories
+- **File Operations (1):** Create or update files
+
+**Tools excluded (29):**
+- **Workflows/Actions:** Use GitHub UI or `gh` CLI for workflow management
+- **Git Operations:** Use `git` CLI for branches, commits, logs (`git branch`, `git checkout -b`, `git log`, etc.)
+- **Releases/Tags:** Rarely needed in daily workflow
+- **Repository Management:** Creating repos, forking, etc.
+
+**How it works:**
+The `.mcp.json` configuration uses the `--tools` flag to specify an explicit allowlist:
+```json
+"args": [
+  "--tools",
+  "issue_read,issue_write,add_issue_comment,search_issues,..."
+]
+```
+
+**Adding more tools if needed:**
+If you encounter a scenario where a restricted tool is needed:
+1. Identify the tool name from the [GitHub MCP documentation](https://github.com/github/github-mcp-server)
+2. Add it to the `--tools` comma-separated list in `.mcp.json`
+3. Restart Claude Code to load the updated configuration
+4. Consider whether the tool should be permanently added to `.mcp.json.dist`
+
 #### Atlassian MCP
 For `atlassian` MCP, you need to create API tokens for both JIRA and Confluence. The new MCP server uses direct API token authentication instead of browser flows.
 
