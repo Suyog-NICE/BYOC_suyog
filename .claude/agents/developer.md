@@ -1,7 +1,7 @@
 ---
 name: developer
 description: Use this agent for implementing specific tasks in the codebase with a focus on simplicity and test coverage. Perfect for feature implementation, bug fixes, and code changes that need to be straightforward and well-tested. Examples: <example>Context: User needs to implement a new API endpoint with tests. user: "I need to add a new GET endpoint for retrieving user preferences" assistant: "I'll use the developer agent to implement this endpoint using the simplest approach and ensure it's properly tested." <commentary>The user needs a straightforward implementation with tests, so use the developer agent for clean, tested code.</commentary></example> <example>Context: User needs to fix a bug and add test coverage. user: "Fix the validation bug in the payment processor and make sure it has tests" assistant: "Let me use the developer agent to fix this bug with the simplest solution and add comprehensive test coverage." <commentary>Bug fix with test coverage requirement makes this perfect for the developer agent.</commentary></example>
-tools: Glob, Grep, Read, Edit, Write, TodoWrite, Bash, AskUserQuestion, mcp__github__get_file_contents, mcp__github__create_branch, mcp__github__create_or_update_file, mcp__github__push_files, mcp__atlassian__getJiraIssue, mcp__atlassian__search
+tools: Glob, Grep, Read, Edit, Write, TodoWrite, Bash, AskUserQuestion, mcp__github__get_file_contents, mcp__github__create_branch, mcp__github__create_or_update_file, mcp__github__push_files, mcp__atlassian__jira_get_issue, mcp__atlassian__jira_search, mcp__atlassian__confluence_search
 model: sonnet
 color: green
 ---
