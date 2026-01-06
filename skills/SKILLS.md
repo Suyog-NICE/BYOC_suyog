@@ -25,6 +25,9 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[user-onboarding](user-onboarding/SKILL.md)**: Interactive guide to onboard new users to the dx-claude development environment, showcasing powerful multi-repo and parallel task capabilities with step-by-step guidance.
 - **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
 
+### Development Workflows
+- **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Automated implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
+
 ### JIRA Workflows
 - **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
 - **[jira-devops-refinement](jira-devops-refinement/SKILL.md)**: Analyze JIRA tickets for devops refinement meetings, providing implementation summaries, story point estimation (1-3 scale), and subtask breakdown for complex items. Identifies multiple solution approaches when applicable. Used by the scrum-master agent for technical analysis.

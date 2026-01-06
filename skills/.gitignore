@@ -52,6 +52,8 @@
 !send-message-to-teams/**
 !service-role-iam-permission-update/
 !service-role-iam-permission-update/**
+!task-implementation-simple/
+!task-implementation-simple/**
 !use-cxone-knowledge-base/
 !use-cxone-knowledge-base/**
 !knowledge-base-research/
