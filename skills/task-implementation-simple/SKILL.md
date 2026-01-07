@@ -1,7 +1,7 @@
 ---
 name: "Simple Task Implementation"
-description: "Automated implementation with code review loop (max 3 iterations)"
-when_to_use: "When user requests automated implementation with built-in code review and iterative refinement"
+description: "Implementation with code review loop (max 3 iterations)"
+when_to_use: "When user requests implementation with built-in code review and iterative refinement"
 allowed-tools: "Task, AskUserQuestion, Read, TodoWrite"
 ---
 
@@ -9,13 +9,13 @@ allowed-tools: "Task, AskUserQuestion, Read, TodoWrite"
 
 ## Purpose
 
-Automated Developer → Code-Reviewer → refinement loop. Max 3 cycles before user input.
+Developer → Code-Reviewer → refinement loop. Max 3 cycles before user input.
 
 **📚 Examples:** [Complete Workflow](examples/complete-workflow.md) | [Edge Cases](examples/edge-cases-dialogue.md) | [Best Practices](examples/best-practices-checklist.md)
 
 ## When to Use
 
-User requests automated implementation with code review. Task must be clear (if not, use AskUserQuestion first).
+User requests implementation with code review. Task must be clear (if not, use AskUserQuestion first).
 
 ## How It Works
 
@@ -56,7 +56,7 @@ Present summary + Code-Reviewer verdict, ask user for next steps via AskUserQues
 
 ## Critical Rules
 
-**Before:** Verify task clarity, create TODO, confirm user wants automated review
+**Before:** Verify task clarity, create TODO, confirm user wants code review
 **During:** Track iterations in TODO, paste feedback verbatim, monitor for repeating issues
 **After:** Show summary of all iterations + final verdict, ask user next steps, update STATUS.md
 
