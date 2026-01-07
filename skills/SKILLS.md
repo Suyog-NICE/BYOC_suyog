@@ -26,7 +26,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
 
 ### Development Workflows
-- **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Automated implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
+- **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
 
 ### JIRA Workflows
 - **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
