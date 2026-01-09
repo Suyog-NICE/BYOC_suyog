@@ -28,6 +28,8 @@
 !.claude/skills
 !.claude/agents/
 !.claude/agents/*.md
+!.claude/commands/
+!.claude/commands/**/*
 !skills/
 # skills/ directory has its own .gitignore for managing global vs repository skills
 !docs/
@@ -42,6 +44,10 @@
 !hooks/**/*
 !tools/
 !tools/**/*
-
+!_bmad/
+!_bmad/**/*
+!_bmad-output/
+!_bmad-output/implementation-artifacts/
+!_bmad-output/implementation-artifacts/.gitkeep
 # Ignore these inside the keep folders
 *.venv
