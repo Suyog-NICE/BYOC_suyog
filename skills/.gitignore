@@ -14,6 +14,8 @@
 !jira-story-creation/**
 !jira-devops-refinement/
 !jira-devops-refinement/**
+!jira-epic-creation/
+!jira-epic-creation/**
 !kibana-chat-flow-investigation/
 !kibana-chat-flow-investigation/**
 !kibana-efficiently-discover-unique-errors/
