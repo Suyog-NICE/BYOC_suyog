@@ -19,6 +19,11 @@
       "Bash(git reset:*)"
     ]
   },
+  "statusLine": {
+    "type": "command",
+    "command": ".claude/statusline.sh",
+    "padding": 0
+  },
   "enabledMcpjsonServers": [
     "github",
     "atlassian",
