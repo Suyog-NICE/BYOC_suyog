@@ -24,6 +24,7 @@
 !.claude/
 !.claude/settings.json
 !.claude/settings.local.json.dist
+!.claude/statusline.sh
 !.claude/skills
 !.claude/agents/
 !.claude/agents/*.md
