@@ -8,7 +8,7 @@ This repo contains context and settings for using Claude Code for multi-repo DX 
 npm install -g @anthropic-ai/claude-code
 ```
 2. Follow setup steps at https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/local-environment.md#aws-cli-and-aws-sdk to have your aws config setup correctly
-3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` file. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
+3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` and `~/.aws/config` files. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
 4. Install [aws-vault](https://github.com/99designs/aws-vault)
 5. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
    - [pass](https://www.passwordstore.org/)
