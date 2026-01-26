@@ -247,6 +247,16 @@ Possible impact: Chat threading, API endpoints, configuration management
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
+**IMPORTANT - GitHub PR Templates**: When creating a pull request, if the repository has a PR template (e.g., `.github/PULL_REQUEST_TEMPLATE.md`), you MUST preserve it:
+- DO NOT delete or overwrite the template content
+- If you want to add additional information, append it AFTER the template content
+- The template often contains important checklists, guidelines, or required sections that must be kept
+
+Example workflow:
+1. Check if PR template exists: `gh pr create` will automatically include it
+2. If adding custom content, use `--body-file` or append to template in the `--body` parameter
+3. Never use `--body` in a way that would replace the template entirely
+
 When you finish a significant amount of work, like creating a PR, post an update in a JIRA comment. Ask if you don't know the ID.
 
 After you create a PR OR push up a change, run the `gh pr checks --watch` command to wait for the checks to pass. Then give me the URL. If a PR doesn't exist yet for this branch, ask me if you should create one. 
