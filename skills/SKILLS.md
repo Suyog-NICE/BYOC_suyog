@@ -27,6 +27,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### Development Workflows
 - **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
+- **[task-implementation-complex](task-implementation-complex/SKILL.md)**: Architectural planning with adversarial review, parallel execution, and cross-repo integration. For complex features (3+ components, architectural decisions, or multi-repository work). Supports parallel work stream execution across multiple repositories with explicit repository context, cross-repo integration review for API/configuration contract validation, and comprehensive workflow tracking with separate iteration counts per stream.
 
 ### JIRA Workflows
 - **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
