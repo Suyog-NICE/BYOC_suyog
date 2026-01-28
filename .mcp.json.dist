@@ -67,25 +67,18 @@
             "mcp-server-docker==0.2.1"
         ]
     },
-    "dev-prometheus-mcp-server": {
+    "prometheus-na1-dev": {
       "command": "mcp-proxy",
       "args": [
         "--transport=streamablehttp",
         "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=prometheus"
       ]
     },
-    "dev-ecs-mcp-server": {
+    "ecs-na1-dev": {
       "command": "mcp-proxy",
       "args": [
         "--transport=streamablehttp",
         "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=aws-ecs"
-      ]
-    },
-    "dev-kibana-mcp-server": {
-      "command": "mcp-proxy",
-      "args": [
-        "--transport=streamablehttp",
-        "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=kibana"
       ]
     },
     "chroma": {

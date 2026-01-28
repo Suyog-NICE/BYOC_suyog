@@ -16,6 +16,7 @@
 !CODEOWNERS
 !.mcp.json.dist
 !.mcp.json.ci.dist
+!.mcp.json.kibana
 !.tmux.conf.dist
 !.env.dist
 !start-claude.sh

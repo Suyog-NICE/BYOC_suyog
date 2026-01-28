@@ -20,7 +20,29 @@ npm install -g @anthropic-ai/claude-code
 9. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
 10. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
 11. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
-12. Add `127.0.0.1        do-de-mcp-server.digeng.dev.internal` to your /etc/hosts file
+12. Add MCP server hosts to your /etc/hosts file (required for SSH tunnel access):
+
+```bash
+# NA1 Lower Environments
+127.0.0.1        do-de-mcp-server.digeng.dev.internal
+127.0.0.1        to-de-mcp-server.digeng.test.internal
+127.0.0.1        pfor-de-mcp-server.digeng.perf.internal
+127.0.0.1        so-de-mcp-server.digeng.staging.internal
+
+# Production Environments
+127.0.0.1        acae-de-mcp-server.digeng.prod.internal
+127.0.0.1        aa-de-mcp-server.digeng.prod.internal
+127.0.0.1        am-de-mcp-server.digeng.prod.internal
+127.0.0.1        af-de-mcp-server.digeng.prod.internal
+127.0.0.1        acos-de-mcp-server.digeng.prod.internal
+127.0.0.1        aj-de-mcp-server.digeng.prod.internal
+127.0.0.1        acsl-de-mcp-server.digeng.prod.internal
+127.0.0.1        ao-de-mcp-server.digeng.prod.internal
+127.0.0.1        acva-de-mcp-server.digeng.prod.internal
+127.0.0.1        al-de-mcp-server.digeng.prod.internal
+127.0.0.1        acct-de-mcp-server.digeng.prod.internal
+```
+
 13. Copy dist files
 ```sh
 cp .mcp.json.dist .mcp.json
@@ -28,6 +50,37 @@ cp .claude/settings.local.json.dist .claude/settings.local.json
 cp .tmux.conf.dist .tmux.conf
 cp .env.dist .env
 ```
+
+### Using Multiple MCP Configuration Files
+
+Claude Code supports loading multiple MCP configuration files that get merged together. This allows you to:
+- Keep core MCP servers in `.mcp.json` (GitHub, Atlassian, MySQL, etc.)
+- Optionally add Kibana servers from `.mcp.json.kibana` when needed
+
+**How it works:**
+```bash
+# Start Claude with multiple configs
+claude --mcp-config .mcp.json .mcp.json.kibana
+
+# The configs are merged, so you get all servers from both files
+# .mcp.json: github, atlassian, mysql, docker, prometheus, ecs, chroma, chrome-devtools
+# .mcp.json.kibana: 15 Kibana servers (all environments)
+```
+
+**When to use:**
+- **Don't need Kibana?** Just use `claude` (uses default `.mcp.json`)
+- **Need Kibana?** Use `claude --mcp-config .mcp.json .mcp.json.kibana`
+
+**For launch scripts:**
+Edit your launch scripts (like `start-supervisor.sh`) to include both configs:
+```bash
+# Before:
+exec claude -f SUPERVISOR.md
+
+# After (with Kibana):
+exec claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
+```
+
 14. **Configure Teams notifications** (optional but recommended):
    - Edit `.env` and set `DX_CLAUDE_TEAMS_WEBHOOK_URL`
    - Find the webhook URL in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
@@ -120,7 +173,15 @@ Company policy enforces AWS credential rotation every 3 months. When your creden
 
 ### Configuring MCP servers
 
-**Important** SSH tunnel is required to connect to the Prometheus, ECS and Kibana MCP's as they are running in IC DEV `ssh <user-name>@34.212.153.83 -L 10002:do-de-mcp-server:80`
+**Important:** SSH tunnel is required to connect to Prometheus, ECS and Kibana MCP servers as they run in environment-specific internal networks.
+
+**Example SSH Tunnels (adjust port based on environment):**
+- **NA1 DEV:** `ssh <user-name>@34.212.153.83 -L 10002:do-de-mcp-server:80`
+- **NA1 TEST:** `ssh <user-name>@34.214.167.40 -L 20002:to-de-mcp-server:80`
+- **NA1 STAGING:** `ssh <user-name>@34.223.231.181 -L 30002:so-de-mcp-server:80`
+- **NA1 PERF:** `ssh <user-name>@34.218.34.179 -L 50002:pfor-de-mcp-server:80`
+
+For production environments, refer to [environments.yml](https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/environments.yml) for specific bastion IPs and tunnel commands.
 
 #### Github MCP
 For `github` MCP, you need to fill in `GITHUB_PERSONAL_ACCESS_TOKEN` to your `.mcp.json` file. You can use fine-grained token configured like this, just include all the repositories that want Claude to work with.
@@ -197,13 +258,67 @@ Note: Currently, versions above `2.0.3` are not working with Claude Code, so the
 
 Can be used to query metrics from Prometheus instances. It's recommended to provide specific metric names when querying, as exploring a full list of existing metrics returns a very large result set.
 
+**MCP Server:** `prometheus-na1-dev` (currently only NA1 DEV environment is configured)
+
 #### ECS MCP
 
 Can be used to query information from the AWS ECS.
 
+**MCP Server:** `ecs-na1-dev` (currently only NA1 DEV environment is configured)
+
 #### Kibana MCP
 
-Can be used to query information from Kibana. Here are some skills for general guidance when using Kibana MCP:
+Can be used to query information from Kibana across multiple environments. Kibana MCP servers are configured in a separate `.mcp.json.kibana` file that can be optionally loaded alongside your main configuration.
+
+**Configuration File:** `.mcp.json.kibana` (contains all 15 Kibana MCP servers)
+
+**Available Environments:**
+- **Lower Environments (4):** NA1 DEV, NA1 TEST, NA1 PERF, NA1 STAGING
+- **Production Environments (11):** AE1, AU1, CA1, EU1, JO1, JP1, KR1, NA1, NA3, UK1, ZA1
+
+**MCP Server Naming Convention:**
+- `kibana-{region}-{env}` (e.g., `kibana-na1-dev`, `kibana-eu1-prod`)
+- Tools are namespaced like: `mcp__kibana-na1-dev__query`, `mcp__kibana-eu1-prod__query`
+
+**How to Enable Kibana Servers:**
+
+The Kibana servers are in a separate file so you can choose whether to load them or not:
+
+1. **Using launch scripts (recommended):**
+   ```bash
+   # Edit start-supervisor.sh and add .mcp.json.kibana to the claude command
+   claude --mcp-config .mcp.json .mcp.json.kibana ...
+   ```
+
+2. **Starting Claude directly:**
+   ```bash
+   # Without Kibana (faster startup)
+   claude
+
+   # With Kibana servers
+   claude --mcp-config .mcp.json .mcp.json.kibana
+
+   # With supervisor context + Kibana
+   claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
+   ```
+
+3. **For tmux sessions with supervisor:**
+   Edit `start-supervisor.sh` to include both configs:
+   ```bash
+   exec claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
+   ```
+
+**Important:** SSH tunnel is required to connect to Kibana MCP servers as they run in the respective environment networks. Establish the appropriate SSH tunnel before querying a specific environment.
+
+**Example Usage:**
+```bash
+# When you ask Claude to query Kibana, specify the environment:
+"Check Kibana logs in NA1 DEV environment"
+"Compare errors between NA1 staging and EU1 production"
+"Look at production logs in AU1"
+```
+
+**Skills for Kibana MCP:**
  - [kibana-general-usage](skills/kibana-general-usage/SKILL.md)
  - [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md)
  - [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md)
