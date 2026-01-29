@@ -70,6 +70,8 @@
 !infra-cell-deployment-workflow/**
 !office-user-password-change/
 !office-user-password-change/**
+!kibana-traffic-aggregation-by-integration/
+!kibana-traffic-aggregation-by-integration/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
