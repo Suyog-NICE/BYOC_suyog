@@ -214,6 +214,46 @@ if file_exists ".mcp.json"; then
             print_warning ".mcp.json missing ChromaDB credentials - long-term memory disabled (optional feature)"
         fi
     fi
+
+    # Check Jenkins credentials (optional)
+    if command_exists jq; then
+        # Extract Jenkins username from args array
+        JENKINS_USER=$(jq -r '.mcpServers.jenkins.args as $args | ($args | to_entries[] | select(.value == "--jenkins-username") | .key) as $idx | $args[$idx + 1]' .mcp.json 2>/dev/null)
+        # Extract Jenkins password from args array
+        JENKINS_PASS=$(jq -r '.mcpServers.jenkins.args as $args | ($args | to_entries[] | select(.value == "--jenkins-password") | .key) as $idx | $args[$idx + 1]' .mcp.json 2>/dev/null)
+
+        # Validate username
+        if [ -n "$JENKINS_USER" ] && [ "$JENKINS_USER" != "null" ] && [ "$JENKINS_USER" != "empty" ]; then
+            if [[ "$JENKINS_USER" == "YOUR_JENKINS_USERNAME"* ]] || [[ "$JENKINS_USER" == "your.username"* ]]; then
+                print_warning ".mcp.json contains placeholder JENKINS_USERNAME - update with your Jenkins username"
+            else
+                print_success ".mcp.json JENKINS_USERNAME configured: $JENKINS_USER"
+            fi
+        else
+            print_info ".mcp.json missing Jenkins username - Jenkins MCP disabled (optional feature)"
+        fi
+
+        # Validate API token
+        if [ -n "$JENKINS_PASS" ] && [ "$JENKINS_PASS" != "null" ] && [ "$JENKINS_PASS" != "empty" ]; then
+            if [[ "$JENKINS_PASS" == "YOUR_JENKINS_API_TOKEN"* ]] || [[ "$JENKINS_PASS" == "your-jenkins-api-token"* ]]; then
+                print_warning ".mcp.json contains placeholder JENKINS_PASSWORD - update with your Jenkins API token"
+            elif [ ${#JENKINS_PASS} -gt 20 ]; then
+                print_success ".mcp.json contains Jenkins API token (optional feature enabled)"
+            else
+                print_warning ".mcp.json Jenkins API token appears too short - verify token"
+            fi
+        else
+            print_info ".mcp.json missing Jenkins API token - Jenkins MCP disabled (optional feature)"
+        fi
+
+        # Verify read-only mode is enabled
+        JENKINS_READONLY=$(jq -r '.mcpServers.jenkins.args | contains(["--read-only"])' .mcp.json 2>/dev/null)
+        if [ "$JENKINS_READONLY" = "true" ]; then
+            print_success ".mcp.json Jenkins configured in read-only mode"
+        elif [ "$JENKINS_READONLY" = "false" ]; then
+            print_warning ".mcp.json Jenkins not in read-only mode - add --read-only flag for safety"
+        fi
+    fi
 else
     print_failure ".mcp.json not found - copy from: cp .mcp.json.dist .mcp.json"
 fi

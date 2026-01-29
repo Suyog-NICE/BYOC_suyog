@@ -266,6 +266,58 @@ Can be used to query information from the AWS ECS.
 
 **MCP Server:** `ecs-na1-dev` (currently only NA1 DEV environment is configured)
 
+#### Jenkins MCP
+
+Can be used to interact with Jenkins CI/CD server for build information, job status, and console output analysis.
+
+**Configuration:**
+
+1. **Get your Jenkins username:**
+   - Navigate to Jenkins: https://jenkins-eu1.brandembassy.com/
+   - In the central section, look for "Jenkins User ID" (see image below)
+
+   ![Jenkins Username Location](docs/jenkins-username.png)
+
+2. **Create Jenkins API Token:**
+   - Click your username (top right)
+   - Click "Security" on the right side
+   - Click "Add new token" button
+   - Give it a name (e.g., "dx-claude MCP")
+   - Click "Generate" and copy the token
+
+   ![Jenkins API Token Creation](docs/jenkins-token.png)
+
+3. **Update .mcp.json configuration:**
+   ```bash
+   # Edit your .mcp.json file and replace the placeholder values in the jenkins section:
+   "jenkins": {
+     "command": "uvx",
+     "args": [
+       "mcp-jenkins",
+       "--jenkins-url",
+       "https://jenkins-eu1.brandembassy.com/",
+       "--jenkins-username",
+       "your.username",
+       "--jenkins-password",
+       "your-jenkins-api-token-here",
+       "--read-only"
+     ]
+   }
+   ```
+
+**MCP Server:** `jenkins` (read-only mode enabled)
+
+**Important Notes:**
+- Runs in read-only mode to prevent accidental modifications
+- API token is safer than password and recommended by Jenkins
+- Configuration is optional - dx-claude works without Jenkins MCP
+
+**Available Operations:**
+- View job information and configurations
+- Check build status and history
+- Read console output and test reports
+- Query queue and node information
+
 #### Kibana MCP
 
 Can be used to query information from Kibana across multiple environments. Kibana MCP servers are configured in a separate `.mcp.json.kibana` file that can be optionally loaded alongside your main configuration.

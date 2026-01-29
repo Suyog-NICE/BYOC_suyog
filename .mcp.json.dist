@@ -100,6 +100,19 @@
     "chrome-devtools": {
       "command": "npx",
       "args": ["-y", "chrome-devtools-mcp@latest"]
+    },
+    "jenkins": {
+      "command": "uvx",
+      "args": [
+        "mcp-jenkins",
+        "--jenkins-url",
+        "https://jenkins-eu1.brandembassy.com/",
+        "--jenkins-username",
+        "YOUR_JENKINS_USERNAME",
+        "--jenkins-password",
+        "YOUR_JENKINS_API_TOKEN",
+        "--read-only" // Intentionally read-only, its strictly prohibited to use jenkins mcp server for write operations!
+      ]
     }
   }
 }
