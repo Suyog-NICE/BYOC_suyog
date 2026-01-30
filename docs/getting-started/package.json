@@ -1,0 +1,14 @@
+{
+  "name": "dx-claude-presentation",
+  "version": "1.0.0",
+  "description": "30-minute presentation covering dx-claude setup, core systems, and AI insights",
+  "scripts": {
+    "dev": "slidev --open",
+    "build": "slidev build",
+    "export": "slidev export"
+  },
+  "dependencies": {
+    "@slidev/cli": "latest",
+    "@slidev/theme-default": "latest"
+  }
+}
