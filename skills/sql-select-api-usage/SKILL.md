@@ -1,0 +1,173 @@
+---
+name: "SQL Select API Usage"
+description: "Execute SQL queries against Digital environments using php-sql-select API for tenant information and database investigation"
+when_to_use: "When querying databases in Digital environments for tenant lookup, business data investigation, or database verification"
+allowed-tools: "Bash"
+---
+
+# SQL Select API Usage
+
+## TL;DR
+
+Execute read-only SQL queries against Digital environment databases using internal DNS hostnames from `developers-manifest/devops/environments.yml`.
+
+**Quick Start**:
+1. Verify SSH tunnel is active (or ask user to establish it)
+2. Use `sqlSelect` URL from `environments.yml` as endpoint
+3. POST JSON with `query`, `database`, `host` parameters
+
+## API Access
+
+**Endpoint**: Use internal hostname from `environments.yml` `sqlSelect` field
+
+**Request**:
+```bash
+curl -k -X POST 'https://<SQLSELECT_URL_FROM_ENVIRONMENTS_YML>/' \
+  -H "Content-Type: application/json" \
+  -d '{
+    "query": "SELECT * FROM table_name LIMIT 10",
+    "database": "be_com",
+    "host": "platform"
+  }'
+```
+
+**Response**: Array of objects
+```json
+[
+  { "column1": "value1", "column2": "value2" }
+]
+```
+
+## Configuration
+
+**Source**: `BrandEmbassy/developers-manifest/devops/environments.yml`
+
+**Steps**:
+1. Fetch `environments.yml` using GitHub MCP
+2. Find target environment (e.g., `key: ic-na1-dev`)
+3. Extract `sqlSelect` URL as API endpoint
+4. Verify SSH tunnel is active (check port from `sshTunnel` field)
+
+**Example - NA1 DEV**:
+```yaml
+sqlSelect: https://do-de-sql-select.digeng.dev.internal:10001
+sshTunnel: ssh <user>@34.212.153.83 -A -L 10001:do-de-web-utils:443
+```
+
+```bash
+# Verify tunnel is active (port from sshTunnel)
+lsof -i :10001
+
+# If tunnel not active, ask user to establish SSH tunnel
+
+# Query API using sqlSelect URL
+curl -k -X POST 'https://do-de-sql-select.digeng.dev.internal:10001/' \
+  -H "Content-Type: application/json" \
+  -d '{"query": "...", "database": "be_com", "host": "platform"}'
+```
+
+## Available Hosts
+
+- `platform` - Platform backend databases (tenant data, configuration)
+- `channels` - Channel integration databases
+
+## Query Templates
+
+### Tenant Data Lookup
+
+#### By Brand ID (with tenant correlation)
+```json
+{
+  "query": "SELECT name, acd_cluster, brands_id, tenant_id, business_unit_id FROM be_brands WHERE brands_id = 1037",
+  "database": "be_com",
+  "host": "platform"
+}
+```
+
+**Real Example Response**:
+```json
+[
+  {
+    "name": "perm_pranav_do32",
+    "acd_cluster": "do32",
+    "brands_id": 1037,
+    "tenant_id": "11e7f0b2-fee6-7310-8068-0242ac110004",
+    "business_unit_id": 4453
+  }
+]
+```
+
+#### Batch Lookup - Enrich Multiple Business Units (IN Clause)
+
+**Use Case**: After discovering business units from Kibana logs, enrich all of them with tenant data in a single query.
+
+```bash
+curl -k -X POST "https://ao-de-sql-select.digeng.prod.internal:41001/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SELECT name, acd_cluster, brands_id, tenant_id, business_unit_id FROM be_brands WHERE business_unit_id IN (4602639, 4600249, 4601728) ORDER BY business_unit_id", "database": "be_com", "host": "platform"}'
+```
+
+**Response**: Array with all matching records
+```json
+[
+  {
+    "name": "PROPEL HOLDINGS USA",
+    "acd_cluster": null,
+    "brands_id": 2006,
+    "tenant_id": "11eab65c-0d24-2320-85ce-0242ac110002",
+    "business_unit_id": 4600249
+  },
+  {
+    "name": "MAPS CU",
+    "acd_cluster": null,
+    "brands_id": 2736,
+    "tenant_id": "11ebb71e-3552-4ca0-87c1-0242ac110003",
+    "business_unit_id": 4601728
+  },
+  {
+    "name": "FAREPORTAL INC",
+    "acd_cluster": null,
+    "brands_id": 1332,
+    "tenant_id": "11ebf0b6-427c-2b40-99d4-0242ac110002",
+    "business_unit_id": 4602639
+  }
+]
+```
+
+**Performance**: Single query for multiple IDs is much more efficient than multiple individual queries (1 query vs N queries).
+
+## Best Practices
+
+- Always use `LIMIT` clause for exploratory queries
+- Test queries in DEV/TEST before PROD
+- Use specific column names instead of `SELECT *`
+- Use `-k` flag for SSL certificate validation bypass
+- Parse JSON with `jq`: `curl ... | jq '.[]'`
+- **When looking up by tenantId or businessUnitId**: Skip BE and VF environments (legacy Brand Embassy/Vodafone), focus on IC environments (NA1, EU1, AU1, etc.)
+- **Batch lookups**: Use `IN (id1, id2, id3)` clause instead of multiple individual queries for better performance
+- **Kibana + SQL workflow**: After discovering business unit IDs from Kibana logs, enrich them in a single SQL query using IN clause
+- **ORDER BY**: Add `ORDER BY business_unit_id` when using IN clause to get predictable, sorted results
+
+## Troubleshooting
+
+**Connection refused**:
+```bash
+# Check if tunnel is active
+lsof -i :<PORT>
+# If nothing shown, ask user to establish SSH tunnel for target environment
+```
+
+**curl: "blank argument where content is expected"**:
+- Quote the entire URL: `curl -k -X POST "https://.../"` (not `'https://...'`)
+- Use single quotes for JSON data: `-d '{...}'`
+- Avoid line continuation in `-d` parameter - keep JSON on one line
+
+**Empty response `[]`**: Query returned no results
+
+**Error response**: Check query syntax, database name, or host parameter
+
+## Limitations
+
+- Read-only: Only `SELECT` statements allowed
+- Queries timeout after ~30 seconds
+- Large result sets may be truncated

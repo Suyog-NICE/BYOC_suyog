@@ -72,6 +72,8 @@
 !office-user-password-change/**
 !kibana-traffic-aggregation-by-integration/
 !kibana-traffic-aggregation-by-integration/**
+!sql-select-api-usage/
+!sql-select-api-usage/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

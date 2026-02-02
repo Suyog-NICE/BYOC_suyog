@@ -944,11 +944,18 @@ This skill complements:
   - Use traffic aggregation to identify active chat business units
   - Then investigate specific chat flows for those units
 
+- **sql-select-api-usage**: For enriching business units with tenant names and context
+  - After discovering business unit IDs from Kibana, enrich with tenant data from SQL
+  - Use batch lookup with IN clause for efficient enrichment of multiple units
+  - Combine traffic metrics with tenant names for human-readable reports
+
 **Example workflow**:
-1. Use this skill (Template 1) to find top 10 business units by traffic
-2. Use kibana-general-usage to fetch sample logs for business unit #1
-3. Use kibana-efficiently-discover-unique-errors to find unique errors for business unit #1
-4. If chat-related, use kibana-chat-flow-investigation for detailed flow analysis
+1. Use this skill (iterative discovery) to find all business units with email traffic
+2. Use sql-select-api-usage (batch IN clause) to enrich all business units with tenant names
+3. Combine Kibana traffic metrics with SQL tenant data for comprehensive report
+4. For deeper analysis: use kibana-general-usage to fetch sample logs for specific units
+5. If errors found: use kibana-efficiently-discover-unique-errors for error analysis
+6. If chat-related: use kibana-chat-flow-investigation for detailed flow analysis
 
 ---
 
