@@ -1,0 +1,186 @@
+{
+  "mcpServers": {
+    "ic-na1-dev-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://do-de-kibana.digeng.dev.internal:10001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-na1-test-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://to-de-kibana.digeng.test.internal:20001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-na1-perf-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://pfor-de-kibana.digeng.perf.internal:50001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-na1-staging-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://so-de-kibana.digeng.staging.internal:30001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-na1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://ao-de-kibana.digeng.prod.internal:41001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-eu1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://af-de-kibana.digeng.prod.internal:42001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-au1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://aa-de-kibana.digeng.prod.internal:43001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-uk1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://al-de-kibana.digeng.prod.internal:44001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-ca1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://am-de-kibana.digeng.prod.internal:45001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-jp1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://aj-de-kibana.digeng.prod.internal:46001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-ae1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://acae-de-kibana.digeng.prod.internal:47001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-kr1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://acsl-de-kibana.digeng.prod.internal:49001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-za1-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://acct-de-kibana.digeng.prod.internal:54001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    },
+    "ic-na3-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://acva-de-kibana.digeng.prod.internal:55001",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
+    }
+  }
+}

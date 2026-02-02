@@ -2,7 +2,7 @@
 name: "Kibana: Chat Flow Investigation"
 description: "Investigate chat flow issues across multiple services (chat-window, lambda-chat-gateway, channel-integration-chat, platform-backend) using specialized Elasticsearch queries"
 when_to_use: "When debugging chat flow issues, tracing chat requests across services, or analyzing chat system problems"
-allowed-tools: "mcp__dev-kibana-mcp-server__execute_kb_api, mcp__dev-kibana-mcp-server__get_status"
+allowed-tools: "mcp__ic-*-kibana__*"
 ---
 
 # Kibana: Chat Flow Investigation

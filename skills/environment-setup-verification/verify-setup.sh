@@ -283,6 +283,35 @@ else
     print_failure ".tmux.conf not found - copy from: cp .tmux.conf.dist .tmux.conf"
 fi
 
+# Check for optional Kibana MCP configuration
+if file_exists ".mcp.kibana.json.dist"; then
+    print_success ".mcp.kibana.json.dist template available"
+
+    if file_exists ".mcp.kibana.json"; then
+        print_success ".mcp.kibana.json exists (Kibana MCP enabled)"
+
+        # Validate Kibana password is not placeholder
+        if command_exists jq; then
+            KIBANA_PASSWORD=$(jq -r '.mcpServers["ic-na1-dev-kibana"].env.KIBANA_PASSWORD // empty' .mcp.kibana.json 2>/dev/null)
+            if [ -n "$KIBANA_PASSWORD" ] && [ "$KIBANA_PASSWORD" != "null" ] && [ "$KIBANA_PASSWORD" != "empty" ]; then
+                if [[ "$KIBANA_PASSWORD" == "YOUR_KIBANA_PASSWORD_HERE"* ]]; then
+                    print_warning ".mcp.kibana.json contains placeholder password - update with real Kibana password from developers-manifest/files/accounts.kdbx"
+                elif [ ${#KIBANA_PASSWORD} -gt 5 ]; then
+                    print_success ".mcp.kibana.json contains Kibana password (Kibana MCP ready)"
+                else
+                    print_warning ".mcp.kibana.json Kibana password appears too short - verify password from developers-manifest/files/accounts.kdbx"
+                fi
+            else
+                print_warning ".mcp.kibana.json missing or empty KIBANA_PASSWORD"
+            fi
+        fi
+    else
+        print_info ".mcp.kibana.json not found - Kibana MCP disabled (optional, copy from .mcp.kibana.json.dist if needed)"
+    fi
+else
+    print_warning ".mcp.kibana.json.dist template missing"
+fi
+
 if file_exists ".env"; then
     print_success ".env exists"
 

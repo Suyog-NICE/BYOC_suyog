@@ -2,7 +2,7 @@
 name: "Kibana: Traffic Aggregation by Integration Type"
 description: "Aggregate traffic by ctxt_business_unit_id for a specific integration type with pagination support for large datasets"
 when_to_use: "When analyzing traffic patterns, investigating business unit usage, or identifying high-traffic units for a specific integration"
-allowed-tools: "mcp__ic-na1-prod-kibana__*, mcp__kibana-na1-dev__*, mcp__kibana-na1-test__*, mcp__kibana-na1-staging__*, mcp__kibana-na1-prod__*, mcp__kibana-eu1-prod__*, mcp__kibana-au1-prod__*"
+allowed-tools: "mcp__ic-*-kibana__*"
 ---
 
 # Kibana: Traffic Aggregation by Integration Type

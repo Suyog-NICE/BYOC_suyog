@@ -49,27 +49,29 @@ cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
 cp .tmux.conf.dist .tmux.conf
 cp .env.dist .env
+# Optional: If you plan to use Kibana MCP servers
+cp .mcp.kibana.json.dist .mcp.kibana.json
 ```
 
 ### Using Multiple MCP Configuration Files
 
 Claude Code supports loading multiple MCP configuration files that get merged together. This allows you to:
 - Keep core MCP servers in `.mcp.json` (GitHub, Atlassian, MySQL, etc.)
-- Optionally add Kibana servers from `.mcp.json.kibana` when needed
+- Optionally add Kibana servers from `.mcp.kibana.json` when needed
 
 **How it works:**
 ```bash
 # Start Claude with multiple configs
-claude --mcp-config .mcp.json .mcp.json.kibana
+claude --mcp-config .mcp.json .mcp.kibana.json
 
 # The configs are merged, so you get all servers from both files
 # .mcp.json: github, atlassian, mysql, docker, prometheus, ecs, chroma, chrome-devtools
-# .mcp.json.kibana: 15 Kibana servers (all environments)
+# .mcp.kibana.json: 15 Kibana servers (all environments)
 ```
 
 **When to use:**
 - **Don't need Kibana?** Just use `claude` (uses default `.mcp.json`)
-- **Need Kibana?** Use `claude --mcp-config .mcp.json .mcp.json.kibana`
+- **Need Kibana?** Use `claude --mcp-config .mcp.json .mcp.kibana.json`
 
 **For launch scripts:**
 Edit your launch scripts (like `start-supervisor.sh`) to include both configs:
@@ -78,7 +80,7 @@ Edit your launch scripts (like `start-supervisor.sh`) to include both configs:
 exec claude -f SUPERVISOR.md
 
 # After (with Kibana):
-exec claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
+exec claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 ```
 
 14. **Configure Teams notifications** (optional but recommended):
@@ -320,60 +322,55 @@ Can be used to interact with Jenkins CI/CD server for build information, job sta
 
 #### Kibana MCP
 
-Can be used to query information from Kibana across multiple environments. Kibana MCP servers are configured in a separate `.mcp.json.kibana` file that can be optionally loaded alongside your main configuration.
+Query Kibana logs across 15 environments (4 lower + 11 production). Configured in `.mcp.kibana.json` for optional loading.
 
-**Configuration File:** `.mcp.json.kibana` (contains all 15 Kibana MCP servers)
+**Configuration:**
 
-**Available Environments:**
-- **Lower Environments (4):** NA1 DEV, NA1 TEST, NA1 PERF, NA1 STAGING
-- **Production Environments (11):** AE1, AU1, CA1, EU1, JO1, JP1, KR1, NA1, NA3, UK1, ZA1
-
-**MCP Server Naming Convention:**
-- `kibana-{region}-{env}` (e.g., `kibana-na1-dev`, `kibana-eu1-prod`)
-- Tools are namespaced like: `mcp__kibana-na1-dev__query`, `mcp__kibana-eu1-prod__query`
-
-**How to Enable Kibana Servers:**
-
-The Kibana servers are in a separate file so you can choose whether to load them or not:
-
-1. **Using launch scripts (recommended):**
+**Option 1: Automated Setup (Recommended)**
    ```bash
-   # Edit start-supervisor.sh and add .mcp.json.kibana to the claude command
-   claude --mcp-config .mcp.json .mcp.json.kibana ...
+   # Run the setup script with your Kibana password
+   ./scripts/setup-kibana-credentials.sh -p 'YOUR_KIBANA_PASSWORD'
+
+   # Or run without arguments to be prompted for password
+   ./scripts/setup-kibana-credentials.sh
    ```
 
-2. **Starting Claude directly:**
+   This script will:
+   - Create `.mcp.kibana.json` from the dist file if it doesn't exist
+   - Update the password for all 15 Kibana environments
+   - Create a backup of existing configuration
+   - Validate the changes
+
+**Option 2: Manual Setup**
+
+1. **Copy the template file:**
    ```bash
-   # Without Kibana (faster startup)
-   claude
-
-   # With Kibana servers
-   claude --mcp-config .mcp.json .mcp.json.kibana
-
-   # With supervisor context + Kibana
-   claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
+   cp .mcp.kibana.json.dist .mcp.kibana.json
    ```
 
-3. **For tmux sessions with supervisor:**
-   Edit `start-supervisor.sh` to include both configs:
-   ```bash
-   exec claude --mcp-config .mcp.json .mcp.json.kibana -f SUPERVISOR.md
-   ```
+2. **Update credentials:**
+   - Edit `.mcp.kibana.json` and replace `YOUR_KIBANA_PASSWORD_HERE` with the actual Kibana password
+   - Find the password in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
+   - Look for the "Kibana - developers" entry
+   - The username (`developers`) is already configured
 
-**Important:** SSH tunnel is required to connect to Kibana MCP servers as they run in the respective environment networks. Establish the appropriate SSH tunnel before querying a specific environment.
-
-**Example Usage:**
+**Enable Kibana:**
 ```bash
-# When you ask Claude to query Kibana, specify the environment:
-"Check Kibana logs in NA1 DEV environment"
-"Compare errors between NA1 staging and EU1 production"
-"Look at production logs in AU1"
+# Without Kibana (faster)
+claude
+
+# With Kibana
+claude --mcp-config .mcp.json .mcp.kibana.json
+
+# With supervisor + Kibana
+claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 ```
 
-**Skills for Kibana MCP:**
- - [kibana-general-usage](skills/kibana-general-usage/SKILL.md)
- - [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md)
- - [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md)
+**Requirements:**
+- SSH tunnel to environment networks before querying
+- `.mcp.kibana.json` must exist with real credentials (copy from `.mcp.kibana.json.dist` and update password)
+
+**Skills:** [kibana-general-usage](skills/kibana-general-usage/SKILL.md), [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md), [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md), [kibana-traffic-aggregation-by-integration](skills/kibana-traffic-aggregation-by-integration/SKILL.md)
 
 #### ChromaDB MCP
 

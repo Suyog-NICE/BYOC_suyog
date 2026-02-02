@@ -2,7 +2,7 @@
 name: "Kibana: Efficiently Discover Unique Errors"
 description: "Systematically discover all unique error types in Kibana logs using iterative exclusion search while optimizing token usage"
 when_to_use: "When you need to find comprehensive error patterns, investigate error landscapes, or discover less frequent error types"
-allowed-tools: "mcp__dev-kibana-mcp-server__execute_kb_api, mcp__dev-kibana-mcp-server__get_status"
+allowed-tools: "mcp__ic-*-kibana__*"
 ---
 
 # Unique Error Search Protocol for Kibana MCP

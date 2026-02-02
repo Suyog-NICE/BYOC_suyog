@@ -2,7 +2,7 @@
 name: "Kibana: General Usage"
 description: "General usage instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns"
 when_to_use: "When performing any Kibana/Elasticsearch queries, searching application logs, or investigating system behavior"
-allowed-tools: "mcp__dev-kibana-mcp-server__execute_kb_api, mcp__dev-kibana-mcp-server__get_status"
+allowed-tools: "mcp__ic-*-kibana__*"
 ---
 
 # KIBANA.md
