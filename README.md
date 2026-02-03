@@ -10,17 +10,24 @@ npm install -g @anthropic-ai/claude-code
 2. Follow setup steps at https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/local-environment.md#aws-cli-and-aws-sdk to have your aws config setup correctly
 3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` and `~/.aws/config` files. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
 4. Install [aws-vault](https://github.com/99designs/aws-vault)
-5. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
+5. Install [zenity](https://gitlab.gnome.org/GNOME/zenity) for graphical MFA prompts (Linux only)
+   ```bash
+   sudo apt update
+   sudo apt install zenity
+   ```
+   *Note: zenity provides a GUI dialog for MFA input when using aws-vault, eliminating the need for terminal-based password entry.*
+6. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
    - [pass](https://www.passwordstore.org/)
    - [Gnome Keyring](https://wiki.gnome.org/Projects/GnomeKeyring)
    - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac) (usually already available on macOS)
-6. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
-7. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
-8. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
-9. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
-10. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
-11. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
-12. Add MCP server hosts to your /etc/hosts file (required for SSH tunnel access):
+7. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
+8. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
+   - **Linux users:** Add `--prompt=zenity` flag or set `AWS_VAULT_PROMPT=zenity` environment variable for graphical MFA prompts (see [Improving AWS Authentication Experience](#improving-aws-authentication-experience) below)
+9. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
+10. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
+11. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
+12. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
+13. Add MCP server hosts to your /etc/hosts file (required for SSH tunnel access):
 
 ```bash
 # NA1 Lower Environments
@@ -43,7 +50,7 @@ npm install -g @anthropic-ai/claude-code
 127.0.0.1        acct-de-mcp-server.digeng.prod.internal
 ```
 
-13. Copy dist files
+14. Copy dist files
 ```sh
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
@@ -83,13 +90,13 @@ exec claude -f SUPERVISOR.md
 exec claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 ```
 
-14. **Configure Teams notifications** (optional but recommended):
+15. **Configure Teams notifications** (optional but recommended):
    - Edit `.env` and set `DX_CLAUDE_TEAMS_WEBHOOK_URL`
    - Find the webhook URL in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
    - Look for the `dx-claude-teams-webhook-url` entry
    - This enables Claude to send notifications to Teams (used by long-term memory system and other features)
 
-15. **Clone repositories** that you plan to work with to `repos` directory:
+16. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
 cd repos
 git clone git@github.com:BrandEmbassy/channel-integrations.git
@@ -103,7 +110,7 @@ git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
 Alternatively, if you don't have ssh setup, you can use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
 
-16. **Update repository skills**:
+17. **Update repository skills**:
 ```sh
 ./scripts/update-repository-skills.sh
 ```
@@ -111,13 +118,13 @@ This aggregates repository-specific skills from all cloned repositories into the
 
 *Note: If you have SSH key passwords and encounter repeated password prompts when running this script, see the [SSH Key Password Management](#ssh-key-password-management) section below.*
 
-17. **Install git hooks**:
+18. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh
 ```
 This installs shared git hooks (like pre-push protection for master/main branches) that help prevent common git mistakes.
 
-18. **Verify your setup**:
+19. **Verify your setup**:
 ```sh
 ./scripts/verify-setup.sh
 ```
@@ -172,6 +179,11 @@ Company policy enforces AWS credential rotation every 3 months. When your creden
    ```bash
    aws-vault login be-eu1
    ```
+
+### Improving AWS Authentication Experience
+
+- **Graphical MFA prompts (Linux):** `aws-vault exec be-eu1 --prompt=zenity -- claude` or set `export AWS_VAULT_PROMPT=zenity` in shell profile
+- **Extend token duration:** Add `duration_seconds = 43200` to `be-eu1` profile in `~/.aws/config` for 12-hour sessions
 
 ### Configuring MCP servers
 
