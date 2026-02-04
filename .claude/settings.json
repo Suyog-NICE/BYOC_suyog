@@ -13,20 +13,23 @@
   "permissions": {
     "allow": [],
     "deny": [
-        "mcp__github__list_workflow_runs"
+      "mcp__github__list_workflow_runs"
     ],
     "ask": [
       "Bash(git reset:*)"
     ]
   },
+  "enabledMcpjsonServers": [
+    "github",
+    "atlassian",
+    "mcp-server-mysql"
+  ],
   "statusLine": {
     "type": "command",
     "command": ".claude/statusline.sh",
     "padding": 0
   },
-  "enabledMcpjsonServers": [
-    "github",
-    "atlassian",
-    "mcp-server-mysql"
-  ]
+  "enabledPlugins": {
+    "serena@claude-plugins-official": true
+  }
 }

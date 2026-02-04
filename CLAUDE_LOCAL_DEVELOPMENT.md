@@ -563,6 +563,18 @@ When tasked with removing a feature toggle from the platform-backend codebase, l
 
 Repository-specific skills include step-by-step instructions, verification checklists, and troubleshooting guidance to ensure safe and complete feature toggle removal.
 
+# Working with Serena LSP
+
+Serena is an LSP (Language Server Protocol) plugin that provides semantic code analysis capabilities across multiple programming languages. It enables intelligent navigation and understanding of code structure without reading entire files.
+
+**Key capabilities:**
+- **Symbol-based navigation**: Get overviews of classes, methods, and functions with `get_symbols_overview` and `find_symbol`
+- **Find references**: Discover where symbols are used across the codebase with `find_referencing_symbols`
+- **Precise editing**: Edit at the symbol level with `replace_symbol_body`, `insert_after_symbol`, `insert_before_symbol`
+- **Smart search**: Use `search_for_pattern` to find code patterns with context
+
+Serena tools are available through the `mcp__plugin_serena_serena__*` namespace. Repositories with `.serena/project.yml` configuration are automatically indexed. Use these tools when you need to analyze code structure, find dependencies, or make targeted edits without loading entire files into context.
+
 # Working with tmux
 
 ## Rename windows
