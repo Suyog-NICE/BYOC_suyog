@@ -21,6 +21,7 @@ npm install -g @anthropic-ai/claude-code
    - [Gnome Keyring](https://wiki.gnome.org/Projects/GnomeKeyring)
    - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac) (usually already available on macOS)
 7. Add credentials for `nice-identity` profile using `aws-vault add nice-identity`
+   **Note:** verify that this step did not add any lines to your `[profile nice-identity]` in your `~/.aws/config`. The profile should exist in the config file, but it should be empty.
 8. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
    - **Linux users:** Add `--prompt=zenity` flag or set `AWS_VAULT_PROMPT=zenity` environment variable for graphical MFA prompts (see [Improving AWS Authentication Experience](#improving-aws-authentication-experience) below)
 9. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
