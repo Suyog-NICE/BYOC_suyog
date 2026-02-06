@@ -71,6 +71,24 @@ curl -k -X POST 'https://do-de-sql-select.digeng.dev.internal:10001/' \
 - `platform` - Platform backend databases (tenant data, configuration)
 - `channels` - Channel integration databases
 
+## Database Schema Documentation
+
+**IMPORTANT**: Before querying any table, check if schema documentation exists in `docs/database-schema-*.md`.
+
+Available schemas:
+- **`be_brands`** → `docs/database-schema-be-brands.md` - Master brand/tenant registry with CXone integration fields
+
+When working with documented tables:
+1. **Read the schema doc first** to understand key fields and indexes
+2. **Use the provided query patterns** instead of writing from scratch
+3. **Follow the filtering rules** (e.g., `be_brands` always needs `active=1 AND deleted=0`)
+4. **Avoid obsolete fields** marked in the documentation
+
+Check for new schema docs with:
+```bash
+ls docs/database-schema-*.md
+```
+
 ## Query Templates
 
 ### Tenant Data Lookup
@@ -138,6 +156,7 @@ curl -k -X POST "https://ao-de-sql-select.digeng.prod.internal:41001/" \
 
 ## Best Practices
 
+- **Check schema docs first**: Read `docs/database-schema-*.md` for documented tables before writing queries
 - Always use `LIMIT` clause for exploratory queries
 - Test queries in DEV/TEST before PROD
 - Use specific column names instead of `SELECT *`
