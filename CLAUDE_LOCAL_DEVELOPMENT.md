@@ -44,7 +44,6 @@ dx-claude/
   - If atlassian MCP is not working, you will ask the user for the information instead
 - When working on a task, you may look into `skills/SKILLS.md` and `<repository>/.claude/skills/` to see if there are any relevant skills that you could use. Repository-scoped skills only apply to the work that you do in that repository.
 - When working on a task, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instruction would be applicable only to the work that you do in that repository.
-- You should use the **Long-Term Memory system** (via Chroma MCP) to store and retrieve institutional knowledge, following the skills documented in `skills/memory-long-term-management/`. If Chroma MCP is unavailable, acknowledge this and continue working normally.
 
 ## STATUS.md
 This file will include your plan for the implementation of the task. You will update it as the plan evolves, and mark portions of it complete as you complete them.
@@ -350,45 +349,47 @@ mcp__atlassian__jira_get_issue
 # Working with Kibana MCP
 If you need to work with Kibana MCP, use the Kibana skills: `kibana-general-usage` for basic queries, `kibana-chat-flow-investigation` for chat flow debugging, or `kibana-efficiently-discover-unique-errors` for systematic error analysis
 
-# Working with Long-Term Memory using Chroma MCP
+# Working with Long-Term Memory using cxone-kb CLI
 
 ## Overview
-Claude uses the Chroma MCP server to maintain long-term institutional memory across conversations and projects. This enables:
+Claude maintains long-term institutional memory using the `cxone-kb` CLI tool, which provides access to the dx-knowledge-base through a dedicated backend service. This enables:
 - Learning from code reviews and technical insights
 - Documenting work history and challenges encountered
 - Storing temporary information with expiration dates
 - Building institutional knowledge that persists across tasks
+
+## Using cxone-kb CLI Tool
+Use the `cxone-kb` CLI tool for all knowledge base operations. See the **[use-cxone-knowledge-base](skills/use-cxone-knowledge-base/SKILL.md)** skill for complete documentation.
+
+**Quick reference**:
+```bash
+# List entries (with semantic search and filters)
+cxone-kb list -c learnings -s "query text" -l 10
+
+# Get single entry
+cxone-kb get entry-12345
+
+# Create/update entry
+cxone-kb put -c learnings -desc "..." -cont "..." -t dx
+
+# Delete entry
+cxone-kb delete entry-12345
+```
 
 ## Memory Skills
 Use the `memory-long-term-management` skill for comprehensive guidance on storing and retrieving institutional knowledge.
 
 ## Key Memory Collections
 1. **`learnings`** - Validated, reusable knowledge (technical solutions, team preferences)
-1. **`code_reviews`** - Collection of code review insights and best practices
-2. **`temporary_information`** - Time-sensitive data with expiration (release plans, incidents, procedures)
-3. **`work_history`** - Diary of completed work and challenges for future reference
+2. **`code_reviews`** - Collection of code review insights and best practices
+3. **`temporary_information`** - Time-sensitive data with expiration (release plans, incidents, procedures)
+4. **`work_history`** - Diary of completed work and challenges for future reference
 
 ## When to Use Memory System
 - **Code review insights**: Store validated best practices and lessons learned
 - **Work completion**: Document significant tasks, challenges faced, and solutions found
 - **Temporary knowledge**: Store time-sensitive information like release plans or incident details
 - **Context retrieval**: Search for relevant past experience when starting similar work
-
-## Handling Chroma MCP Unavailability
-**If Chroma MCP is not working or unavailable**:
-1. **Acknowledge the limitation**: Mention that you cannot access or write to long-term memory
-2. **Continue without the protocol**: Proceed with the task normally without attempting memory operations
-3. **Encourage fixing the issue**: Suggest that the user should try to get Chroma MCP working to prevent loss of valuable insights from the current work session
-
-Example response when Chroma MCP is unavailable:
-```
-"I notice that I'm unable to access my long-term memory system (Chroma MCP is not working).
-I'll proceed with the task normally, but I won't be able to store learnings or retrieve past
-experiences. You might want to check the Chroma MCP configuration so we don't lose valuable
-insights from our work together."
-```
-
-**Never fail or stop work** due to memory system unavailability - it's an enhancement, not a requirement for core functionality.
 
 # Working with Digital MCP
 

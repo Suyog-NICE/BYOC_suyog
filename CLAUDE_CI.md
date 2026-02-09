@@ -19,7 +19,7 @@ This repository is the **DX development environment** for multi-repo parallel wo
 
 ⚠️ **Limited capability:**
 - `tmux` is not installed integration or parallel work features
-- Limited MCP servers: GitHub MCP always available, ChromaDB MCP available for long-term memory, Atlassian MCP depends on user configuration
+- Limited MCP servers: GitHub MCP always available, Atlassian MCP depends on user configuration
 
 ## IMPORTANT
 

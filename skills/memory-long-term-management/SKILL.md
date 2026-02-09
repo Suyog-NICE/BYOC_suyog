@@ -1,49 +1,31 @@
 ---
 name: "Memory: Long-term Management"
-description: "Manage Claude's long-term institutional memory using Chroma MCP for learnings, work history, and temporary information"
+description: "Manage Claude's long-term institutional memory using cxone-kb CLI tool for learnings, work history, and temporary information"
 when_to_use: "When storing insights, documenting completed work, managing temporary information, or retrieving past knowledge"
-allowed-tools: "mcp__chroma__chroma_add_documents, mcp__chroma__chroma_query_documents, mcp__chroma__chroma_get_documents, mcp__chroma__chroma_create_collection, mcp__chroma__chroma_list_collections, mcp__chroma__chroma_get_collection_count, mcp__chroma__chroma_peek_collection, Write, AskUserQuestion, Skill(send-message-to-teams), Skill(use-cxone-knowledge-base), Bash(cxone-kb:*)"
+allowed-tools: "Skill(use-cxone-knowledge-base), Bash(cxone-kb:*), Write, AskUserQuestion, Skill(send-message-to-teams)"
 ---
 
-# Long-Term Memory Protocol using Chroma MCP
+# Long-Term Memory Protocol using cxone-kb CLI
 
-This protocol defines how Claude should use the Chroma MCP server to maintain long-term memory across conversations and projects.
+This protocol defines how Claude should use the `cxone-kb` CLI tool to maintain long-term memory across conversations and projects through the dx-knowledge-base backend service.
 
-## ⚠️ CRITICAL: Use cxone-kb CLI Tool for Knowledge Base Operations
-
-**IMPORTANT**: As of November 2025, all knowledge base operations should use the `cxone-kb` CLI tool instead of direct ChromaDB MCP operations. This provides better validation, error handling, and consistency.
-
-### When to Use cxone-kb CLI vs. Direct MCP
-
-**✅ ALWAYS use `cxone-kb` CLI for**:
-- **Writing/storing entries** (put operations) - MANDATORY
-- **Deleting entries** (delete operations) - MANDATORY
-- **Listing entries** with filters (list operations) - RECOMMENDED
-- **Retrieving single entries** (get operations) - RECOMMENDED
-- Both **local** and **CI** environments
-
-**⚠️ Only use direct MCP for**:
-- Low-level collection management operations not exposed by CLI
-- Troubleshooting or debugging when CLI is unavailable
-- Operations requiring features not yet supported by CLI
-
-### Using cxone-kb CLI Tool
+## Using cxone-kb CLI Tool
 
 The `cxone-kb` CLI tool provides a validated, user-friendly interface to the dx-knowledge-base API. See the **[use-cxone-knowledge-base](../use-cxone-knowledge-base/skill.md)** skill for complete documentation.
 
 **Quick reference**:
 ```bash
 # List entries (with semantic search and filters)
-cxone-kb list -c learnings -l 10 -s "query text"
+cxone-kb list -c learnings -s "query text" -l 10
 
 # Get single entry
-cxone-kb get entry-12345 -c learnings
+cxone-kb get entry-12345
 
 # Create/update entry
-cxone-kb put -c learnings -desc "..." -cont "..." -t dx_platform
+cxone-kb put -c learnings -desc "..." -cont "..." -t dx
 
 # Delete entry
-cxone-kb delete entry-12345 -c learnings
+cxone-kb delete entry-12345
 ```
 
 **For full documentation**, refer to the `use-cxone-knowledge-base` skill which covers:
@@ -60,7 +42,7 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - Experiential (lessons learned, work summaries)
 - Contextual (project-specific insights, team preferences)
 
-**IMPORTANT**: After every successful ChromaDB storage operation, you MUST send a Teams notification to jiri.bok@nice.com with:
+**IMPORTANT**: After every successful knowledge base storage operation (using cxone-kb CLI), you MUST send a Teams notification to jiri.bok@nice.com with:
 - Full summary of what was stored/updated
 - Relevant metadata (category, project, tags, etc.)
 - GitHub PR/Issue link if available
@@ -148,7 +130,7 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 
 ## GitHub Context Capture
 
-When storing information to ChromaDB, always try to capture the GitHub context (PR/Issue) where the learning or work originated:
+When storing information to the knowledge base, always try to capture the GitHub context (PR/Issue) where the learning or work originated:
 
 ### In GitHub Actions (CI Environment)
 The following environment variables are automatically available:
@@ -185,18 +167,18 @@ Single newlines will be collapsed into spaces by Teams.
 
 ## Workflow Protocols
 
-### **CRITICAL REQUIREMENT: Local File Creation Before Chroma Upload**
+### **CRITICAL REQUIREMENT: Local File Creation Before Knowledge Base Upload**
 
-**Before uploading any memory to Chroma, ALWAYS:**
+**Before uploading any memory to the knowledge base (via cxone-kb CLI), ALWAYS:**
 1. **Create local .md files first** in the appropriate `memory/` subdirectory:
    - `memory/learnings/` - for validated knowledge and insights
    - `memory/code-reviews/` - for code review patterns and insights
    - `memory/work-history/` - for completed work summaries
    - Choose appropriate subdirectories based on content type and project
-2. **Ask user to review** the local file content before any Chroma operations
+2. **Ask user to review** the local file content before any knowledge base operations
 3. **Wait for explicit user approval** before proceeding with upload
 4. **Make requested changes** based on user feedback
-5. **Only then upload to Chroma** after user has approved the content
+5. **Only then upload using cxone-kb CLI** after user has approved the content
 
 This ensures all memory content is transparent, reviewable, and editable before being stored permanently.
 
@@ -233,30 +215,21 @@ This ensures all memory content is transparent, reviewable, and editable before 
 
 6. **Storage** (ONLY after user approval):
    ```bash
-   # Use cxone-kb CLI tool (PREFERRED)
+   # Use cxone-kb CLI tool
    cxone-kb put \
      -c learnings \
      -desc "Brief description of the learning" \
      -cont "$(cat memory/learnings/path/to/file.md)" \
      -t dx \
-     -d dx-platform \
-     -cat code_quality \
-     -w DX \
+     -cat code-review \
      -st github \
      -su https://github.com/BrandEmbassy/repo/pull/12345
-
-   # Legacy MCP approach (only if CLI unavailable)
-   mcp__chroma__chroma_add_documents
-     collection_name: "learnings"
-     documents: ["Detailed description of the learning with context and examples"]
-     ids: ["learning_YYYY-MM-DD_HH-MM_category"]
-     metadatas: [metadata_object]
    ```
 
 7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing or updating any record in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+   After successfully storing or updating any record in the knowledge base using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   **Title**: "🧠 Learning Stored in ChromaDB"
+   **Title**: "🧠 Learning Stored in Knowledge Base"
    **Message**:
    ```
    **Learning Added**: [Brief title]
@@ -292,26 +265,19 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    grep -r "relevant keywords" .github/copilot-instructions.md .github/instructions/
    ```
    - If found in repository docs → Skip, already documented
-   - If not found → Continue to ChromaDB check
+   - If not found → Continue to knowledge base check
 
 3. **Search for Similar Learnings**:
    ```bash
-   # Use cxone-kb CLI tool (PREFERRED)
+   # Use cxone-kb CLI tool
    cxone-kb list -c learnings -s "brief description of the learning" -l 3
-
-   # Legacy MCP approach (only if CLI unavailable)
-   mcp__chroma__chroma_query_documents
-     collection_name: "learnings"
-     query_texts: ["brief description of the learning"]
-     n_results: 3
-     include: ["documents", "metadatas", "distances"]
    ```
    - Review top 3 results for similarity
    - Check if learning contradicts or enhances existing knowledge
 
 4. **Decision Making**:
-   - **No similar learning found** → Create new learning
-   - **Similar learning found, enhancement** → Update existing learning
+   - **No similar learning found** → Create new learning using `cxone-kb put`
+   - **Similar learning found, enhancement** → Update existing learning using `cxone-kb put` with same entry ID
    - **Similar learning found, contradiction** → Report to user, don't update
    - **Already in repo docs** → Skip storage
 
@@ -323,7 +289,7 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 
    **Validation Steps**:
    ✅ Verified not in `.github/copilot-instructions.md` or `.github/instructions/**`
-   ✅ Searched ChromaDB for similar learnings
+   ✅ Searched knowledge base for similar learnings
 
    **Action Taken**:
    - [Created new learning | Updated existing learning | No action due to contradiction]
@@ -333,29 +299,26 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 
 6. **Storage** (autonomous in CI):
    ```bash
-   # For new learnings - MUST include source_url and rich tags
-   mcp__chroma__chroma_add_documents
-     collection_name: "learnings"
-     documents: ["Detailed markdown-formatted learning with ## Keywords section at end"]
-     ids: ["learning_YYYY-MM-DD_HH-MM_category"]
-     metadatas: [{
-       "category": "code_review",
-       "source_person": "Reviewer Name",
-       "source_type": "code_review",
-       "source_url": "https://github.com/BrandEmbassy/repo/pull/12345",
-       "validation_status": "claude_inferred",
-       "created_date": "YYYY-MM-DD",
-       "project_context": "platform-backend",
-       "confidence_level": "high",
-       "tags": "detailed,comma,separated,keywords,for,discoverability"
-     }]
+   # For new learnings - MUST include source_url
+   cxone-kb put \
+     -c learnings \
+     -desc "Brief description of the learning" \
+     -cont "$(cat memory/learnings/path/to/file.md)" \
+     -t dx \
+     -cat code-review \
+     -st github \
+     -su https://github.com/BrandEmbassy/repo/pull/12345
 
-   # For updates (if ChromaDB supports updates, otherwise add with note)
-   mcp__chroma__chroma_add_documents
-     collection_name: "learnings"
-     documents: ["Updated learning with [UPDATED: date] note"]
-     ids: ["learning_YYYY-MM-DD_HH-MM_category_v2"]
-     metadatas: [{updated metadata with original source_url preserved}]
+   # For updates (use same entry ID to update existing entry)
+   cxone-kb put \
+     -i existing-entry-id \
+     -c learnings \
+     -desc "Updated description" \
+     -cont "$(cat memory/learnings/path/to/file.md)" \
+     -t dx \
+     -cat code-review \
+     -st github \
+     -su https://github.com/BrandEmbassy/repo/pull/12345
    ```
 
 7. **Teams Notification** (REQUIRED after successful storage):
@@ -388,7 +351,7 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 
 5. **User Review Process**:
    - Ask user to review the local work history file
-   - Wait for explicit approval before Chroma upload
+   - Wait for explicit approval before knowledge base upload
    - Make any requested changes to the local file
 
 6. **Storage Format**:
@@ -405,9 +368,9 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    ```
 
 7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing work history in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+   After successfully storing work history using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   **Title**: "📝 Work History Logged in ChromaDB"
+   **Title**: "📝 Work History Logged in Knowledge Base"
    **Message**:
    ```
    **Task Completed**: [Task title]
@@ -444,7 +407,7 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 3. **User Review Process**:
    - Ask user to review the local temporary information file
    - Confirm expiration dates and relevance periods
-   - Wait for explicit approval before Chroma upload
+   - Wait for explicit approval before knowledge base upload
 
 4. **Expiration Setting**:
    - Work with user to determine realistic expiration date
@@ -452,9 +415,9 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    - Include review reminders if needed
 
 5. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing temporary information in ChromaDB, you MUST send a Teams notification using the `send-message-to-teams` skill:
+   After successfully storing temporary information using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
 
-   **Title**: "⏰ Temporary Information Added to ChromaDB"
+   **Title**: "⏰ Temporary Information Added to Knowledge Base"
    **Message**:
    ```
    **Information Added**: [Brief title]
@@ -480,37 +443,22 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 #### Searching for Relevant Knowledge
 ```bash
 # Semantic search across all learnings
-mcp__chroma__chroma_query_documents
-  collection_name: "learnings"
-  query_texts: ["description of current problem or context"]
-  n_results: 5
-  include: ["documents", "metadatas", "distances"]
+cxone-kb list -c learnings -s "description of current problem or context" -l 5
 
 # Filter by category
-mcp__chroma__chroma_query_documents
-  collection_name: "learnings"
-  query_texts: ["search terms"]
-  where: {"category": "code_review"}
-  n_results: 3
+cxone-kb list -c learnings -s "search terms" -cat code_review -l 3
 ```
 
 #### Checking Work History
 ```bash
-# Find similar past work
-mcp__chroma__chroma_query_documents
-  collection_name: "work_history"
-  query_texts: ["current task description"]
-  where: {"project": "platform-backend"}
-  n_results: 3
+# Find similar past work (note: filtering by project may require using domain or team flags)
+cxone-kb list -c work_history -s "current task description" -l 3
 ```
 
 #### Reviewing Temporary Information
 ```bash
-# Check active temporary info
-mcp__chroma__chroma_get_documents
-  collection_name: "temporary_information"
-  where: {"status": "active"}
-  include: ["documents", "metadatas"]
+# Check recent temporary info
+cxone-kb list -c temporary_information -l 10
 ```
 
 ## Discoverability: Making Learnings Searchable
@@ -689,29 +637,26 @@ Metadata: {
 }
 ```
 
-## Collection Management Commands
+## Collection Management
 
-### Setup Collections
-```bash
-# Create collections if they don't exist
-mcp__chroma__chroma_create_collection
-  collection_name: "learnings"
-  metadata: {"description": "Validated knowledge and insights for reuse"}
+Collections in the dx-knowledge-base are managed through the backend service. The cxone-kb CLI tool provides access to the following collections:
 
-mcp__chroma__chroma_create_collection
-  collection_name: "temporary_information"
-  metadata: {"description": "Time-sensitive information with expiration"}
-
-mcp__chroma__chroma_create_collection
-  collection_name: "work_history"
-  metadata: {"description": "Diary of completed work and challenges"}
-```
+### Available Collections
+- **learnings** - Validated knowledge and insights for reuse
+- **code_reviews** - Code review insights and best practices
+- **temporary_information** - Time-sensitive information with expiration
+- **work_history** - Diary of completed work and challenges
 
 ### Check Collection Status
 ```bash
-mcp__chroma__chroma_list_collections
-mcp__chroma__chroma_get_collection_count collection_name: "learnings"
-mcp__chroma__chroma_peek_collection collection_name: "learnings" limit: 5
+# List entries in a collection
+cxone-kb list -c learnings -l 10
+
+# Count entries (use list with large limit and count results)
+cxone-kb list -c learnings -l 1000 | grep -c "^Entry ID:"
+
+# Preview recent entries
+cxone-kb list -c learnings -l 5
 ```
 
-This protocol enables Claude to build and maintain institutional memory while ensuring knowledge quality and appropriate retention policies.
+This protocol enables Claude to build and maintain institutional memory using the cxone-kb CLI tool while ensuring knowledge quality and appropriate retention policies.

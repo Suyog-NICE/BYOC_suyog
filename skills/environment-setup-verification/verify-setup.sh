@@ -199,20 +199,6 @@ if file_exists ".mcp.json"; then
         else
             print_warning ".mcp.json missing or empty JIRA_USERNAME"
         fi
-
-        # Check ChromaDB credentials
-        CHROMA_AUTH=$(jq -r '.mcpServers.chroma.args[-1] // empty' .mcp.json 2>/dev/null)
-        if [ -n "$CHROMA_AUTH" ] && [ "$CHROMA_AUTH" != "null" ] && [ "$CHROMA_AUTH" != "empty" ]; then
-            if [[ "$CHROMA_AUTH" == *"REPLACE_WITH_YOUR_CREDENTIALS"* ]]; then
-                print_warning ".mcp.json contains placeholder ChromaDB credentials - find real credentials in developers-manifest/files/accounts.kdbx"
-            elif [ ${#CHROMA_AUTH} -gt 10 ]; then
-                print_success ".mcp.json contains ChromaDB credentials (long-term memory enabled)"
-            else
-                print_warning ".mcp.json ChromaDB credentials appear too short - verify credentials from developers-manifest/files/accounts.kdbx"
-            fi
-        else
-            print_warning ".mcp.json missing ChromaDB credentials - long-term memory disabled (optional feature)"
-        fi
     fi
 
     # Check Jenkins credentials (optional)
@@ -251,7 +237,7 @@ if file_exists ".mcp.json"; then
         if [ "$JENKINS_READONLY" = "true" ]; then
             print_success ".mcp.json Jenkins configured in read-only mode"
         elif [ "$JENKINS_READONLY" = "false" ]; then
-            print_warning ".mcp.json Jenkins not in read-only mode - add --read-only flag for safety"
+            print_failure ".mcp.json Jenkins --read-only flag is MANDATORY and MUST NOT be removed - this is a hard requirement"
         fi
     fi
 else

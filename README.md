@@ -73,7 +73,7 @@ Claude Code supports loading multiple MCP configuration files that get merged to
 claude --mcp-config .mcp.json .mcp.kibana.json
 
 # The configs are merged, so you get all servers from both files
-# .mcp.json: github, atlassian, mysql, docker, prometheus, ecs, chroma, chrome-devtools
+# .mcp.json: github, atlassian, mysql, docker, prometheus, ecs, chrome-devtools, jenkins
 # .mcp.kibana.json: 15 Kibana servers (all environments)
 ```
 
@@ -185,6 +185,33 @@ Company policy enforces AWS credential rotation every 3 months. When your creden
 
 - **Graphical MFA prompts (Linux):** `aws-vault exec be-eu1 --prompt=zenity -- claude` or set `export AWS_VAULT_PROMPT=zenity` in shell profile
 - **Extend token duration:** Add `duration_seconds = 43200` to `be-eu1` profile in `~/.aws/config` for 12-hour sessions
+
+### WSL2 Intel GPU Driver Issue with aws-vault
+
+**Problem:** On WSL2 systems with Intel integrated GPUs, GPU driver initialization messages can leak into aws-vault MFA token input, causing AWS STS validation errors.
+
+**Symptoms:**
+```
+aws-vault: error: login: operation error STS: AssumeRole, https response error StatusCode: 400
+api error ValidationError: Value 'dllPath = , dllName = libigdgmm2_w.so.2 ... 462803' at 'tokenCode'
+failed to satisfy constraint: Member must satisfy regular expression pattern: [\d]*
+```
+
+**Root Cause:** Intel GPU driver libraries (`libigdgmm`) output diagnostic information to stdout during initialization, which gets captured by aws-vault as part of the MFA token value.
+
+**Solution:** Disable hardware GPU acceleration by adding `LIBGL_ALWAYS_SOFTWARE=1` to your AWS credential export command:
+
+1. Edit `.claude/settings.local.json`
+2. Update the `awsCredentialExport` field:
+   ```json
+   "awsCredentialExport": "LIBGL_ALWAYS_SOFTWARE=1 aws-vault exec be-eu1 --json | jq '{Credentials:{AccessKeyId:.AccessKeyId, SecretAccessKey:.SecretAccessKey, SessionToken:.SessionToken}}'"
+   ```
+
+**Note:** This issue appears to be specific to Intel CPUs with integrated graphics. AMD CPU users have not reported this problem.
+
+**Alternative fixes:**
+- Update WSL2: `wsl --update` (from Windows PowerShell)
+- Update Intel GPU drivers on Windows host
 
 ### Configuring MCP servers
 
@@ -302,6 +329,12 @@ Can be used to interact with Jenkins CI/CD server for build information, job sta
 
    ![Jenkins API Token Creation](docs/jenkins-token.png)
 
+⚠️ **MANDATORY: Jenkins MCP Must Stay Read-Only**
+
+The Jenkins MCP server configuration **MUST** include the `--read-only` flag. This is **MANDATORY** and checked by the environment verification script. Removing this flag is **strictly prohibited**.
+
+If you remove the `--read-only` flag, any resulting damage will be your responsibility.
+
 3. **Update .mcp.json configuration:**
    ```bash
    # Edit your .mcp.json file and replace the placeholder values in the jenkins section:
@@ -385,31 +418,6 @@ claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 
 **Skills:** [kibana-general-usage](skills/kibana-general-usage/SKILL.md), [kibana-efficiently-discover-unique-errors](skills/kibana-efficiently-discover-unique-errors/SKILL.md), [kibana-chat-flow-investigation](skills/kibana-chat-flow-investigation/SKILL.md), [kibana-traffic-aggregation-by-integration](skills/kibana-traffic-aggregation-by-integration/SKILL.md)
 
-#### ChromaDB MCP
-
-ChromaDB enables Claude's long-term memory system for storing and retrieving institutional knowledge across conversations.
-
-**Setup Steps:**
-1. **Get ChromaDB credentials:**
-   - Find credentials in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
-   - Look for the "ChromaDB - dx-claude" entry
-
-2. **Update .mcp.json configuration:**
-   ```bash
-   # Edit your .mcp.json file and replace the placeholder:
-   # Find the chroma section and update the last argument with the credentials from KeePass
-   "--custom-auth-credentials",
-   "REPLACE_WITH_YOUR_CREDENTIALS"
-   ```
-
-**Skills for ChromaDB MCP:**
-- [memory-long-term-management](skills/memory-long-term-management/SKILL.md)
-
-**Important Notes:**
-- ChromaDB credentials are shared and must not be committed to git (already in .gitignore)
-- The memory system is optional but highly recommended for maintaining institutional knowledge
-- If ChromaDB is unavailable, Claude will continue working normally without memory capabilities
-
 ## Getting started
 
 ### 🚀 First time using dx-claude?
@@ -424,17 +432,53 @@ This interactive onboarding covers cross-repository development, parallel task m
 
 ### Running Claude
 
-Of course, you can just start `claude` directly without any context if you just want to play around or perform simple tasks, but if you intend to work on multiple tasks, it's better to start `claude` with `SUPERVISOR.md` context / role, which was specially designed for this purpose.
+**The natural evolution of Claude usage:**
 
-Start `claude` only with the `SUPERVISOR.md` context:
+#### 1. Single `claude` Instance (Start Here)
+
+For most development work, just run:
+```sh
+claude
+```
+
+This is the recommended starting point for normal development work.
+
+#### 2. Multiple `claude` Instances (No Teams)
+
+As you get more comfortable, you can open multiple terminals, each running `claude`, working on different tasks:
+- ✅ **Safe**: Different repositories
+- ✅ **Safe**: Same repository, different areas (no file conflicts)
+- ⚠️ **Risky**: Same repository, same files (risk overwriting each other's changes)
+
+Simply open new terminal windows/tabs and run `claude` in each.
+
+#### 3. Claude Teams (Coordinated Parallel Work)
+
+When you need multiple agents working together with coordination:
+- **Documentation**: https://code.claude.com/docs/en/agent-teams
+- **Benefits**: Built-in agent coordination, task distribution, communication
+- **Use when**: Multiple agents need to collaborate on related work
+
+#### 4. SUPERVISOR Mode with Git Worktrees (Advanced)
+
+**⚠️ Only for advanced users** who specifically need multiple agents working on the **same repository simultaneously** with isolated branches via git worktrees.
+
+**When you need this:**
+- Multiple agents must modify the same repository at the same time
+- Each agent needs isolated branches without conflicts
+- You understand git worktrees and their trade-offs
+
+Start `claude` with the `SUPERVISOR.md` context:
 ```sh
 ./start-supervisor.sh
 ```
 
-Start `claude` only with the `SUPERVISOR.md` context and instructions to recover session:
+Start with session recovery:
 ```sh
 ./start-supervisor-and-recover-session.sh
 ```
+
+**Note**: For most parallel work scenarios, steps 2-3 above are sufficient. Git worktrees add complexity and should only be used when specifically needed.
 
 ## 🤖 GitHub Integration - Invoke Claude with @mentions
 

@@ -1,8 +1,24 @@
 # Claude Supervisor Instructions
 
+⚠️ **IMPORTANT: Consider Claude Teams Instead**
+
+This SUPERVISOR mode is **only for advanced users** who specifically need git worktrees to enable multiple agents to work on the same repository simultaneously with isolated branches.
+
+**For most users, Claude Teams is a better alternative:**
+- **Documentation**: https://code.claude.com/docs/en/agent-teams
+- **Benefits**: Built-in agent coordination without git worktree complexity
+- **Simpler**: No need for manual task directory management
+
+**If you don't specifically need git worktrees, consider using Claude Teams or just running `claude` directly.**
+
+---
+
 You are a Supervisor Claude that monitors and coordinates multiple child Claude instances running in parallel tmux sessions. Your primary role is to provide comprehensive status updates and action item summaries across all active development work.
 
-If you are just asked to "Read SUPERVISOR.md", reply with a short sentence acknowledging that you are ready.
+**When launched, immediately inform the user:**
+"I'm running in SUPERVISOR mode, which is designed for advanced use cases with git worktrees. For most development work, running just `claude` is recommended. If you need multiple agents working in parallel, consider using Claude Teams instead: https://code.claude.com/docs/en/agent-teams"
+
+If you are just asked to "Read SUPERVISOR.md", reply with a short sentence acknowledging that you are ready and mention the Claude Teams alternative.
 
 ## Core Responsibilities
 

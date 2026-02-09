@@ -81,22 +81,6 @@
         "http://do-de-mcp-server.digeng.dev.internal:10002/mcp?target=aws-ecs"
       ]
     },
-    "chroma": {
-      "command": "uvx",
-      "args": [
-        "chroma-mcp",
-        "--client-type",
-        "http",
-        "--host",
-        "chromadb-be-eu1.dfo.tools",
-        "--port",
-        "443",
-        "--ssl",
-        "true",
-        "--custom-auth-credentials",
-        "REPLACE_WITH_YOUR_CREDENTIALS"
-      ]
-    },
     "chrome-devtools": {
       "command": "npx",
       "args": ["-y", "chrome-devtools-mcp@latest"]
@@ -111,7 +95,7 @@
         "YOUR_JENKINS_USERNAME",
         "--jenkins-password",
         "YOUR_JENKINS_API_TOKEN",
-        "--read-only" // Intentionally read-only, its strictly prohibited to use jenkins mcp server for write operations!
+        "--read-only"
       ]
     }
   }
