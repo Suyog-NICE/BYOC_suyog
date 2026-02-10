@@ -14,15 +14,49 @@ Execute read-only SQL queries against Digital environment databases using intern
 **Quick Start**:
 1. Verify SSH tunnel is active (or ask user to establish it)
 2. Use `sqlSelect` URL from `environments.yml` as endpoint
-3. POST JSON with `query`, `database`, `host` parameters
+3. **GET** the endpoint to discover available hosts and databases
+4. POST JSON with `query`, `database`, `host` parameters
 
 ## API Access
 
 **Endpoint**: Use internal hostname from `environments.yml` `sqlSelect` field
 
-**Request**:
+### GET - Discover Available Hosts & Databases
+
+Send a GET request to the endpoint to list all available hosts and their databases. **Use this first** when you don't know which database or host to query.
+
 ```bash
-curl -k -X POST 'https://<SQLSELECT_URL_FROM_ENVIRONMENTS_YML>/' \
+curl -k -s "https://<SQLSELECT_URL>/"
+```
+
+**Response**: Array of host objects with their available databases
+```json
+[
+    {
+        "host": "platform",
+        "databases": ["be_com", "performance_schema"]
+    },
+    {
+        "host": "channels",
+        "databases": [
+            "channels_integration_chat",
+            "channels_integration_email",
+            "channels_integration_facebook",
+            "channels_integration_whatsapp",
+            "..."
+        ]
+    },
+    {
+        "host": "botBuilder",
+        "databases": ["chatbot", "marketplace", "rasa_management_api", "performance_schema"]
+    }
+]
+```
+
+### POST - Execute SQL Query
+
+```bash
+curl -k -X POST 'https://<SQLSELECT_URL>/' \
   -H "Content-Type: application/json" \
   -d '{
     "query": "SELECT * FROM table_name LIMIT 10",
@@ -35,6 +69,39 @@ curl -k -X POST 'https://<SQLSELECT_URL_FROM_ENVIRONMENTS_YML>/' \
 ```json
 [
   { "column1": "value1", "column2": "value2" }
+]
+```
+
+### Schema Discovery Queries
+
+In addition to `SELECT`, the API supports `SHOW TABLES` and `DESCRIBE` for schema discovery:
+
+```bash
+# List all tables in a database
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SHOW TABLES", "database": "be_com", "host": "platform"}'
+
+# Get column details for a specific table
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "DESCRIBE be_brands", "database": "be_com", "host": "platform"}'
+```
+
+**SHOW TABLES response**:
+```json
+[
+    {"Tables_in_be_com": "be_brands"},
+    {"Tables_in_be_com": "be_channels"},
+    {"Tables_in_be_com": "be_users"}
+]
+```
+
+**DESCRIBE response**:
+```json
+[
+    {"Field": "brands_id", "Type": "int unsigned", "Null": "NO", "Key": "PRI", "Default": null, "Extra": "auto_increment"},
+    {"Field": "name", "Type": "varchar(255)", "Null": "YES", "Key": "", "Default": null, "Extra": ""}
 ]
 ```
 
@@ -66,10 +133,52 @@ curl -k -X POST 'https://do-de-sql-select.digeng.dev.internal:10001/' \
   -d '{"query": "...", "database": "be_com", "host": "platform"}'
 ```
 
-## Available Hosts
+## Discovery Workflow
 
-- `platform` - Platform backend databases (tenant data, configuration)
-- `channels` - Channel integration databases
+When asked to query a specific database and you don't know which host or database name to use, follow this workflow:
+
+### Step 1: Discover hosts and databases
+```bash
+curl -k -s "https://<SQLSELECT_URL>/" | jq '.'
+```
+This returns all available hosts and their databases. Use this to find the correct `host` and `database` values.
+
+### Step 2: List tables in the target database
+```bash
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SHOW TABLES", "database": "<DATABASE>", "host": "<HOST>"}'
+```
+
+### Step 3: Inspect table schema
+```bash
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "DESCRIBE <TABLE_NAME>", "database": "<DATABASE>", "host": "<HOST>"}'
+```
+
+### Step 4: Query the data
+```bash
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SELECT ... FROM <TABLE_NAME> WHERE ... LIMIT 10", "database": "<DATABASE>", "host": "<HOST>"}'
+```
+
+## Available Hosts and Databases
+
+**Note**: Use `GET /` to get the live, up-to-date list. The listing below is a reference snapshot.
+
+### `platform` - Platform backend
+- `be_com` - Main platform database (brands, users, channels, configuration)
+
+### `channels` - Channel integrations
+One database per integration type, named `channels_integration_<type>`:
+- `channels_integration_chat`, `channels_integration_email`, `channels_integration_facebook`, `channels_integration_whatsapp`, `channels_integration_instagram`, `channels_integration_instagramdirect`, `channels_integration_twitter`, `channels_integration_viber`, `channels_integration_telegram`, `channels_integration_line`, `channels_integration_linkedin`, `channels_integration_slack`, `channels_integration_microsoftteams`, `channels_integration_googlebusinessmessages`, `channels_integration_googleplay`, `channels_integration_googleplaces`, `channels_integration_youtube`, `channels_integration_appleappsreviews`, `channels_integration_applebusiness`, `channels_integration_smoochio`, `channels_integration_smoochiowechat`, `channels_integration_livechat`, `channels_integration_incontactoem`, `channels_integration_textel`, `channels_integration_stripepayments`, `channels_integration_guide`, `channels_integration_webanalytics`, `channels_integration_customercard`, `channels_integration_endusermatcher`, `channels_integration_richmessagesettings`, `channels_integration_monitora`, `channels_integration_appointmentscheduling`, and others
+
+### `botBuilder` - Bot builder
+- `chatbot` - Chatbot configuration and data
+- `marketplace` - Bot marketplace
+- `rasa_management_api` - RASA NLU management
 
 ## Database Schema Documentation
 
@@ -187,6 +296,6 @@ lsof -i :<PORT>
 
 ## Limitations
 
-- Read-only: Only `SELECT` statements allowed
+- Read-only: `SELECT`, `SHOW TABLES`, and `DESCRIBE` are allowed; write operations are blocked
 - Queries timeout after ~30 seconds
 - Large result sets may be truncated
