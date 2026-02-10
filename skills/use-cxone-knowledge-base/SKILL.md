@@ -70,13 +70,18 @@ cxone-kb list -c learnings -l 10
 cxone-kb list -s "feature toggle removal"
 
 # Filter by team, domain, category
-cxone-kb list -t dx -d dx-platform -cat code_quality
+cxone-kb list -t dx_platform -d dx-platform -cat code_quality
 
 # Only verified entries
 cxone-kb list -v
 
 # JSON output for parsing
 cxone-kb list -l 5 -j
+
+# Search, review, and delete outdated entry
+cxone-kb list -s "old process" -l 5
+cxone-kb get entry-12345
+cxone-kb delete entry-12345
 ```
 
 **Available filters:**
@@ -117,9 +122,9 @@ cxone-kb put \
   -c learnings \
   -desc "Feature toggle removal process" \
   -cont "Complete guide to safely removing feature toggles..." \
-  -t dx \
+  -t dx_platform \
   -d dx-platform \
-  -cat process \
+  -cat infrastructure \
   -w DX \
   -r BrandEmbassy/platform-backend
 
@@ -130,13 +135,27 @@ cxone-kb put \
   -desc "Updated description" \
   -cont "Updated content..."
 
-# With source information
+# Store learning after code review with source tracking
 cxone-kb put \
   -c learnings \
-  -desc "Kibana query patterns" \
-  -cont "Useful Kibana queries for debugging..." \
-  -st confluence \
-  -su https://confluence.example.com/page/123
+  -desc "Always use readonly constructor properties in Symfony controllers" \
+  -cont "Controllers should use readonly constructor properties for dependency injection..." \
+  -t dx_platform \
+  -d dx-platform \
+  -cat code_quality \
+  -w DX \
+  -r BrandEmbassy/platform-backend \
+  -st github \
+  -su https://github.com/BrandEmbassy/platform-backend/pull/12345
+
+# Document work completed
+cxone-kb put \
+  -c work_history \
+  -desc "Implemented DELETE endpoint for knowledge base" \
+  -cont "Added full CRUD support to dx-knowledge-base API with DELETE endpoint..." \
+  -t dx_platform \
+  -d dx-platform \
+  -w DX
 ```
 
 **Required fields:**
@@ -146,8 +165,8 @@ cxone-kb put \
 
 **Optional fields:**
 - `-i, --id` - Entry ID (for updates)
-- `-t, --team` - **Team name** (single value like `dx`, `platform`, etc. - NOT tags!)
-- `-d, --domain` - Domain name
+- `-t, --team` - **Team name** (valid: dx_devops, dx_platform, dx_chat, dx_channels, dx_mobile_sdk)
+- `-d, --domain` - Domain name (valid: dx-platform, dx-routing-integration, dx-entity-management-integration, dx-chat, dx-email, VC, IFM, CMA)
 - `-cat, --category` - Category
 - `-w, --workstream` - Workstream (DX, AOR, ESC)
 - `-st, --source-type` - Source type (github, confluence, teams, etc.)
@@ -184,49 +203,6 @@ cxone-kb fields
 
 # Or alias
 cxone-kb options
-```
-
-## Complete Examples
-
-### Example 1: Store Learning After Code Review
-
-```bash
-cxone-kb put \
-  -c learnings \
-  -desc "Always use readonly constructor properties in Symfony controllers" \
-  -cont "Controllers should use readonly constructor properties for dependency injection..." \
-  -t dx \
-  -d dx-platform \
-  -cat code_quality \
-  -w DX \
-  -r BrandEmbassy/platform-backend \
-  -st github \
-  -su https://github.com/BrandEmbassy/platform-backend/pull/12345
-```
-
-### Example 2: Document Work Completed
-
-```bash
-cxone-kb put \
-  -c work_history \
-  -desc "Implemented DELETE endpoint for knowledge base" \
-  -cont "Added full CRUD support to dx-knowledge-base API with DELETE endpoint..." \
-  -t dx \
-  -d dx-platform \
-  -w DX
-```
-
-### Example 3: Find and Delete Outdated Entry
-
-```bash
-# Search for entry
-cxone-kb list -s "old process" -l 5
-
-# Review entry
-cxone-kb get entry-12345
-
-# Delete if outdated
-cxone-kb delete entry-12345
 ```
 
 ## Debugging

@@ -370,7 +370,7 @@ cxone-kb list -c learnings -s "query text" -l 10
 cxone-kb get entry-12345
 
 # Create/update entry
-cxone-kb put -c learnings -desc "..." -cont "..." -t dx
+cxone-kb put -c learnings -desc "..." -cont "..." -t dx_platform
 
 # Delete entry
 cxone-kb delete entry-12345

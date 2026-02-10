@@ -22,7 +22,7 @@ cxone-kb list -c learnings -s "query text" -l 10
 cxone-kb get entry-12345
 
 # Create/update entry
-cxone-kb put -c learnings -desc "..." -cont "..." -t dx
+cxone-kb put -c learnings -desc "..." -cont "..." -t dx_platform -d dx-platform -cat code_quality -w DX
 
 # Delete entry
 cxone-kb delete entry-12345
@@ -42,11 +42,7 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - Experiential (lessons learned, work summaries)
 - Contextual (project-specific insights, team preferences)
 
-**IMPORTANT**: After every successful knowledge base storage operation (using cxone-kb CLI), you MUST send a Teams notification to jiri.bok@nice.com with:
-- Full summary of what was stored/updated
-- Relevant metadata (category, project, tags, etc.)
-- GitHub PR/Issue link if available
-- Appropriate color coding based on type (learnings=blue, work history=green, temporary info=yellow)
+**IMPORTANT**: After every successful knowledge base storage operation (using cxone-kb CLI), you MUST send a Teams notification to jiri.bok@nice.com with full summary, metadata, and GitHub PR/Issue link if available.
 
 ## Memory Collections
 
@@ -61,22 +57,6 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - Team preferences and working styles
 - Architecture decisions and their rationale
 
-**Metadata fields**:
-```json
-{
-  "category": "code_review|architecture|process|team_preference|technical_solution",
-  "source_person": "Name of person who provided the information",
-  "source_type": "user_feedback|code_review|documentation|meeting|observation",
-  "source_url": "REQUIRED: Full GitHub PR/issue URL or 'user:username' for direct requests",
-  "validation_status": "user_approved|claude_inferred|needs_validation",
-  "created_date": "YYYY-MM-DD",
-  "last_updated": "YYYY-MM-DD",
-  "project_context": "platform-backend|general|specific-project-name",
-  "confidence_level": "high|medium|low",
-  "tags": "REQUIRED: Rich comma-separated keywords for discoverability"
-}
-```
-
 ### 2. `temporary_information` Collection
 **Purpose**: Store time-sensitive information with known expiration
 **Retention**: Days to months (with explicit expiration tracking)
@@ -88,19 +68,7 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - Ongoing incidents or investigations
 - Seasonal or event-specific information
 
-**Metadata fields**:
-```json
-{
-  "category": "release_plan|incident|priority|procedure|investigation",
-  "created_date": "YYYY-MM-DD",
-  "expected_expiry": "YYYY-MM-DD",
-  "relevance_period": "days|weeks|months",
-  "source_person": "Name of person who provided the information",
-  "status": "active|deprecated|expired",
-  "urgency": "high|medium|low",
-  "tags": "comma,separated,tags"
-}
-```
+**Special parameter**: `-e, --expires-at`: Expiration date in YYYY-MM-DD format
 
 ### 3. `work_history` Collection
 **Purpose**: Maintain a diary of completed work and challenges
@@ -112,21 +80,16 @@ The long-term memory system serves as Claude's institutional memory, storing kno
 - After major debugging sessions or investigations
 - When learning new technologies or approaches
 
-**Metadata fields**:
-```json
-{
-  "task_type": "feature|bugfix|investigation|refactor|architecture|other",
-  "project": "platform-backend|platform-domain-types|docker|other",
-  "completion_date": "YYYY-MM-DD",
-  "duration_estimate": "hours|days|weeks",
-  "difficulty": "low|medium|high|very_high",
-  "collaborated_with": "Names of people involved",
-  "technologies_used": "comma,separated,technologies",
-  "jira_id": "DE-123456",
-  "pr_urls": "comma,separated,urls",
-  "tags": "comma,separated,tags"
-}
-```
+### Common CLI Parameters (for all collections)
+
+All collections support these parameters via `cxone-kb put`:
+- `-t, --team`: Team name (dx_devops, dx_platform, dx_chat, dx_channels, dx_mobile_sdk)
+- `-d, --domain`: Domain (dx-platform, dx-routing-integration, dx-entity-management-integration, dx-chat, dx-email, VC, IFM, CMA)
+- `-cat, --category`: Category (architecture, code_quality, infrastructure, release_planning)
+- `-w, --workstream`: Workstream (AOR, ESC, DX)
+- `-st, --source-type`: Source type (github, confluence, teams, local_chat, jenkins_dashboard)
+- `-su, --source-url`: Full GitHub PR/issue URL or 'user:username' for direct requests
+- `-r, --repository`: Repository name (e.g., BrandEmbassy/platform-backend)
 
 ## GitHub Context Capture
 
@@ -220,34 +183,15 @@ This ensures all memory content is transparent, reviewable, and editable before 
      -c learnings \
      -desc "Brief description of the learning" \
      -cont "$(cat memory/learnings/path/to/file.md)" \
-     -t dx \
-     -cat code-review \
+     -t dx_platform \
+     -d dx-platform \
+     -cat code_quality \
+     -w DX \
      -st github \
      -su https://github.com/BrandEmbassy/repo/pull/12345
    ```
 
-7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing or updating any record in the knowledge base using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
-
-   **Title**: "🧠 Learning Stored in Knowledge Base"
-   **Message**:
-   ```
-   **Learning Added**: [Brief title]
-
-   **Category**: [category]
-   **Project**: [project_context]
-   **Source**: [source_person or source_type]
-
-   **Summary**: [Full summary of what was stored, including key insights and context]
-
-   **Tags**: [comma,separated,tags]
-
-   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
-   ```
-   **Mentions**: jiri.bok@nice.com
-   **Color**: 0078D7 (blue)
-
-   Use the `send-message-to-teams` skill with these parameters to send the notification.
+7. **Teams Notification** (REQUIRED after successful storage)
 
 #### For CI Environment (Autonomous)
 
@@ -304,10 +248,13 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
      -c learnings \
      -desc "Brief description of the learning" \
      -cont "$(cat memory/learnings/path/to/file.md)" \
-     -t dx \
-     -cat code-review \
+     -t dx_platform \
+     -d dx-platform \
+     -cat code_quality \
+     -w DX \
      -st github \
-     -su https://github.com/BrandEmbassy/repo/pull/12345
+     -su https://github.com/BrandEmbassy/repo/pull/12345 \
+     -r BrandEmbassy/repo
 
    # For updates (use same entry ID to update existing entry)
    cxone-kb put \
@@ -315,14 +262,16 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
      -c learnings \
      -desc "Updated description" \
      -cont "$(cat memory/learnings/path/to/file.md)" \
-     -t dx \
-     -cat code-review \
+     -t dx_platform \
+     -d dx-platform \
+     -cat code_quality \
+     -w DX \
      -st github \
-     -su https://github.com/BrandEmbassy/repo/pull/12345
+     -su https://github.com/BrandEmbassy/repo/pull/12345 \
+     -r BrandEmbassy/repo
    ```
 
-7. **Teams Notification** (REQUIRED after successful storage):
-   Same as step 7 above for interactive sessions - send Teams notification after successful storage.
+7. **Teams Notification** (REQUIRED after successful storage)
 
 ### Adding Work History
 
@@ -367,30 +316,7 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    **Collaboration Notes**: Who helped and how
    ```
 
-7. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing work history using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
-
-   **Title**: "📝 Work History Logged in Knowledge Base"
-   **Message**:
-   ```
-   **Task Completed**: [Task title]
-
-   **Type**: [task_type]
-   **Project**: [project]
-   **Difficulty**: [difficulty]
-   **Duration**: [duration_estimate]
-
-   **Summary**: [Full summary of completed work including objectives, approach, challenges, and solutions]
-
-   **Lessons Learned**: [Key insights]
-
-   [Include JIRA ticket if available: **JIRA**: [jira_id]]
-   [Include PR URLs if available: **PRs**: [pr_urls]]
-   ```
-   **Mentions**: jiri.bok@nice.com
-   **Color**: 28a745 (green)
-
-   Use the `send-message-to-teams` skill with these parameters to send the notification.
+7. **Teams Notification** (REQUIRED after successful storage)
 
 ### Adding Temporary Information
 
@@ -414,29 +340,76 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
    - Set appropriate relevance period
    - Include review reminders if needed
 
-5. **Teams Notification** (REQUIRED after successful storage):
-   After successfully storing temporary information using cxone-kb CLI, you MUST send a Teams notification using the `send-message-to-teams` skill:
+5. **Teams Notification** (REQUIRED after successful storage)
 
-   **Title**: "⏰ Temporary Information Added to Knowledge Base"
-   **Message**:
-   ```
-   **Information Added**: [Brief title]
+### Teams Notification Templates
 
-   **Category**: [category]
-   **Urgency**: [urgency]
-   **Expires**: [expected_expiry]
-   **Relevance**: [relevance_period]
+After successfully storing any record in the knowledge base, send a Teams notification using the `send-message-to-teams` skill:
 
-   **Summary**: [Full summary of the temporary information including context and action items]
+#### For Learnings
+**Title**: "🧠 Learning Stored in Knowledge Base"
+**Color**: 0078D7 (blue)
+**Message Template**:
+```
+**Learning Added**: [Brief title]
 
-   **Status**: [status]
+**Category**: [category]
+**Project**: [project_context]
+**Source**: [source_person or source_type]
 
-   [Include GitHub PR/Issue link if available: **Source**: [PR/Issue URL]]
-   ```
-   **Mentions**: jiri.bok@nice.com
-   **Color**: ffc107 (yellow)
+**Summary**: [Full summary of what was stored, including key insights and context]
 
-   Use the `send-message-to-teams` skill with these parameters to send the notification.
+**Tags**: [comma,separated,tags]
+
+[If GitHub link available:]
+**Source**: [PR/Issue URL]
+```
+**Mentions**: jiri.bok@nice.com
+
+#### For Work History
+**Title**: "📝 Work History Logged in Knowledge Base"
+**Color**: 28a745 (green)
+**Message Template**:
+```
+**Task Completed**: [Task title]
+
+**Type**: [task_type]
+**Project**: [project]
+**Difficulty**: [difficulty]
+**Duration**: [duration_estimate]
+
+**Summary**: [Full summary of completed work including objectives, approach, challenges, and solutions]
+
+**Lessons Learned**: [Key insights]
+
+[If JIRA available:]
+**JIRA**: [jira_id]
+
+[If PRs available:]
+**PRs**: [pr_urls]
+```
+**Mentions**: jiri.bok@nice.com
+
+#### For Temporary Information
+**Title**: "⏰ Temporary Information Added to Knowledge Base"
+**Color**: ffc107 (yellow)
+**Message Template**:
+```
+**Information Added**: [Brief title]
+
+**Category**: [category]
+**Urgency**: [urgency]
+**Expires**: [expected_expiry]
+**Relevance**: [relevance_period]
+
+**Summary**: [Full summary of the temporary information including context and action items]
+
+**Status**: [status]
+
+[If GitHub link available:]
+**Source**: [PR/Issue URL]
+```
+**Mentions**: jiri.bok@nice.com
 
 ### Retrieving Memory
 
@@ -445,8 +418,8 @@ When running in CI (GitHub Actions), follow this autonomous workflow:
 # Semantic search across all learnings
 cxone-kb list -c learnings -s "description of current problem or context" -l 5
 
-# Filter by category
-cxone-kb list -c learnings -s "search terms" -cat code_review -l 3
+# Filter by category (valid: architecture, code_quality, infrastructure, release_planning)
+cxone-kb list -c learnings -s "search terms" -cat code_quality -l 3
 ```
 
 #### Checking Work History
@@ -589,23 +562,27 @@ Always validate input parameters at the API boundary (controller/endpoint level)
 `api validation`, `input validation`, `security`, `defense in depth`, `api boundary`,
 `controller validation`, `service layer`, `best practice`, `jane_doe`, `platform-backend`"
 
-Metadata: {
-  "category": "code_review",
-  "source_person": "Jane Doe",
-  "source_type": "code_review",
-  "source_url": "https://github.com/BrandEmbassy/platform-backend/pull/15432",
-  "validation_status": "user_approved",
-  "confidence_level": "high",
-  "project_context": "platform-backend",
-  "tags": "api_validation,input_validation,security,defense_in_depth,api_boundary,best_practice,jane_doe"
-}
+Storage command:
+```bash
+cxone-kb put \
+  -c learnings \
+  -desc "API Input Validation Best Practice" \
+  -cont "$(cat memory/learnings/api-validation.md)" \
+  -t dx_platform \
+  -d dx-platform \
+  -cat code_quality \
+  -w DX \
+  -st github \
+  -su https://github.com/BrandEmbassy/platform-backend/pull/15432 \
+  -r BrandEmbassy/platform-backend
+```
 ```
 
 ### Work History Entry
 ```
 Document: "Feature Toggle Removal - Thread Focus API
 
-**Source**: https://github.com/BrandEmbassy/platform-backend/pull/19845 (or user:jiri-bok if direct request)
+**Source**: https://github.com/BrandEmbassy/platform-backend/pull/19845
 **Objective**: Remove 'thread-focus-api' feature toggle from platform-backend after full rollout
 **Approach**: Systematic removal of toggle infrastructure while hardcoding to enabled state
 **Challenges**:
@@ -624,26 +601,28 @@ Document: "Feature Toggle Removal - Thread Focus API
 `feature_toggle`, `cleanup`, `refactor`, `thread_focus_api`, `platform-backend`,
 `test_snapshots`, `toggle_removal`, `hardcoding`, `grep`, `systematic_removal`"
 
-Metadata: {
-  "task_type": "feature",
-  "project": "platform-backend",
-  "completion_date": "2024-01-20",
-  "duration_estimate": "days",
-  "difficulty": "medium",
-  "source_url": "https://github.com/BrandEmbassy/platform-backend/pull/19845",
-  "jira_id": "DE-123456",
-  "technologies_used": "php,phpunit,grep",
-  "tags": "feature_toggle,cleanup,refactor,thread_focus_api,test_snapshots,toggle_removal"
-}
+Storage command:
+```bash
+cxone-kb put \
+  -c work_history \
+  -desc "Feature Toggle Removal - Thread Focus API" \
+  -cont "$(cat memory/work-history/thread-focus-api-removal.md)" \
+  -t dx_platform \
+  -d dx-platform \
+  -cat infrastructure \
+  -w DX \
+  -st github \
+  -su https://github.com/BrandEmbassy/platform-backend/pull/19845 \
+  -r BrandEmbassy/platform-backend
+```
 ```
 
 ## Collection Management
 
 Collections in the dx-knowledge-base are managed through the backend service. The cxone-kb CLI tool provides access to the following collections:
 
-### Available Collections
+### Available Collections (via cxone-kb CLI)
 - **learnings** - Validated knowledge and insights for reuse
-- **code_reviews** - Code review insights and best practices
 - **temporary_information** - Time-sensitive information with expiration
 - **work_history** - Diary of completed work and challenges
 
