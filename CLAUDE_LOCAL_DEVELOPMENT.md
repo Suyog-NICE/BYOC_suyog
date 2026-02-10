@@ -290,7 +290,7 @@ gh pr create --title "Title" --body "Your content only"  # ❌ BAD
 
 When you finish a significant amount of work, like creating a PR, post an update in a JIRA comment. Ask if you don't know the ID.
 
-After you create a PR OR push up a change, run the `gh pr checks --watch` command to wait for the checks to pass. Then give me the URL. If a PR doesn't exist yet for this branch, ask me if you should create one. 
+After you create a PR OR push up a change, run the `gh pr checks --watch` command to wait for the checks to pass. Then give me the URL. If a PR doesn't exist yet for this branch, ask me if you should create one. Note: SonarQube check results can be ignored when waiting for CI — they are informational and should not block PR readiness.
 
 If you create a plan that has multiple parts that can be done in parallel, then create sub-agents to execute them in parallel rather than doing everything serially.
 
