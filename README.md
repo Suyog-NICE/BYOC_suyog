@@ -3,10 +3,11 @@ This repo contains context and settings for using Claude Code for multi-repo DX 
 
 ## Setup
 
-1. Install claude-code CLI tool
+1. Install Claude Code CLI tool using the native installer (recommended):
 ```sh
-npm install -g @anthropic-ai/claude-code
+curl -fsSL https://claude.ai/install.sh | bash
 ```
+> **Migrating from npm?** Native installation is now available and everyone should switch to it. If you previously installed via `npm install -g @anthropic-ai/claude-code`, remove it first with `npm uninstall -g @anthropic-ai/claude-code` before running the native installer above.
 2. Follow setup steps at https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/local-environment.md#aws-cli-and-aws-sdk to have your aws config setup correctly
 3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` and `~/.aws/config` files. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
 4. Install [aws-vault](https://github.com/99designs/aws-vault)
@@ -454,10 +455,84 @@ Simply open new terminal windows/tabs and run `claude` in each.
 
 #### 3. Claude Teams (Coordinated Parallel Work)
 
-When you need multiple agents working together with coordination:
-- **Documentation**: https://code.claude.com/docs/en/agent-teams
-- **Benefits**: Built-in agent coordination, task distribution, communication
-- **Use when**: Multiple agents need to collaborate on related work
+When you need multiple agents working together with coordination, Claude Teams lets you spawn and orchestrate a group of agents from a single "team lead" conversation.
+
+**Official documentation**: https://docs.anthropic.com/en/docs/claude-code/teams
+
+**Prerequisite**: Claude Teams requires tmux because each teammate agent runs in its own tmux pane. Start Claude inside tmux by running:
+```sh
+./start-claude.sh
+```
+
+##### How Claude Teams Work
+
+When you ask Claude to use a team, the following happens:
+
+1. **Team creation**: A team is created with a shared task list. Your Claude session becomes the "team lead."
+2. **Agent spawning**: The team lead spawns teammate agents using the `Task` tool. Each teammate runs as a separate Claude process (in a tmux pane) with its own conversation context.
+3. **Task assignment**: Work is organized through a shared task list. Tasks can have dependencies (`blockedBy`/`blocks`) and owners.
+4. **Inter-agent messaging**: Agents communicate via `SendMessage`. Messages are delivered to the recipient's mailbox and processed when the recipient starts its next turn.
+5. **Turn-based execution**: Each agent operates in "turns" — one turn is a complete agentic loop (receive input → think → call tools → respond → go idle). Agents go idle between turns and wake up when new messages arrive.
+6. **Shutdown**: When work is done, the team lead sends shutdown requests and cleans up the team.
+
+##### Message Delivery Mechanics
+
+Understanding how messages are delivered is important for designing effective multi-agent workflows:
+
+- **Batched delivery**: When multiple messages are queued for an agent, they are all delivered together in a single turn. The agent does not wake up separately for each message.
+- **Idle agents**: An idle agent wakes up when a message arrives. If several messages arrive in quick succession (within a few seconds), the system batches them into one turn.
+- **Busy agents**: If an agent is mid-turn when messages arrive, those messages are queued and delivered at the start of the agent's next turn.
+- **Automatic idle notifications**: After every turn, an agent automatically sends an idle notification to the team lead. This is normal and expected — idle just means "waiting for input."
+
+##### Prompt Engineering for Teams — The Most Important Step
+
+**The quality of your team's output is directly proportional to the quality of your team lead prompt.** This is where most of the thinking should happen.
+
+A well-designed prompt should include:
+- **Clear role definitions** for each agent the team lead will spawn
+- **Explicit communication topology** — which agents talk to which (not every agent needs to know about every other agent)
+- **Specific model selection** — you can tell the team lead which models to use for each agent (e.g., `sonnet` for straightforward tasks, `opus` for complex reasoning, `haiku` for quick/cheap tasks)
+- **Task decomposition strategy** — how work should be broken down and distributed
+- **Coordination protocol** — when agents should report back, what constitutes "done"
+- **Error handling guidance** — what to do when an agent gets stuck
+
+**Invest time in your prompt.** It is significantly better to spend extra time refining your team lead prompt — ensuring agents have detailed understanding of their roles, clear boundaries, and well-defined communication patterns — than to rush into execution and spend twice that time trying to untangle a sub-optimal result. An agent that doesn't understand its role will produce work that needs to be redone.
+
+That said, don't let perfectionism prevent experimentation. Start with a simple team (2-3 agents), observe how they interact, and iterate on your prompts based on what you learn. Each run teaches you something about effective agent coordination.
+
+##### Practical Tips
+
+- **Start small**: Try a 2-agent team before attempting complex multi-agent workflows
+- **Be explicit about names**: Agents communicate by name (e.g., `recipient: "researcher"`). Hardcode these in your prompt rather than relying on discovery for simple topologies
+- **Model selection matters**: Tell the team lead which models to use — `sonnet` is fast and capable for most tasks, `opus` for tasks requiring deep reasoning, `haiku` for lightweight/cheap operations
+- **Monitor via idle notifications**: The team lead receives idle notifications after every teammate turn. These include a summary of what the agent did (e.g., `[to beta] Round 1: First riddle sent`)
+- **Use the task list**: Create tasks with clear descriptions, assign owners, and set dependencies. This gives structure to parallel work
+- **Agents can't hear your thoughts**: The team lead must use `SendMessage` to communicate with teammates — plain text output is only visible to the user, not to other agents
+
+##### Examples
+
+**Simple example — no dependencies, agents talk to each other:**
+
+```
+You are a team lead agent. Lead a team of 2 agents which will ask short
+riddles to each other. They will go at it for 3 rounds. Report back the
+result. Use sonnet models for both agents.
+```
+
+This creates two agents that message each other directly in a ping-pong pattern. The team lead orchestrates startup, monitors progress via idle notifications, and collects the final summary. No task dependencies needed — the agents coordinate purely through messaging.
+
+**Complex example — dependencies between agents:**
+
+```
+Create a team of 3 agents: one to research the current authentication flow,
+one to draft the new OAuth implementation, and one to write tests.
+Use sonnet for the researcher and test writer, opus for the implementer.
+The implementer should wait for the researcher's findings before starting.
+```
+
+Here the team lead creates task dependencies so the implementer is blocked until the researcher completes. The test writer can start in parallel with the implementer or wait for the implementation — the team lead decides based on context.
+
+In both cases, Claude handles team creation, task setup, agent spawning, and coordination. Your job is to describe the goal, the roles, and any constraints clearly enough that the agents can work autonomously.
 
 #### 4. SUPERVISOR Mode with Git Worktrees (Advanced)
 
