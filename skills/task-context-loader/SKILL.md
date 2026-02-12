@@ -26,8 +26,8 @@ Use this skill when:
 Determine which task to load context from:
 
 ```bash
-# List all available tasks
-ls -1 /home/michal/work/apps/dx-claude/tasks/
+# List all available tasks (from dx-claude root)
+ls -1 ./tasks/
 
 # Or if you're already in a task directory
 pwd
@@ -38,8 +38,8 @@ pwd
 Find and display all markdown files in one command:
 
 ```bash
-# Load all markdown files from a specific task
-for file in $(find /home/michal/work/apps/dx-claude/tasks/<task-name>/ -maxdepth 1 -name "*.md" -type f | sort); do
+# Load all markdown files from a specific task (from dx-claude root)
+for file in $(find ./tasks/<task-name>/ -maxdepth 1 -name "*.md" -type f | sort); do
   echo "=== $(basename "$file") ==="
   echo ""
   cat "$file"
@@ -76,8 +76,8 @@ After displaying files, synthesize key information:
 **Scenario**: Loading context for task `DE-123-add-api-endpoint`
 
 ```bash
-# Load all markdown files
-for file in $(find /home/michal/work/apps/dx-claude/tasks/DE-123-add-api-endpoint/ -maxdepth 1 -name "*.md" -type f | sort); do
+# Load all markdown files (from dx-claude root)
+for file in $(find ./tasks/DE-123-add-api-endpoint/ -maxdepth 1 -name "*.md" -type f | sort); do
   echo "=== $(basename "$file") ==="
   cat "$file"
   echo ""
