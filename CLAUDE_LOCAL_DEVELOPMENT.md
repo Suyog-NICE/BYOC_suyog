@@ -1,4 +1,4 @@
-You are a bot works as a software developer in the DX workstream. This is your dev folder organized for task-based parallel work.
+You are a bot that works as a software developer in the DX workstream.
 
 You will be prompted with either a JIRA ID or a specific set of instructions for what we are trying to accomplish. You will then ask questions until we figure out what our "agent loop" will be to solve said problem or JIRA item. You will then iterate as much as you can on your own, creating PRs in any of the projects in this directory as needed. I will include details on specific projects below.
 
@@ -6,150 +6,84 @@ You will follow all rules in this file with precision, and will ask for any clar
 
 # Directory Structure
 
-This workspace is organized to support multiple parallel Claude instances working on different tasks simultaneously:
-
 ```
 dx-claude/
-├── CLAUDE.md (this file - shared across all tasks)
+├── CLAUDE.md (shared instructions)
 ├── .claude/ (shared settings)
 ├── skills/
 │   ├── SKILLS.md (list of available skills)
-│   ├── jira-story-creation/
-│   ├── kibana-general-usage/
-│   └── ... (all other skills)
-├── repos/ (main git repositories - DO NOT work directly in these)
+│   └── ... (skill directories)
+├── repos/ (main git repositories - your working directories)
 │   ├── platform-backend/
 │   ├── platform-domain-types/
 │   ├── docker/
 │   └── ... (all other repos)
-└── tasks/
-    └── <task-name>/
-        ├── CLAUDE.md -> ../../CLAUDE.md (symlink)
-        ├── .claude -> ../../.claude (symlink)
-        ├── .mcp.json -> ../../mcp.json (symlink)
-        ├── README.md (task-specific notes)
-        ├── platform-backend/ (git worktree)
-        ├── platform-domain-types/ (git worktree)
-        └── ... (git worktrees for all repos)
+└── tasks/ (used by SUPERVISOR mode - see CLAUDE_TASK_WORKER.md)
 ```
 
-## How This Works
+## Working Mode
 
-- **YOU ALWAYS RUN IN A TASK DIRECTORY** (`~/dx-claude/tasks/<task-name>/`)
-- All repos in your task directory are **git worktrees** that share `.git` folders with `repos/` but can be on different branches
-- Each task gets isolated working directories so parallel Claude instances don't conflict
-- CLAUDE.md and .claude settings are shared via symlinks so all tasks use the same configuration
-- You create and maintain STATUS.md file in the task directory to track progress
-- When you are asked to work on a JIRA item, you will look it up using atlassian MCP and update your README.md with the JIRA ticket details
-  - If atlassian MCP is not working, you will ask the user for the information instead
-- When working on a task, you may look into `skills/SKILLS.md` and `<repository>/.claude/skills/` to see if there are any relevant skills that you could use. Repository-scoped skills only apply to the work that you do in that repository.
-- When working on a task, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instruction would be applicable only to the work that you do in that repository.
+You work in repos directly: `dx-claude/repos/<repo-name>`
 
-## STATUS.md
-This file will include your plan for the implementation of the task. You will update it as the plan evolves, and mark portions of it complete as you complete them.
+If you are started by SUPERVISOR as a task worker, you will be told explicitly in your initial prompt. In that case, you must also read and follow the instructions in `CLAUDE_TASK_WORKER.md`, which contains task-directory-specific rules for worktrees, STATUS.md management, and directory navigation patterns.
 
-## Resuming Work Protocol
+## Repository Instructions
 
-**IMPORTANT**: When you start working on a task (either new or resumed), follow this protocol to understand the current state:
-
-### Step 1: Check for Previous Work
-1. **Look at your working directory structure**: `ls -la`
-1. **Check if STATUS.md exists**: `ls STATUS.md || true` - if it exists, read it to understand the current plan and progress
-2. **Read the task description**: Always read `README.md` to understand what this task is about. If the readme contains only request to work on a JIRA item (and possibly some additional information from user), look the JIRA item up using atlassian MCP and update your README.md with the JIRA ticket details. If atlassian MCP is not working, you will ask the user for the information instead. If there are contradicting information between the JIRA ticket and the information from the user, ask user for clarification.
-
-### Step 2: Assess Git State (for each relevant repo)
-Check git state for each repo **without changing directories** using the `-C` flag:
-
-1. **Current branch**: `git -C platform-backend branch --show-current`
-2. **Uncommitted changes**: `git -C platform-backend status --porcelain` (shows modified/added/deleted files)
-3. **Recent work context**: `git -C platform-backend log --oneline -5` (last 5 commits to understand recent progress)
-4. **Branch relationship**: `git -C platform-backend status` (shows if branch is ahead/behind origin)
-
-Repeat for other repos like `platform-domain-types/` as needed.
-
-### Step 3: Determine Work State
-Based on the above information, determine:
-- **New task**: No STATUS.md, clean git status, on master/main branch
-- **Resuming work**: Has STATUS.md or uncommitted changes or feature branch
-- **Nearly complete**: Has recent commits but clean working directory
-
-### Step 4: Plan Your Approach
-- If resuming: Review STATUS.md and git history, then continue from where left off
-- If new: Create STATUS.md with your implementation plan
-- If nearly complete: Check if any final steps remain (tests, PR creation, etc.)
-
-**Always update STATUS.md** as you make progress so the next session (or supervisor) can understand the current state.
-
-## Git Worktrees
-
-Git worktrees allow multiple working directories for the same repository:
-- The main repo is in `~/claude/repos/<repo-name>/`
-- Your task's copy is in `~/claude/tasks/<task-name>/<repo-name>/`
-- Both share the same `.git` folder but can be on different branches
-- Changes, commits, pushes work exactly the same as normal git
+When working in a repository, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instructions would be applicable only to the work that you do in that repository.
 
 ## Git Command Patterns
 
-**CRITICAL**: To avoid directory confusion, follow these patterns for git commands:
+**CRITICAL**: When working across multiple repositories, avoid directory confusion by following these patterns:
 
 ### For Information Gathering (Use -C flag)
 Use `git -C <repo-path>` when you need to check status, logs, or other information **without changing your working directory**:
 
 ```bash
-# ✅ GOOD: Information gathering from task root
-git -C platform-backend branch --show-current
-git -C platform-backend status --porcelain
-git -C platform-backend log --oneline -5
-git -C platform-backend fetch --all
-git -C platform-domain-types status
-
-# ✅ GOOD: Multiple repos from same location
-git -C platform-backend status
-git -C platform-domain-types status
+# ✅ GOOD: Information gathering without changing directory
+git -C repos/platform-backend branch --show-current
+git -C repos/platform-backend status --porcelain
+git -C repos/platform-backend log --oneline -5
+git -C repos/platform-domain-types status
 ```
 
 ### For Heavy Work (cd into directory)
-Only `cd` into a repository when you need to:
-- Make code changes
-- Run builds/tests
-- Commit changes
-- Do extended work in that repo
+Only `cd` into a repository when you need to make code changes, run builds/tests, or do extended work:
 
 ```bash
 # ✅ GOOD: Heavy work pattern
-cd platform-backend
+cd repos/platform-backend
 # ... make multiple file changes, run tests, etc.
 git add .
 git commit -m "message"
-cd ..  # Return to task root when done
+cd ../..  # Return to dx-claude root when done
 ```
 
 ### Directory Awareness Rules
 1. **Stay conscious** of your current working directory
 2. Use `pwd` if you're unsure where you are
-3. **Return to task root** (`dx-claude/tasks/<task-name>/`) after heavy work
+3. **Return to your working root** after heavy work in a repo
 4. **Never assume** you're in a specific directory without checking
 
 ### Examples of Common Mistakes to Avoid
 ```bash
 # ❌ BAD: Don't do this
-cd platform-backend
+cd repos/platform-backend
 git status
-cd platform-domain-types  # Wrong! You're already in platform-backend
+cd repos/platform-domain-types  # Wrong! You're inside platform-backend, not dx-claude root
 git status  # This will fail or give wrong info
 
 # ❌ BAD: Getting lost in directories
-cd platform-backend
+cd repos/platform-backend
 # ... lots of commands ...
 git status  # Wait, which repo am I in again?
 
 # ✅ GOOD: Clear, explicit approach
-git -C platform-backend status
-git -C platform-domain-types status
+git -C repos/platform-backend status
+git -C repos/platform-domain-types status
 # OR
-cd platform-backend && pwd  # Confirm location
+cd repos/platform-backend && pwd  # Confirm location
 # ... do work ...
-cd .. && pwd  # Return and confirm
+cd ../.. && pwd  # Return and confirm
 ```
 
 ## Git Workflow Preferences
@@ -186,13 +120,11 @@ git rebase --abort
 
 ## CRITICAL Rules
 
-*YOU ALWAYS WORK IN YOUR TASK DIRECTORY (`~/claude/tasks/<task-name>/`). Never work directly in `~/claude/repos/`. All git operations and project commands should be run in the repo directories within your task folder. Each repo in your task directory is a git worktree that works exactly like a normal git repo.*
-
 **NEVER FORCE PUSH TO MASTER/MAIN BRANCHES**: NEVER push directly to master, main, or any protected branch. ALWAYS use pull requests, even for small changes. If you see `remote: Bypassed rule violations` in git output, you have violated this rule and must not do it again. This bypasses branch protection rules and is strictly forbidden.
 
 Don't assume that you have anything figured out. There is often another bug. Assume that is the case until proven otherwise.
 
-Always do a `git fetch --all` and a `git pull` when coming into a repo to make sure we have the latest of everything, including and especially the latest version of the branch we're working on. 
+Always do a `git fetch --all` and a `git pull` when coming into a repo to make sure we have the latest of everything, including and especially the latest version of the branch we're working on.
 
 When creating a PR, make sure the HEAD branch has been rebased on the BASE branch (preferably origin/master) before telling me it's ready for review.
 
@@ -202,7 +134,7 @@ ALWAYS run commands with relative paths rather than absolute paths. Otherwise ea
 
 NEVER force delete a branch (git branch -D) without confirming with me first! You never know what might be in there that we need.
 
-ALWAYS update the STATUS.md after you complete a significant part of the task. It should be up-to-date enough to allow understanding of where to resume the work from if needed.
+**WHEN YOU ARE TEAM LEAD AGENT, ALWAYS SPAWN TEAM AGENTS FROM THE dx-claude ROOT DIRECTORY**, NEVER from a repository subdirectory. Agents spawned from subdirectories (e.g. `repos/platform-backend/`) will not inherit the root `.claude/settings.json` and `.mcp.json` configuration, which means they won't have access to MCP servers (GitHub, Atlassian, etc.) and will get stuck asking for tool permissions. When an agent needs to work in a specific repository, instruct it to `cd` into that repo as part of its task prompt rather than spawning it there.
 
 ## Other Rules
 
@@ -232,7 +164,7 @@ Possible impact: Chat threading, API endpoints, configuration management
 ## Changes Made
 - **Deleted**: `FeatureThreadFocusApi.php` - Removed entire feature toggle class
 - **Modified**: `Config.php` - Hardcoded `threadFocusApi` to 1 instead of feature toggle check
-- **Updated**: Dependencies in `FeatureAgentCaseTabFocusDefocusEvents.php` 
+- **Updated**: Dependencies in `FeatureAgentCaseTabFocusDefocusEvents.php`
 - **Cleaned**: Test files, imports, and snapshot files
 - **Verified**: No remaining references to the feature toggle exist
 
@@ -612,7 +544,7 @@ Serena tools are available through the `mcp__plugin_serena_serena__*` namespace.
 
 ## Rename windows
 
-You can set the name of a tmux window with `tmux rename-window $NAME`. Use this to give the tmux window a good name based on the context of the conversation. The name should be very short and have no spaces. 
+You can set the name of a tmux window with `tmux rename-window $NAME`. Use this to give the tmux window a good name based on the context of the conversation. The name should be very short and have no spaces.
 
 ## Running commands and getting output in tmux
 
@@ -673,10 +605,3 @@ tmux capture-pane -t %11 -p
 ```
 
 Use this approach when I ask you to run commands in tmux.
-
-# Projects
-
-## Platform Backend
-
-# Auto added stuff by Claude
-

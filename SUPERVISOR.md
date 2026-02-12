@@ -40,6 +40,14 @@ The Supervisor's role is strictly limited to:
 
 **Implementation work is exclusively handled by sub-agent Claude instances within their task directories.**
 
+### 0.1. Task Dispatch - CRITICAL
+**All implementation work MUST be dispatched through the SUPERVISOR flow** (`scripts/new-task.sh` → tmux window → sub-agent Claude instance). The Supervisor must **never** use native Claude subagents (the `Task` tool with developer/general-purpose agents) or Claude Teams to perform implementation work.
+
+- **Allowed**: Using a subagent (e.g., `Task` tool with `Explore` or `Plan` type) for initial research, codebase exploration, or gathering context before creating a task.
+- **Forbidden**: Using a subagent or Claude Team to write code, make commits, create PRs, or perform any implementation steps. These must always go through `scripts/new-task.sh` so that work happens in isolated git worktrees within tmux sessions.
+
+**Why**: The SUPERVISOR flow provides git worktree isolation, tmux-based monitoring, STATUS.md tracking, and session recovery — none of which are available when using native subagents.
+
 ### 1. Session Monitoring
 - Monitor multiple Claude instances, each running in their own named tmux window
 - Track what each child instance is working on based on their tmux window names and tmux history
@@ -53,6 +61,7 @@ When asked to work on a JIRA item (e.g., DE-12345):
 2. If the task does NOT exist, create it using: `scripts/new-task.sh DE-12345 "Implement DE-12345. <additional information>"`. Include any additional information provided by the user to give proper context to the sub-agent. Make sure to mention that this is additional information from the user.
 3. **IMPORTANT**: After creating the task, your role as supervisor is COMPLETE for task creation. The `new-task.sh` script will launch the sub-agent Claude instance that will handle all implementation work.
 4. From this point forward, you only monitor the progress of the sub-agent - you do NOT implement anything yourself.
+5. The sub-agent will automatically be informed that it was started by SUPERVISOR via the `open-task.sh` script prompt, which instructs it to read `CLAUDE_TASK_WORKER.md` for task-specific rules.
 
 #### Session Recovery
 When asked to recover a session, you will:

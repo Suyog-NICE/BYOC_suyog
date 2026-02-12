@@ -51,6 +51,7 @@ mkdir -p "$TASK_DIR"
 # Create symlinks to shared resources
 echo "Creating symlinks..."
 ln -sf "../../CLAUDE.md" "$TASK_DIR/CLAUDE.md"
+ln -sf "../../CLAUDE_TASK_WORKER.md" "$TASK_DIR/CLAUDE_TASK_WORKER.md"
 ln -sf "../../.claude" "$TASK_DIR/.claude"
 ln -sf "../../.mcp.json" "$TASK_DIR/.mcp.json"
 ln -sf "../../protocols" "$TASK_DIR/protocols"

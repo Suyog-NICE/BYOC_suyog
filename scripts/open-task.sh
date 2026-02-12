@@ -127,7 +127,7 @@ tmux select-window -t "$task_name"
 
 # wait for claude subagent to initialize
 sleep 2
-tmux send-keys -t 0 "You are subagent working on task $task_name. First understand current status of the task using the Resuming Work Protocol and then proceed with implementation."
+tmux send-keys -t 0 "You have been started by SUPERVISOR as a task worker for task $task_name. Read CLAUDE_TASK_WORKER.md for task-specific instructions, then follow the Resuming Work Protocol to understand the current status and proceed with implementation."
 sleep 1
 tmux send-keys -t 0 Enter
 
