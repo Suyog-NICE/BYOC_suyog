@@ -1,39 +1,64 @@
 # Complete Workflow Example
 
-This document provides a detailed walkthrough of the task-implementation-simple workflow from start to finish.
+This document provides a detailed walkthrough of the task-implementation-simple workflow from start to finish, aligned with the [SKILL.md workflow steps](../SKILL.md#workflow-steps).
 
 ## Scenario
 
 **User Request:**
 "Implement a new API endpoint for user preferences using this workflow."
 
-## Setup Phase
+## Step 0: Setup Phase (Prerequisites)
 
-**Agent Response:**
+**Agent Actions:**
+1. ✅ Verify task directory exists (e.g., `tasks/user-preferences-api/`)
+2. ✅ Read repository guidelines: `repos/platform-backend/CLAUDE.md`
+3. ✅ Create `README.md` with task description
+4. ✅ Create `STATUS.md` with initial plan
+
+**Agent Response to User:**
 ```
-I'll implement this using the task-implementation-simple workflow with automated review.
+I'll implement this using the task-implementation-simple workflow.
 
-Creating TODO list:
-- Iteration 1: Developer implementation
-- Iteration 1: Code review
-- Iteration 2: Fix issues (if needed)
-- Iteration 2: Code review
-- Iteration 3: Final fixes (if needed)
-- Iteration 3: Final review
-- Request user input
+Setup completed:
+- Task directory: tasks/user-preferences-api/
+- Repository guidelines read: repos/platform-backend/CLAUDE.md
+- README.md created with task description
+- STATUS.md created with implementation plan
 
-Launching Developer agent for initial implementation...
+Starting iteration cycle (max 3 iterations)...
 ```
 
-## Iteration 1: Initial Implementation
-
-**Developer Agent Prompt (Full):**
+**STATUS.md (Initial):**
 ```markdown
-Implement the following task: Create a new API endpoint for user preferences
+# Implementation Plan: User Preferences API Endpoint
+
+## Current Status: In Progress - Iteration 1
+
+## Plan
+1. [ ] Create GET /api/v1/users/{userId}/preferences endpoint
+2. [ ] Implement business logic in preferencesService
+3. [ ] Add error handling for invalid user IDs
+4. [ ] Write unit tests (success + error cases)
+5. [ ] Code review
+6. [ ] Address review feedback if needed
+
+## Iterations
+### Iteration 1: Initial Implementation
+Status: In progress
+```
+
+## Step 1: Developer Agent - Initial Implementation
+
+**Task Tool Call:**
+```xml
+<invoke name="Task">
+  <parameter name="subagent_type">developer</parameter>
+  <parameter name="description">Implement user preferences API</parameter>
+  <parameter name="prompt">Implement the following task: Create a new API endpoint for user preferences
 
 Focus on:
 - Simple, straightforward implementation
-- Test coverage for all changes
+- Comprehensive test coverage
 - Following existing patterns in the codebase
 
 Specific requirements:
@@ -42,10 +67,11 @@ Specific requirements:
 - Include proper error handling for invalid user IDs
 - Add unit tests for success and error cases
 
-Do not mark this task as complete - return your implementation for review.
+Do not mark this task as complete - this is iteration 1 of a code review cycle.</parameter>
+</invoke>
 ```
 
-**Sample Developer Output:**
+**Developer Agent Output:**
 ```
 I've implemented the user preferences endpoint:
 
@@ -64,24 +90,39 @@ Implementation details:
 The code follows existing patterns from the users endpoint.
 ```
 
-**Code-Reviewer Agent Prompt (Full):**
+**Orchestrating Agent Updates STATUS.md:**
 ```markdown
-Review the implementation completed by the Developer agent.
+### Iteration 1: Initial Implementation
+Status: Complete - sent for review
+Developer output: Implemented endpoint with 5 unit tests
+Files: preferences.ts, preferencesService.ts, preferences.test.ts
+```
 
-Provide specific, actionable feedback on:
+## Step 2: Code-Reviewer Agent - Review
+
+**Task Tool Call:**
+```xml
+<invoke name="Task">
+  <parameter name="subagent_type">code-reviewer</parameter>
+  <parameter name="description">Review user preferences API</parameter>
+  <parameter name="prompt">Review the implementation completed by the Developer agent.
+
+Output format:
+- If satisfactory: 'APPROVED: [brief summary of what works well]'
+- If needs changes: 'CHANGES NEEDED: [numbered list with Issue/Why/Fix for each]'
+
+Focus on real issues (bugs, missing tests, security), not nitpicks.
+
+Review criteria:
 - Code quality and maintainability
 - Test coverage and edge cases
 - Potential bugs or issues
-- Adherence to codebase patterns
-
-Output format:
-- If approved: 'APPROVED: Implementation looks good.'
-- If needs changes: 'CHANGES NEEDED:' followed by numbered list of specific issues
-
-Be thorough but practical - focus on real issues, not nitpicks.
+- Security concerns
+- Adherence to codebase patterns</parameter>
+</invoke>
 ```
 
-**Sample Code-Reviewer Feedback:**
+**Code-Reviewer Agent Output (subagent_type: code-reviewer):**
 ```
 CHANGES NEEDED:
 
@@ -103,11 +144,29 @@ CHANGES NEEDED:
 All issues are fixable and not architectural. Continue to iteration 2.
 ```
 
-## Iteration 2: Addressing Feedback
+**Orchestrating Agent Actions:**
+- Checks output: No "APPROVED" string found → Continue to Step 3
+- Updates STATUS.md with Code-Reviewer feedback
 
-**Developer Agent Prompt with Feedback:**
+**STATUS.md Update:**
 ```markdown
-Address the following code review feedback (Iteration 2 of 3):
+### Iteration 1: Code Review
+Status: Complete - changes needed
+Code-Reviewer feedback:
+1. Missing error handling for database failures
+2. Incomplete test coverage (no database failure test)
+3. Inconsistent variable naming (userId vs user_id)
+Decision: Proceed to iteration 2 to address feedback
+```
+
+## Step 3: Developer Agent - Fix Issues (Iteration 2)
+
+**Task Tool Call (with verbatim feedback):**
+```xml
+<invoke name="Task">
+  <parameter name="subagent_type">developer</parameter>
+  <parameter name="description">Fix Code-Reviewer issues</parameter>
+  <parameter name="prompt">Fix issues from Code-Reviewer (Iteration 2/3):
 
 CHANGES NEEDED:
 
@@ -127,10 +186,11 @@ CHANGES NEEDED:
    - Fix: Change `user_id` to `userId` in preferencesService.ts line 23
 
 Fix all identified issues while maintaining the implementation's core functionality.
-Do not mark as complete - return for another review.
+After fixing, update STATUS.md with changes made.</parameter>
+</invoke>
 ```
 
-**Sample Developer Fix Output:**
+**Developer Agent Output:**
 ```
 I've addressed all Code-Reviewer feedback:
 
@@ -147,34 +207,80 @@ Changes made:
    - Changed `user_id` to `userId` in preferencesService.ts:23
    - Now consistent with codebase camelCase convention
 
-All tests pass. Ready for re-review.
+All tests pass (6 total). Ready for re-review.
+
+STATUS.md updated with iteration 2 changes.
 ```
 
-**Code-Reviewer Re-Review:**
+**STATUS.md Update:**
+```markdown
+### Iteration 2: Fix Issues
+Status: Complete - sent for re-review
+Changes applied:
+- Added database error handling with 503 response
+- Added database failure test case (6 tests total)
+- Fixed variable naming: user_id → userId
+```
+
+## Step 2 (Again): Code-Reviewer Agent - Re-Review
+
+**Task Tool Call:**
+```xml
+<invoke name="Task">
+  <parameter name="subagent_type">code-reviewer</parameter>
+  <parameter name="description">Re-review after fixes</parameter>
+  <parameter name="prompt">Review the updated implementation after Developer addressed previous feedback.
+
+Output format:
+- If satisfactory: 'APPROVED: [brief summary of what works well]'
+- If needs changes: 'CHANGES NEEDED: [numbered list with Issue/Why/Fix for each]'
+
+Focus on real issues (bugs, missing tests, security), not nitpicks.</parameter>
+</invoke>
+```
+
+**Code-Reviewer Agent Output:**
 ```
 APPROVED: Implementation looks good.
 
 All previous issues have been properly addressed:
 - Error handling is comprehensive and user-friendly
-- Test coverage now includes edge cases
+- Test coverage now includes edge cases (6 tests total)
 - Variable naming is consistent with codebase standards
 
 The implementation follows best practices and is ready for deployment.
 ```
 
-## Final Summary Presentation
+**Orchestrating Agent Actions:**
+- Checks output: "APPROVED" string found → Go to Step 4 (Terminate)
 
-**Agent to User:**
+## Step 4: Terminate - Present Summary
+
+**STATUS.md Final Update:**
+```markdown
+### Iteration 2: Final Code Review
+Status: APPROVED ✅
+Code-Reviewer verdict: Implementation looks good
+All issues addressed, ready for deployment
+
+## Summary
+Total iterations: 2 (max 3)
+Final status: APPROVED by Code-Reviewer
+Files changed: 3 (preferences.ts, preferencesService.ts, preferences.test.ts)
+Test results: 6/6 tests passing
+```
+
+**Agent Presents Summary to User:**
 ```
 ✅ Implementation completed successfully after 2 iterations!
 
 Summary:
-- **Iteration 1**: Initial implementation, Code-Reviewer found 3 issues
+- **Iteration 1**: Initial implementation → Code-Reviewer found 3 issues
   - Missing error handling for database failures
   - Incomplete test coverage (no database failure test)
   - Inconsistent variable naming (userId vs user_id)
 
-- **Iteration 2**: Fixed all issues, Code-Reviewer APPROVED
+- **Iteration 2**: Fixed all issues → Code-Reviewer APPROVED ✅
   - Added try-catch with 503 error response
   - Added database failure test case
   - Fixed variable naming consistency
@@ -186,62 +292,102 @@ Summary:
 
 **Test Results:** All 6 tests passing
 
-The implementation is ready. What would you like to do next?
+**Code-Reviewer Final Verdict:** APPROVED - Implementation follows best practices and is ready for deployment.
 ```
 
-**AskUserQuestion Options Template:**
-```markdown
-AskUserQuestion(
-  questions: [{
-    question: "The implementation has completed 2 iterations. Code-Reviewer status: APPROVED. Would you like to continue, review manually, or deploy?",
-    header: "Next Steps",
-    multiSelect: false,
-    options: [
+**AskUserQuestion for Next Steps:**
+```xml
+<invoke name="AskUserQuestion">
+  <parameter name="questions">[{
+    "question": "Implementation completed with Code-Reviewer approval. What would you like to do next?",
+    "header": "Next Steps",
+    "multiSelect": false,
+    "options": [
       {
-        label: "Continue iteration",
-        description: "Run another developer-review cycle (optional since APPROVED)"
+        "label": "Create pull request",
+        "description": "Generate PR with implementation summary"
       },
       {
-        label: "Manual review",
-        description: "Review the code yourself before proceeding"
+        "label": "Manual review first",
+        "description": "Review the code yourself before PR"
       },
       {
-        label: "Deploy/Complete",
-        description: "Accept implementation and create PR"
+        "label": "Continue refining",
+        "description": "Run another iteration (optional since approved)"
       }
     ]
-  }]
-)
+  }]</parameter>
+</invoke>
 ```
 
-## Alternative Outcome: Max Iterations Reached
+## Alternative Outcome: Max Iterations Without Approval
 
-If after 3 iterations, Code-Reviewer still hasn't approved:
+If Code-Reviewer doesn't approve after 3 iterations:
 
+**STATUS.md:**
+```markdown
+## Summary
+Total iterations: 3 (maximum reached)
+Final status: NOT APPROVED - requires user decision
+Remaining issues: Performance optimization suggestions (non-blocking)
 ```
-⚠️ Implementation reached maximum 3 iterations without approval.
+
+**Agent to User:**
+```
+⚠️ Reached maximum 3 iterations without full approval.
 
 Summary:
 - **Iteration 1**: Found 3 issues (error handling, tests, naming)
-- **Iteration 2**: Fixed initial issues, Code-Reviewer found 2 new issues (validation logic, documentation)
-- **Iteration 3**: Fixed validation, Code-Reviewer still wants improvements (performance optimization)
+- **Iteration 2**: Fixed initial issues → Code-Reviewer found 2 new issues (validation logic, docs)
+- **Iteration 3**: Fixed validation → Code-Reviewer suggests optimizations (performance)
 
 **Current State:**
-- Core functionality is working
-- All tests pass
-- Code-Reviewer suggests performance optimizations (not blockers)
+- Core functionality works correctly
+- All 8 tests pass
+- Code-Reviewer suggests performance optimizations (caching preferences)
 
 **Code-Reviewer's Final Feedback:**
 "Implementation is functional but could be optimized. Consider caching preferences to reduce database calls."
 
 What would you like to do next?
-[Present same AskUserQuestion options, but note that approval wasn't reached]
 ```
 
-## Key Takeaways
+**AskUserQuestion with different context:**
+```xml
+<invoke name="AskUserQuestion">
+  <parameter name="questions">[{
+    "question": "Max iterations (3) reached. Code-Reviewer suggests optimizations but implementation is functional. How should we proceed?",
+    "header": "Decision",
+    "multiSelect": false,
+    "options": [
+      {
+        "label": "Accept as-is",
+        "description": "Core functionality works, create PR with current state"
+      },
+      {
+        "label": "Manual optimization",
+        "description": "You'll handle performance improvements yourself"
+      },
+      {
+        "label": "Relax standards",
+        "description": "Re-run Code-Reviewer with less strict criteria"
+      }
+    ]
+  }]</parameter>
+</invoke>
+```
 
-1. **Verbatim Feedback**: Always paste Code-Reviewer feedback exactly as received into Developer prompts
-2. **Iteration Tracking**: Explicitly state "Iteration N of 3" in prompts and TODO updates
-3. **Summary Quality**: Final summary should include all iterations, specific issues found/fixed, and Code-Reviewer verdict
-4. **User Options**: Always present clear next steps via AskUserQuestion at termination
-5. **Status Recognition**: Check for exact string "APPROVED" in Code-Reviewer output to detect success
+## Key Workflow Principles
+
+1. **Verbatim Feedback**: Always paste Code-Reviewer feedback exactly into Developer prompts
+2. **STATUS.md Tracking**: Update after each iteration with progress and decisions
+3. **Iteration Counting**: Explicitly state "Iteration N/3" in all prompts
+4. **Approval Detection**: Check for exact string "APPROVED" in Code-Reviewer output
+5. **User Decision Points**: Present clear options via AskUserQuestion at termination
+6. **Subagent Clarity**: Developer uses "developer" type, Code-Reviewer uses "code-reviewer" type
+
+## See Also
+
+- [Edge Cases Guide](edge-cases-dialogue.md) - Handling stale loops, unclear tasks, architecture issues
+- [Best Practices Checklist](best-practices-checklist.md) - Quick reference for orchestrating agents
+- [Main SKILL.md](../SKILL.md) - Complete workflow specification

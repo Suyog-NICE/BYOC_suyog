@@ -25,6 +25,9 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[user-onboarding](user-onboarding/SKILL.md)**: Interactive guide to onboard new users to the dx-claude development environment, showcasing powerful multi-repo and parallel task capabilities with step-by-step guidance.
 - **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
 
+### Task Management
+- **[task-context-loader](task-context-loader/SKILL.md)**: Load all markdown files from a task directory to quickly understand task context, status, and plan. Essential for resuming work, checking task status, or reviewing what a task is about without manually reading multiple files.
+
 ### Development Workflows
 - **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
 - **[task-implementation-complex](task-implementation-complex/SKILL.md)**: Architectural planning with adversarial review, parallel execution, and cross-repo integration. For complex features (3+ components, architectural decisions, or multi-repository work). Supports parallel work stream execution across multiple repositories with explicit repository context, cross-repo integration review for API/configuration contract validation, and comprehensive workflow tracking with separate iteration counts per stream.
