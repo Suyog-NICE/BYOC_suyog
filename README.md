@@ -694,6 +694,125 @@ If neither option is viable (e.g. inside a restricted container), disable the sa
 
 For full documentation see https://code.claude.com/docs/en/sandboxing.
 
+## Peon Ping - Audio Notifications
+
+[Peon Ping](https://github.com/PeonPing/peon-ping) plays audio sound effects when Claude completes tasks, asks for input, or encounters errors. It hooks into Claude Code's event system and plays voice lines from game characters.
+
+### Installation
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/PeonPing/peon-ping/main/install.sh | bash -s -- \
+  --packs=dota2_axe,duke_nukem,glados,hd2_helldiver,milujipraci,peasant,peon,ra2_kirov,sc_battlecruiser,sc_kerrigan,tf2_engineer
+```
+
+This installs peon-ping with all packs used by the team. Available packs:
+
+| Pack | Character |
+|------|-----------|
+| `dota2_axe` | Axe (Dota 2) |
+| `duke_nukem` | Duke Nukem |
+| `glados` | GLaDOS (Portal) |
+| `hd2_helldiver` | Helldiver (Helldivers 2) |
+| `milujipraci` | Miluji Práci |
+| `peasant` | Human Peasant |
+| `peon` | Orc Peon |
+| `ra2_kirov` | RA2 Kirov Airship |
+| `sc_battlecruiser` | StarCraft Battlecruiser |
+| `sc_kerrigan` | Sarah Kerrigan (StarCraft) |
+| `tf2_engineer` | TF2 Engineer |
+
+### Usage
+
+**Toggle sounds on/off** (inside Claude Code):
+```
+/peon-ping-toggle
+```
+
+**Switch active voice pack** for the current session:
+```
+/peon-ping-use
+```
+
+**Update peon-ping** and refresh all sound packs:
+```bash
+peon update
+```
+
+**Preview sounds** from a category:
+```bash
+peon preview session.start
+peon preview task.complete
+peon preview --list   # see all categories
+```
+
+**Check status:**
+```bash
+peon status
+```
+
+### Configuration
+
+Configure volume, pack rotation, categories and other settings using the `/peon-ping-config` skill inside Claude Code, or edit `~/.claude/hooks/peon-ping/config.json` directly.
+
+#### Configuring the active pack
+
+The pack configuration lives in `~/.claude/hooks/peon-ping/config.json`. Key fields:
+
+```json
+{
+  "active_pack": "peon",
+  "pack_rotation_mode": "agentskill",
+  "pack_rotation": ["milujipraci", "peon"]
+}
+```
+
+- **`active_pack`** — default pack used when no session-specific override is set
+- **`pack_rotation_mode`** — how packs are selected per session:
+  - `"random"` — random pack each session
+  - `"round-robin"` — rotate through `pack_rotation` list in order
+  - `"agentskill"` — use session-specific assignment (set via `/peon-ping-use <pack>`)
+- **`pack_rotation`** — list of packs to rotate through (used by `random` and `round-robin` modes)
+
+**Quickest way to switch packs** — from any Claude Code session:
+```
+/peon-ping-use <pack_name>
+```
+This sets the pack for the current session and automatically enables `agentskill` rotation mode.
+
+### Troubleshooting
+
+**No sound playing:** Peon Ping requires an audio player (`pw-play`, `paplay`, or `aplay` on Linux). If you're in a remote/SSH environment, start the relay on your local machine first:
+```bash
+peon relay --daemon
+```
+
+**Audio player not found (WSL):** WSL doesn't come with audio players pre-installed. Peon-ping detects players in this priority order: `pw-play` > `paplay` > `ffplay` > `mpv` > `play` (SoX) > `aplay`. On a fresh WSL install, none of these may be available.
+
+Easiest fix — install ffmpeg:
+```bash
+sudo apt update && sudo apt install -y ffmpeg
+```
+This provides `ffplay` for playback and `ffmpeg` for volume normalization. No extra config needed — peon-ping auto-detects `ffplay`.
+
+Alternatively, if you already have PipeWire/PulseAudio set up in WSL:
+```bash
+# PipeWire (preferred, gives pw-play)
+sudo apt install -y pipewire pipewire-audio-client-libraries
+
+# OR PulseAudio (gives paplay)
+sudo apt install -y pulseaudio-utils
+```
+
+WSL2 with Windows 11 includes built-in audio support via PulseAudio/PipeWire relay — sounds play through Windows automatically. On older Windows 10 setups, you may need to run a PulseAudio server on the Windows side.
+
+Verify audio works after installing a player:
+```bash
+peon status
+ffplay -nodisp -autoexit ~/.claude/hooks/peon-ping/packs/peon/sounds/PeonWhat1.wav
+```
+
+**`bwrap` sandbox error:** Claude Code's sandbox can block peon-ping from running. If you see `bwrap: Can't create file ...` errors, use `/sandbox` to toggle sandbox mode off, or peon-ping commands will fall back to running without sandbox automatically.
+
 ## Useful tips
 - IMPORTANT - when you are done with the task, use `scripts/remove-task.sh <DE-12345>` to remove the task from tasks directory and clean up git worktrees
 - You can ask Claude to update generate a new skill based on your current session, so that he can perform similar tasks in the future with less guidance needed
