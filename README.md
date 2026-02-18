@@ -670,6 +670,30 @@ eval "$(keychain --quiet --eval --agents ssh id_ed25519)" >/dev/null 2>&1
 ✅ **Works until WSL shutdown or system reboot**
 ✅ **Eliminates repeated prompts during script execution**
 
+## Sandbox Mode
+
+Claude Code supports a sandbox mode that restricts what commands it can run, preventing accidental writes outside allowed directories and limiting network access to whitelisted hosts. It's recommended to keep sandbox enabled during normal use.
+
+Toggle sandbox on/off with the `/sandbox` command inside Claude. When enabled with `autoAllowBashIfSandboxed: true` (default in `settings.local.json`), bash commands are auto-approved without prompting, while still being restricted by the sandbox boundaries.
+
+**Troubleshooting — `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`:** This error means bubblewrap can't create a network namespace. On Ubuntu 23.10+ and 24.04, AppArmor restricts unprivileged user namespace creation by default, which blocks bwrap. Fix it with:
+
+```bash
+sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+# Persist across reboots:
+echo 'kernel.apparmor_restrict_unprivileged_userns=0' | sudo tee /etc/sysctl.d/99-bwrap.conf
+```
+
+If you prefer a targeted fix rather than a system-wide change, unconfine only bwrap via AppArmor:
+```bash
+sudo ln -s /etc/apparmor.d/usr.bin.bwrap /etc/apparmor.d/disable/
+sudo apparmor_parser -R /etc/apparmor.d/usr.bin.bwrap
+```
+
+If neither option is viable (e.g. inside a restricted container), disable the sandbox via `/sandbox`.
+
+For full documentation see https://code.claude.com/docs/en/sandboxing.
+
 ## Useful tips
 - IMPORTANT - when you are done with the task, use `scripts/remove-task.sh <DE-12345>` to remove the task from tasks directory and clean up git worktrees
 - You can ask Claude to update generate a new skill based on your current session, so that he can perform similar tasks in the future with less guidance needed
