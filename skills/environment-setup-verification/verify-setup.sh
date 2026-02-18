@@ -103,6 +103,17 @@ else
     print_failure "mcp-proxy not found - install with: uv tool install mcp-proxy"
 fi
 
+if command_exists gh; then
+    if GH_VERSION_OUTPUT=$(gh --version 2>&1); then
+        GH_VERSION=$(printf '%s\n' "$GH_VERSION_OUTPUT" | head -n1)
+    else
+        GH_VERSION="unknown"
+    fi
+    print_success "gh CLI installed ($GH_VERSION)"
+else
+    print_failure "gh CLI not found - install with: sudo apt install gh (Ubuntu), brew install gh (macOS), or download from https://cli.github.com/"
+fi
+
 if command_exists curl; then
     print_success "curl installed (helpful for GitHub token verification)"
 else
