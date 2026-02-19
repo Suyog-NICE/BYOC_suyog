@@ -1,6 +1,5 @@
 ide: claude-code
-configured_date: 2026-01-09T14:15:59.721Z
-last_updated: 2026-01-09T14:15:59.721Z
+configured_date: 2026-02-19T16:45:36.527Z
+last_updated: 2026-02-19T16:45:36.527Z
 configuration:
-  subagentChoices: null
-  installLocation: null
+  _noConfigNeeded: true

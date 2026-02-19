@@ -51,6 +51,12 @@
 !_bmad-output/
 !_bmad-output/implementation-artifacts/
 !_bmad-output/implementation-artifacts/.gitkeep
+!_bmad-output/bmb-creations/
+!_bmad-output/bmb-creations/.gitkeep
+!_bmad-output/planning-artifacts/
+!_bmad-output/planning-artifacts/.gitkeep
+!_bmad-output/test-artifacts/
+!_bmad-output/test-artifacts/.gitkeep
 !docs/getting-started/**
 # Ignore these inside the keep folders
 *.venv
