@@ -18,7 +18,15 @@
 
 # Configure the progress bar ratio (1.0 = 100 chars, 0.5 = 50 chars, etc.)
 # Lower values create a shorter, more compact progress bar
-BAR_RATIO=0.5
+BAR_RATIO=0.70
+
+# Auto-compact threshold for statusline display.
+# Mirrors Claude Code's own logic: respects CLAUDE_AUTOCOMPACT_PCT_OVERRIDE if set
+# (e.g. 75 = trigger at 75% of context window), otherwise subtracts the fixed ~33k
+# token buffer that Claude Code reserves by default.
+# Check your model's actual buffer by running /context → "Autocompact buffer".
+AUTOCOMPACT_PCT_OVERRIDE=${CLAUDE_AUTOCOMPACT_PCT_OVERRIDE:-}
+AUTOCOMPACT_BUFFER=${CLAUDE_AUTOCOMPACT_BUFFER_TOKENS:-33000}
 
 # Single source of truth for color scheme
 # Returns: bar_color and empty_block_color for given percentage
@@ -73,10 +81,10 @@ get_model_color() {
     fi
 }
 
-# Center text in a fixed width field (16 characters)
+# Center text in a fixed width field (20 characters)
 center_text() {
     local text="$1"
-    local width=16
+    local width=20
     local text_len=${#text}
     local padding=$(( (width - text_len) / 2 ))
     local right_padding=$(( width - text_len - padding ))
@@ -234,29 +242,63 @@ fi
 input=$(cat)
 
 # Parse JSON once and extract all needed fields using a unique delimiter
-IFS='|' read -r model_name transcript_path cwd <<< $(echo "$input" | python3 -c "
-import sys, json
+IFS='|' read -r model_name transcript_path cwd ctx_window_size ctx_used_pct <<< $(echo "$input" | python3 -c "
+import sys, json, re
 data = json.load(sys.stdin)
-model = data.get('model', {}).get('display_name', 'Claude')
+display_name = data.get('model', {}).get('display_name', 'Claude')
+model_id = data.get('model', {}).get('id', '')
+# Always derive model name from model ID when possible (display_name can be wrong on Bedrock)
+if model_id:
+    for family in ['opus', 'sonnet', 'haiku']:
+        if family in model_id.lower():
+            m = re.search(rf'{family}[- ]?(\d+)[.-](\d+)', model_id.lower())
+            display_name = f'Claude {family.capitalize()} {m.group(1)}.{m.group(2)}' if m else f'Claude {family.capitalize()}'
+            break
 transcript = data.get('transcript_path', '')
 cwd = data.get('cwd', '')
-print(f'{model}|{transcript}|{cwd}')
+ctx = data.get('context_window', {})
+ctx_size = ctx.get('context_window_size', 0)
+used_pct = ctx.get('used_percentage')
+used_pct_int = min(100, int(round(used_pct))) if used_pct is not None else -1
+print(f'{display_name}|{transcript}|{cwd}|{ctx_size}|{used_pct_int}')
 ")
 
 # Function to calculate context breakdown and progress
 calculate_context() {
-    # Determine usable context limit
-    if [[ "$model_name" == *"[1m]"* ]]; then
-        context_limit=800000
-    elif [[ "$model_name" == *"Sonnet"* ]]; then
-        context_limit=160000
-    else
-        context_limit=160000
-    fi
+    local context_limit
+    local total_tokens
+    local progress_pct_int
 
-    if [[ -n "$transcript_path" && -f "$transcript_path" ]]; then
-        # Parse transcript to get real token usage
-        result=$(python3 -c "
+    if [[ "${ctx_window_size:-0}" -gt 0 ]]; then
+        # Use context window data provided by Claude Code
+        # Use CLAUDE_AUTOCOMPACT_PCT_OVERRIDE if set (mirrors Claude Code's own logic),
+        # otherwise subtract the fixed ~33k buffer Claude Code reserves by default.
+        if [[ -n "$AUTOCOMPACT_PCT_OVERRIDE" ]]; then
+            context_limit=$(python3 -c "print(int($ctx_window_size * $AUTOCOMPACT_PCT_OVERRIDE / 100))")
+        else
+            context_limit=$(( ctx_window_size - AUTOCOMPACT_BUFFER ))
+        fi
+        raw_used_pct=${ctx_used_pct:--1}
+
+        if [[ "$raw_used_pct" -lt 0 ]]; then
+            # used_percentage field wasn't available in the JSON
+            model_color=$(get_model_color "$model_name")
+            suffix=$(get_cwd_suffix "$cwd")
+            echo -e "${model_color}$(center_text "$model_name")\033[0m \033[38;5;250mcontext size N/A${suffix}\033[0m"
+            return
+        fi
+
+        # Derive token count from the raw percentage of the full window
+        total_tokens=$(python3 -c "print(int($raw_used_pct * $ctx_window_size / 100))")
+        # Calculate percentage relative to the full context window
+        progress_pct_int=$(python3 -c "print(min(100, int($total_tokens * 100 / $ctx_window_size)))")
+    else
+        # Fallback for older Claude Code versions without context_window data
+        context_limit=200000
+
+        if [[ -n "$transcript_path" && -f "$transcript_path" ]]; then
+            # Parse transcript to get real token usage
+            total_tokens=$(python3 -c "
 import sys, json
 
 try:
@@ -266,15 +308,11 @@ try:
     most_recent_usage = None
     most_recent_timestamp = None
 
-    # Parse all lines to find most recent usage
     for line in lines:
         try:
             data = json.loads(line.strip())
-            # Skip sidechain entries (subagent calls)
             if data.get('isSidechain', False):
                 continue
-
-            # Check for usage data in main-chain messages
             if data.get('message', {}).get('usage'):
                 timestamp = data.get('timestamp')
                 if timestamp and (not most_recent_timestamp or timestamp > most_recent_timestamp):
@@ -283,7 +321,6 @@ try:
         except:
             continue
 
-    # Calculate context length (input + cache tokens only, NOT output)
     if most_recent_usage:
         context_length = (
             most_recent_usage.get('input_tokens', 0) +
@@ -297,47 +334,64 @@ except Exception as e:
     print('0')
 " 2>/dev/null)
 
-        total_tokens="$result"
+            if [[ "$total_tokens" == "0" ]]; then
+                model_color=$(get_model_color "$model_name")
+                suffix=$(get_cwd_suffix "$cwd")
+                echo -e "${model_color}$(center_text "$model_name")\033[0m \033[38;5;250mcontext size N/A${suffix}\033[0m"
+                return
+            fi
 
-        # Check if no usage data is available yet
-        if [[ "$total_tokens" == "0" ]]; then
+            progress_pct_int=$(python3 -c "print(min(100, int($total_tokens * 100 / $context_limit)))")
+        else
             model_color=$(get_model_color "$model_name")
             suffix=$(get_cwd_suffix "$cwd")
             echo -e "${model_color}$(center_text "$model_name")\033[0m \033[38;5;250mcontext size N/A${suffix}\033[0m"
             return
         fi
-
-        # Calculate actual context usage percentage (capped at 100%)
-        if [[ $total_tokens -gt 0 ]]; then
-            progress_pct_int=$(python3 -c "print(min(100, int($total_tokens * 100 / $context_limit)))")
-        else
-            progress_pct_int=0
-        fi
-    else
-        # Default values when no transcript available
-        total_tokens=0
-        progress_pct_int=0
     fi
 
-    # Format token count in 'k' format
+    # Format token counts
     formatted_tokens=$(python3 -c "print(f'{$total_tokens // 1000}k')")
-    formatted_limit=$(python3 -c "print(f'{$context_limit // 1000}k')")
+    formatted_limit=$(python3 -c "print(f'{${ctx_window_size:-$context_limit} // 1000}k')")
 
-    # Create progress bar
+    # Bar spans the full context window; AC marker placed at the auto-compact threshold
+    local full_window=${ctx_window_size:-$context_limit}
     bar_length=$(python3 -c "print(int(100 * $BAR_RATIO + 0.5))")
-    filled_blocks=$(python3 -c "print(int($progress_pct_int * $BAR_RATIO + 0.5))")
-    empty_blocks=$((bar_length - filled_blocks))
+    filled_blocks=$(python3 -c "print(min(int($total_tokens * $bar_length / $full_window + 0.5), $bar_length))")
+    ac_block=$(python3 -c "print(min(int($context_limit * $bar_length / $full_window + 0.5), $bar_length - 1))")
+    empty_before_ac=$(python3 -c "print(max(0, $ac_block - $filled_blocks))")
+    empty_after_ac=$(python3 -c "print(max(0, $bar_length - $ac_block - 1))")
 
     # Build progress bar with colors
     get_colors_for_percentage "$progress_pct_int"
     model_color=$(get_model_color "$model_name")
-    text_color="\033[38;5;250m"     # BFBDB6 light gray
+    ac_color="\033[38;2;255;255;255m\033[1m"  # bright white bold for AC marker
+    text_color="\033[38;5;250m"
     reset="\033[0m"
 
     progress_bar="${model_color}$(center_text "$model_name")${reset}${bar_color}"
     for ((i=0; i<filled_blocks; i++)); do progress_bar+="█"; done
     progress_bar+="${empty_block_color}"
-    for ((i=0; i<empty_blocks; i++)); do progress_bar+="█"; done
+    for ((i=0; i<empty_before_ac; i++)); do progress_bar+="█"; done
+    # AC marker + red zone badge after threshold (styled like model badge)
+    local ac_bg="\033[48;2;179;0;0m"
+    local ac_fg="\033[38;2;0;0;0m"  # black text on red bg
+    progress_bar+="${ac_color}│${reset}"
+    if [[ $empty_after_ac -gt 0 ]]; then
+        local ac_text="compact"
+        local pad_total=$((empty_after_ac - ${#ac_text}))
+        local pad_left=$((pad_total / 2))
+        local pad_right=$((pad_total - pad_left))
+        if [[ $pad_total -ge 0 ]]; then
+            progress_bar+="${ac_bg}${ac_fg}"
+            printf -v lpad "%${pad_left}s" ""; progress_bar+="$lpad"
+            progress_bar+="${ac_text}"
+            printf -v rpad "%${pad_right}s" ""; progress_bar+="$rpad"
+            progress_bar+="${reset}"
+        else
+            progress_bar+="${ac_bg}${ac_fg}${ac_text:0:$empty_after_ac}${reset}"
+        fi
+    fi
     progress_bar+="${reset}${text_color} ${progress_pct_int}% (${formatted_tokens}/${formatted_limit})"
     progress_bar+="$(get_cwd_suffix "$cwd")"
 
