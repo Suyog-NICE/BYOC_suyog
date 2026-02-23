@@ -37,6 +37,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[jira-devops-refinement](jira-devops-refinement/SKILL.md)**: Analyze JIRA tickets for devops refinement meetings, providing implementation summaries, story point estimation (1-3 scale), and subtask breakdown for complex items. Identifies multiple solution approaches when applicable. Used by the scrum-master agent for technical analysis.
 - **[jira-epic-creation](jira-epic-creation/SKILL.md)**: Create JIRA epics with comprehensive structure including problem statement, solution approach, implementation components, open questions, and acceptance criteria. Includes guidance on team assignment and fields requiring manual updates.
 - **[jira-bug-creation](jira-bug-creation/SKILL.md)**: Create JIRA bug tickets with correct priority format (P1-P4), JIRA wiki markup descriptions, and structured reproduction steps for the Digital team.
+- **[lab-stability-bug-creation](lab-stability-bug-creation/SKILL.md)**: Create a well-structured Lab Stability bug ticket in the LBS (CX_Lab_Stability) JIRA project. Includes duplicate check guidance, description template, label/priority selection, and post-creation steps (Teams thread, linking).
 
 ### PHP Development
 - **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
