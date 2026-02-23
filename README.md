@@ -61,6 +61,7 @@ cp .env.dist .env
 # Optional: If you plan to use Kibana MCP servers
 cp .mcp.kibana.json.dist .mcp.kibana.json
 ```
+After copying, update the `statusLine.command` path in `.claude/settings.local.json` to the absolute path of your dx-claude checkout (e.g., `/home/youruser/projects/nice/dx-claude/.claude/statusline.sh`).
 
 ### Using Multiple MCP Configuration Files
 

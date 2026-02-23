@@ -128,5 +128,10 @@
     "github",
     "atlassian",
     "mcp-server-mysql"
-  ]
+  ],
+  "statusLine": {
+    "type": "command",
+    "command": "/ABSOLUTE/PATH/TO/dx-claude/.claude/statusline.sh",
+    "padding": 0
+  }
 }
