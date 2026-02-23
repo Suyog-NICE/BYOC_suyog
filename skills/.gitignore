@@ -78,6 +78,8 @@
 !task-context-loader/**
 !implement-task/
 !implement-task/**
+!jira-bug-creation/
+!jira-bug-creation/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
