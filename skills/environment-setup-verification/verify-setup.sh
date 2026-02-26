@@ -375,7 +375,15 @@ print_header "System Configuration"
 if grep -q "do-de-mcp-server.digeng.dev.internal" /etc/hosts 2>/dev/null; then
     print_success "/etc/hosts contains do-de-mcp-server.digeng.dev.internal entry"
 else
-    print_failure "/etc/hosts missing entry - add with: echo '127.0.0.1        do-de-mcp-server.digeng.dev.internal' | sudo tee -a /etc/hosts"
+    if file_exists "/mnt/c/Windows/System32/drivers/etc/hosts"; then
+        if grep -q "do-de-mcp-server.digeng.dev.internal" /mnt/c/Windows/System32/drivers/etc/hosts 2>/dev/null; then
+            print_success "Windows hosts file contains do-de-mcp-server.digeng.dev.internal entry"
+        else
+            print_failure "(WSL detected) Windows hosts file missing entry - manually add '127.0.0.1       do-de-mcp-server.digeng.dev.internal' to C:\\Windows\\System32\\drivers\\\\etc\\hosts with Notepad running as administrator."
+        fi
+    else
+        print_failure "/etc/hosts missing entry - add with: echo '127.0.0.1        do-de-mcp-server.digeng.dev.internal' | sudo tee -a /etc/hosts"
+    fi
 fi
 
 # 4. Directory Structure
