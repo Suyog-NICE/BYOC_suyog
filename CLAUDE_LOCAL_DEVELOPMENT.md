@@ -528,17 +528,27 @@ When tasked with removing a feature toggle from the platform-backend codebase, l
 
 Repository-specific skills include step-by-step instructions, verification checklists, and troubleshooting guidance to ensure safe and complete feature toggle removal.
 
-# Working with Serena LSP
+# Discovering and Editing Code
 
-Serena is an LSP (Language Server Protocol) plugin that provides semantic code analysis capabilities across multiple programming languages. It enables intelligent navigation and understanding of code structure without reading entire files.
+When exploring or editing code, prefer Serena's semantic tools (available via `mcp__plugin_serena_serena__*`) over reading entire files. This is more context-efficient, especially in large codebases like platform-backend.
 
-**Key capabilities:**
-- **Symbol-based navigation**: Get overviews of classes, methods, and functions with `get_symbols_overview` and `find_symbol`
-- **Find references**: Discover where symbols are used across the codebase with `find_referencing_symbols`
-- **Precise editing**: Edit at the symbol level with `replace_symbol_body`, `insert_after_symbol`, `insert_before_symbol`
-- **Smart search**: Use `search_for_pattern` to find code patterns with context
+## Exploring code
+- Start with `get_symbols_overview` to understand a file's structure before reading entire files
+- Use `find_symbol` with `include_body=True` to read only the specific methods/classes you need
+- Use `find_referencing_symbols` to trace dependencies and find usages across the codebase
+- Use `search_for_pattern` for flexible pattern-based search with context
 
-Serena tools are available through the `mcp__plugin_serena_serena__*` namespace. Repositories with `.serena/project.yml` configuration are automatically indexed. Use these tools when you need to analyze code structure, find dependencies, or make targeted edits without loading entire files into context.
+## Editing code
+- `replace_symbol_body` for replacing whole methods
+- `replace_content` for smaller targeted changes within methods
+- `insert_after_symbol` / `insert_before_symbol` to add new methods, classes, or imports to a file
+- `rename_symbol` to rename a symbol across the entire codebase
+
+## Fallback tools
+Use standard tools (Grep, Glob, Read, Edit) when working with non-code files (config, JSON, YAML, markdown), for quick one-off lookups where Serena would be overkill, or when Serena is not available for the repository.
+
+## Serena setup
+If Serena tools fail because the repository is not yet configured, ask the user if they would like you to set it up now. To initialize Serena for a new repository, use `mcp__plugin_serena_serena__activate_project` with the repository path — this will create the `.serena/project.yml` configuration automatically. Do not create the config file manually.
 
 # Working with tmux
 
