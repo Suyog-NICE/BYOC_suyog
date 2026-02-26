@@ -128,7 +128,7 @@ Always do a `git fetch --all` and a `git pull` when coming into a repo to make s
 
 When creating a PR, make sure the HEAD branch has been rebased on the BASE branch (preferably origin/master) before telling me it's ready for review.
 
-Whenever you are creating feature branches, always read "DX Branching Strategies" on Confluence before proceeding.
+Whenever you are creating feature branches, make sure that thee follow a patter DE-XXXXX-<short-description> and that you base them on latest origin/master.
 
 ALWAYS run commands with relative paths rather than absolute paths. Otherwise each command requires manual approval by the user and we want you to be able to work independently. Use pwd to check your current location if you're worried about that.
 
