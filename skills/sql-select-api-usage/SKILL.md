@@ -7,13 +7,24 @@ allowed-tools: "Bash"
 
 # SQL Select API Usage
 
+## CRITICAL: Environment URL Rules
+
+**`environments.yml` is the SINGLE SOURCE OF TRUTH for all SQL Select endpoints.**
+
+1. **ALWAYS** fetch the `sqlSelect` URL from `developers-manifest/devops/environments.yml` for the target environment
+2. **NEVER** guess, construct, modify, or improvise alternative hostnames or URLs
+3. **NEVER** try a different host if the one from `environments.yml` doesn't work
+4. If a connection fails, **show troubleshooting recommendations to the user** — do NOT attempt to find or use a different URL
+
+**If the URL from `environments.yml` doesn't work**, follow the troubleshooting section below. The problem is connectivity (SSH tunnel, VPN, network), not the URL itself.
+
 ## TL;DR
 
 Execute read-only SQL queries against Digital environment databases using internal DNS hostnames from `developers-manifest/devops/environments.yml`.
 
 **Quick Start**:
-1. Verify SSH tunnel is active (or ask user to establish it)
-2. Use `sqlSelect` URL from `environments.yml` as endpoint
+1. Fetch the `sqlSelect` URL from `environments.yml` for your target environment — this is the **only** URL you may use
+2. Verify SSH tunnel is active (or ask user to establish it)
 3. **GET** the endpoint to discover available hosts and databases
 4. POST JSON with `query`, `database`, `host` parameters
 
@@ -109,11 +120,21 @@ curl -k -s -X POST "https://<SQLSELECT_URL>/" \
 
 **Source**: `BrandEmbassy/developers-manifest/devops/environments.yml`
 
-**Steps**:
-1. Fetch `environments.yml` using GitHub MCP
-2. Find target environment (e.g., `key: ic-na1-dev`)
-3. Extract `sqlSelect` URL as API endpoint
-4. Verify SSH tunnel is active (check port from `sshTunnel` field)
+### How to Resolve the Correct URL
+
+**Step 1**: Fetch `environments.yml` from GitHub:
+```bash
+gh api repos/BrandEmbassy/developers-manifest/contents/devops/environments.yml --jq '.content' | base64 -d > /tmp/environments.yml
+```
+
+**Step 2**: Find your target environment by its key. Environment keys follow these patterns:
+- Lower environments: `ic-na1-dev`, `ic-na1-test`, `ic-na1-staging`, `ic-na1-perf`, `vf-prepro`
+- Production: `ic-na1-prod`, `ic-eu1-prod`, `ic-au1-prod`, `ic-uk1-prod`, `ic-ca1-prod`, `ic-jp1-prod`, `ic-ae1-prod`, `ic-jo1-prod`, `ic-kr1-prod`, `vf-prod`, etc.
+- Sovereign: `ic-ausov1-au2-prod`, `ic-eusov1-eu2-prod`, `ic-uksov1-uk2-prod`
+
+**Step 3**: Extract the `sqlSelect` URL from the environment entry — this is the **only** URL you are allowed to use.
+
+**Step 4**: Extract the `sshTunnel` field and verify the tunnel is active (check the port number).
 
 **Example - NA1 DEV**:
 ```yaml
@@ -127,11 +148,20 @@ lsof -i :10001
 
 # If tunnel not active, ask user to establish SSH tunnel
 
-# Query API using sqlSelect URL
+# Query API using sqlSelect URL (EXACTLY as found in environments.yml)
 curl -k -X POST 'https://do-de-sql-select.digeng.dev.internal:10001/' \
   -H "Content-Type: application/json" \
   -d '{"query": "...", "database": "be_com", "host": "platform"}'
 ```
+
+### IMPORTANT: Do NOT modify the URL
+
+The `sqlSelect` URL from `environments.yml` must be used exactly as-is:
+- Do NOT change the hostname
+- Do NOT change the port
+- Do NOT try to resolve it to an IP address
+- Do NOT substitute it with a URL from a different environment
+- Do NOT construct URLs by guessing the pattern from other environments
 
 ## Discovery Workflow
 
@@ -278,21 +308,68 @@ curl -k -X POST "https://ao-de-sql-select.digeng.prod.internal:41001/" \
 
 ## Troubleshooting
 
-**Connection refused**:
+**IMPORTANT**: When any connection issue occurs, **DO NOT** try alternative URLs, hostnames, or ports. The URL from `environments.yml` is correct — the issue is always connectivity. Present the troubleshooting steps below to the user and let them fix the connectivity problem.
+
+### Connection refused / Connection timeout
+
+**Symptoms**: `curl: (7) Failed to connect`, `Connection refused`, or request hangs/times out.
+
+**Root cause**: SSH tunnel is not active or VPN is not connected.
+
+**Diagnosis**:
 ```bash
-# Check if tunnel is active
+# 1. Check if the tunnel port is open locally
 lsof -i :<PORT>
-# If nothing shown, ask user to establish SSH tunnel for target environment
+
+# 2. If nothing is shown, the SSH tunnel is not active
 ```
 
-**curl: "blank argument where content is expected"**:
+**Resolution — present these steps to the user**:
+1. **Check if SSH tunnel is active** for the target environment (use the `sshTunnel` field from `environments.yml`)
+2. **If tunnel is not active**, ask the user to establish it:
+   ```
+   You need an SSH tunnel to reach <ENVIRONMENT_NAME>.
+   Please run the following command (from environments.yml):
+
+   <sshTunnel command from environments.yml>
+
+   Replace <sshUsername> with your username.
+   Once the tunnel is established, let me know and I'll retry.
+   ```
+3. **If tunnel IS active but still failing**, suggest:
+   - Check VPN connection (some environments require VPN)
+   - Verify the SSH tunnel hasn't dropped: `lsof -i :<PORT>`
+   - Re-establish the tunnel if it dropped
+   - Check if the user's SSH key is configured for the bastion host
+
+### SSL certificate errors
+
+**Symptoms**: `SSL certificate problem`, `certificate verify failed`
+
+**Resolution**: The `-k` flag should already be in use. Ensure all curl commands include `-k`.
+
+### curl: "blank argument where content is expected"
+
 - Quote the entire URL: `curl -k -X POST "https://.../"` (not `'https://...'`)
 - Use single quotes for JSON data: `-d '{...}'`
 - Avoid line continuation in `-d` parameter - keep JSON on one line
 
-**Empty response `[]`**: Query returned no results
+### Empty response `[]`
 
-**Error response**: Check query syntax, database name, or host parameter
+Query returned no results. Verify your WHERE clause conditions.
+
+### Error response / "Unknown database" / "Unknown host"
+
+- Verify `database` and `host` parameter values using the GET discovery endpoint
+- The `host` parameter must be one of: `platform`, `channels`, `botBuilder`
+- Use GET endpoint to list valid database names for each host
+
+### Environment not found in environments.yml
+
+If the user asks to query an environment that doesn't have a `sqlSelect` entry in `environments.yml`:
+- Inform the user that SQL Select is not available for that environment
+- Do NOT attempt to guess or construct a URL
+- Suggest they check with the DevOps team if they need access
 
 ## Limitations
 
