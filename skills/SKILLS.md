@@ -79,6 +79,8 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[service-role-iam-permission-update](service-role-iam-permission-update/skill.md)**: Add AWS IAM permissions to service roles (platform, channel-integrations, etc.) in both infra-iam-service-roles (legacy) and cicd-iam-service-roles (IC environments) repositories. Includes critical branching requirements for cicd repo (pre-prod-digital-engagement), Spacelift deployment process, and DX DevOps coordination.
 
 ### System Administration & User Management
+- **[setup-sandbox](setup-sandbox/SKILL.md)**: Check and configure prerequisites for Claude Code's native sandbox (Seatbelt on macOS, bubblewrap + socat on Linux). Detects installation status, AppArmor restrictions, user namespace support, and provides automated troubleshooting guidance.
+- **[setup-acl-sandbox](setup-acl-sandbox/SKILL.md)**: Configure ACL-based sandbox for Claude Code to safely use `--dangerouslyDisableSandbox` flag. Creates OS-level security perimeter using Linux ACLs with dedicated `claude-code` user, preserving file ownership while restricting filesystem access to specified directories only.
 - **[office-user-password-change](office-user-password-change/SKILL.md)**: Change user passwords in Office environments using Chrome DevTools MCP with support for all Digital environments (DEV, TEST, STAGING, PROD). Includes automated environment discovery, user verification, and context-safe operations to avoid loading large employee tables.
 
 ## How Skills Work

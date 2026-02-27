@@ -1,0 +1,24 @@
+# Claude Code Sandbox Directory Configuration
+#
+# List directories (one per line) that claude-code user should access
+# Blank lines and lines starting with # are ignored
+#
+# SETUP INSTRUCTIONS:
+# 1. Copy this file:
+#    cp claude-permissions.conf.dist claude-permissions.conf
+#
+# 2. Replace 'USERNAME' with your actual username (echo $USER)
+#
+# 3. Add or remove directories as needed
+#
+# 4. Run setup script:
+#    sudo ./setup-sandbox.sh
+
+# Main development workspace
+/home/USERNAME/projects/dx-claude
+
+# Claude Code configuration directory
+/home/USERNAME/.claude
+
+# Add more directories here (uncomment and customize):
+# /home/USERNAME/Documents

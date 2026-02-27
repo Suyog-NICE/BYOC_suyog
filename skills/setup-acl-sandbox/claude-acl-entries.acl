@@ -1,0 +1,11 @@
+# Standard ACL entries for claude-code user access
+# This file is in the standard format for setfacl -M (modify-file)
+# Format: One ACL entry per line
+#
+# These entries will be applied to all directories listed in claude-permissions.conf
+
+# Grant read/write/execute access to existing files
+user:claude-code:rwx
+
+# Grant read/write/execute access to future files (default ACL)
+default:user:claude-code:rwx

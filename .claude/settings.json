@@ -1,5 +1,5 @@
 {
-  "awsCredentialExport": "aws-vault exec be-eu1 --json | jq '{Credentials:{AccessKeyId:.AccessKeyId, SecretAccessKey:.SecretAccessKey, SessionToken:.SessionToken}}'",
+  "awsCredentialExport": "./scripts/get-aws-credentials.sh be-eu1",
   "env": {
     "CLAUDE_CODE_USE_BEDROCK": "1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",

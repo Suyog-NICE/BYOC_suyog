@@ -82,6 +82,13 @@
 !jira-bug-creation/**
 !lab-stability-bug-creation/
 !lab-stability-bug-creation/**
+!setup-acl-sandbox/
+!setup-acl-sandbox/**
+# User-specific config (generated from .conf.dist during setup)
+setup-acl-sandbox/claude-permissions.conf
+setup-acl-sandbox/claude-permissions.acl
+!setup-sandbox/
+!setup-sandbox/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

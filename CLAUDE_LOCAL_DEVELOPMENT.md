@@ -134,7 +134,7 @@ ALWAYS run commands with relative paths rather than absolute paths. Otherwise ea
 
 NEVER force delete a branch (git branch -D) without confirming with me first! You never know what might be in there that we need.
 
-**WHEN YOU ARE TEAM LEAD AGENT, ALWAYS SPAWN TEAM AGENTS FROM THE dx-claude ROOT DIRECTORY**, NEVER from a repository subdirectory. Agents spawned from subdirectories (e.g. `repos/platform-backend/`) will not inherit the root `.claude/settings.json` and `.mcp.json` configuration, which means they won't have access to MCP servers (GitHub, Atlassian, etc.) and will get stuck asking for tool permissions. When an agent needs to work in a specific repository, instruct it to `cd` into that repo as part of its task prompt rather than spawning it there.
+**BEFORE SPAWNING ANY TEAM OF AGENTS, YOU MUST READ `CLAUDE_AGENT_TEAMS.md`**
 
 ## Other Rules
 
@@ -224,7 +224,7 @@ When you finish a significant amount of work, like creating a PR, post an update
 
 After you create a PR OR push up a change, run the `gh pr checks --watch` command to wait for the checks to pass. Then give me the URL. If a PR doesn't exist yet for this branch, ask me if you should create one. Note: SonarQube check results can be ignored when waiting for CI — they are informational and should not block PR readiness.
 
-If you create a plan that has multiple parts that can be done in parallel, then create sub-agents to execute them in parallel rather than doing everything serially.
+If you create a plan that has multiple parts that can be done in parallel, then create sub-agents or agents via agent teams (but do not use agent teams if you were started by SUPERVISOR!) to execute them in parallel rather than doing everything serially.
 
 ## Compacting Rules
 

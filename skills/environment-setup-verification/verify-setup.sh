@@ -536,6 +536,62 @@ if command_exists aws-vault && aws-vault list >/dev/null 2>&1; then
     fi
 fi
 
+# 8. ACL Sandbox (Optional but Recommended)
+print_header "ACL Sandbox (Optional)"
+
+SANDBOX_VERIFY_SCRIPT="skills/setup-acl-sandbox/verify-sandbox.sh"
+
+if [ -x "$SANDBOX_VERIFY_SCRIPT" ]; then
+    if "$SANDBOX_VERIFY_SCRIPT" --silent; then
+        print_success "ACL sandbox is active - safe to use --dangerously-skip-permissions"
+
+        # Check if claude-code user exists
+        if id claude-code &>/dev/null; then
+            print_info "  claude-code user exists and has ACL-based access to configured directories"
+            print_info "  Your files remain owned by you while claude-code has restricted access"
+        fi
+    else
+        print_warning "ACL sandbox not configured - consider setting up for enhanced security"
+        print_info "  The ACL sandbox allows safe use of --dangerously-skip-permissions by restricting"
+        print_info "  filesystem access at the OS level, even if Claude Code bypasses its own permissions"
+        print_info "  Setup: cd skills/setup-acl-sandbox && sudo ./setup-sandbox.sh"
+        print_info "  Documentation: skills/setup-acl-sandbox/SKILL.md"
+    fi
+else
+    print_info "ACL sandbox verification script not found (optional feature)"
+fi
+
+# 9. Claude Native Sandbox (Optional)
+print_header "Claude Native Sandbox (Optional)"
+
+NATIVE_SANDBOX_SCRIPT="skills/setup-sandbox/check-sandbox-prerequisites.sh"
+
+if [ -x "$NATIVE_SANDBOX_SCRIPT" ]; then
+    if "$NATIVE_SANDBOX_SCRIPT" --silent; then
+        print_success "Native sandbox prerequisites met"
+
+        # Additional info about sandbox setting
+        if command_exists jq && file_exists ".claude/settings.local.json"; then
+            SANDBOX_ENABLED=$(jq -r '.sandbox.enabled // empty' .claude/settings.local.json 2>/dev/null)
+            if [ "$SANDBOX_ENABLED" = "true" ]; then
+                print_info "  Sandbox is enabled in settings.local.json"
+            elif [ "$SANDBOX_ENABLED" = "false" ]; then
+                print_warning "Sandbox is disabled in settings.local.json - enable with /sandbox for security"
+            fi
+        fi
+    else
+        print_warning "Native sandbox prerequisites not met"
+        if [ "$(uname -s)" = "Linux" ]; then
+            print_info "  Install prerequisites: sudo apt-get install bubblewrap socat"
+            print_info "  If on Ubuntu 23.10+: sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0"
+        fi
+        print_info "  Full check: bash skills/setup-sandbox/check-sandbox-prerequisites.sh"
+        print_info "  Documentation: skills/setup-sandbox/SKILL.md"
+    fi
+else
+    print_info "Native sandbox check script not found (optional feature)"
+fi
+
 # Summary
 print_header "Verification Summary"
 

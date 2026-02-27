@@ -671,13 +671,34 @@ eval "$(keychain --quiet --eval --agents ssh id_ed25519)" >/dev/null 2>&1
 ✅ **Works until WSL shutdown or system reboot**
 ✅ **Eliminates repeated prompts during script execution**
 
-## Sandbox Mode
+## Sandboxing
 
-Claude Code supports a sandbox mode that restricts what commands it can run, preventing accidental writes outside allowed directories and limiting network access to whitelisted hosts. It's recommended to keep sandbox enabled during normal use.
+Claude Code can be secured at two independent levels. Both can be used together for maximum safety, especially when running agent teams with minimal permission disruptions.
+
+| Layer | What it protects | How it works | Skill |
+|-------|-----------------|--------------|-------|
+| **Native Sandbox** | Command scope, network, filesystem writes | OS-level namespace isolation (Seatbelt on macOS, bubblewrap on Linux) | `setup-sandbox` |
+| **ACL Sandbox** | OS-level file read/write access | Linux ACLs with dedicated `claude-code` user (**Linux only**) | `setup-acl-sandbox` |
+
+### Claude Native Sandbox
+
+Claude Code's built-in sandbox uses OS-level primitives to enforce filesystem and network isolation:
+- **Filesystem writes** restricted to explicitly allowed directories only
+- **Network access** restricted to whitelisted hosts only
+- **Command execution** scope enforced for all child processes
+
+**macOS:** Uses Seatbelt (built-in) — works out of the box with no prerequisites.
+
+**Linux/WSL2:** Uses bubblewrap + socat — install with `sudo apt-get install bubblewrap socat`.
 
 Toggle sandbox on/off with the `/sandbox` command inside Claude. When enabled with `autoAllowBashIfSandboxed: true` (default in `settings.local.json`), bash commands are auto-approved without prompting, while still being restricted by the sandbox boundaries.
 
-**Troubleshooting — `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`:** This error means bubblewrap can't create a network namespace. On Ubuntu 23.10+ and 24.04, AppArmor restricts unprivileged user namespace creation by default, which blocks bwrap. Fix it with:
+**Check prerequisites:**
+```bash
+bash skills/setup-sandbox/check-sandbox-prerequisites.sh
+```
+
+**Troubleshooting (Linux) — `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`:** This error means bubblewrap can't create a network namespace. On Ubuntu 23.10+ and 24.04, AppArmor restricts unprivileged user namespace creation by default, which blocks bwrap. Fix it with:
 
 ```bash
 sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
@@ -694,6 +715,36 @@ sudo apparmor_parser -R /etc/apparmor.d/usr.bin.bwrap
 If neither option is viable (e.g. inside a restricted container), disable the sandbox via `/sandbox`.
 
 For full documentation see https://code.claude.com/docs/en/sandboxing.
+
+### ACL Sandbox (OS-level filesystem isolation)
+
+> **Linux only.** This sandbox relies on Linux-specific tools (`setfacl`/`getfacl`, `useradd`/`groupadd`/`usermod`, `getent`, Linux-style `stat -c`). It will not work on macOS, which uses a completely different ACL system (`chmod +a`) and user management (`dscl`, `sysadminctl`). A separate macOS-compatible skill will be introduced in the future. All scripts will fail fast with a clear error message if run on a non-Linux system.
+
+The ACL sandbox creates an OS-level security perimeter using Linux ACLs and a dedicated `claude-code` system user. This restricts what files Claude can read and write at the operating system level, even if Claude's own internal permission checks are bypassed (e.g. with `--dangerously-skip-permissions`).
+
+**What it restricts:**
+- File reads/writes outside ACL-granted directories
+- Access to system files, other users' home directories
+- Any filesystem operation not explicitly allowed by ACLs
+
+**Setup:**
+```bash
+cd skills/setup-acl-sandbox
+cp claude-permissions.conf.dist claude-permissions.conf
+# Edit claude-permissions.conf with your paths
+sudo ./setup-sandbox.sh
+```
+
+See the [setup-acl-sandbox skill](skills/setup-acl-sandbox/SKILL.md) for full documentation including passwordless sudo, AWS credential proxy, and removal procedures.
+
+### Using Both Layers Together (Recommended for Agent Teams)
+
+For the highest security posture, especially when running Claude agent teams with `--dangerously-skip-permissions`:
+
+1. **Native sandbox** restricts what commands Claude can run and what network hosts it can reach
+2. **ACL sandbox** restricts what files Claude can access at the OS level, even if it bypasses its own permission prompts
+
+This defense-in-depth approach means that even if one layer is circumvented, the other still provides protection. See [CLAUDE_AGENT_TEAMS.md](CLAUDE_AGENT_TEAMS.md) for the agent teams workflow.
 
 ## Peon Ping - Audio Notifications
 

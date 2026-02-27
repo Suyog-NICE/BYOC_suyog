@@ -1,6 +1,47 @@
 #!/bin/bash
 
-SESSION_NAME="${1:-dx-claude}"
+# Parse arguments
+SESSION_NAME="dx-claude"
+DANGEROUS_FLAG=""
+
+# Check for --dangerously-skip-permissions flag (command line or environment variable)
+if [[ "$*" == *"--dangerously-skip-permissions"* ]] || [[ "$CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS" == "true" ]]; then
+    DANGEROUS_FLAG="--dangerously-skip-permissions"
+fi
+
+# Extract session name (first non-flag argument)
+for arg in "$@"; do
+    if [[ "$arg" != --* ]]; then
+        SESSION_NAME="$arg"
+        break
+    fi
+done
+
+# Detect claude binary location (use full path for sudo)
+# Prefer /usr/local/bin/claude (system symlink) to match sudoers entry
+if [ -x "/usr/local/bin/claude" ]; then
+    CLAUDE_BIN="/usr/local/bin/claude"
+else
+    CLAUDE_BIN=$(which claude 2>/dev/null || echo "claude")
+fi
+
+# Build base claude command
+CLAUDE_BASE="$CLAUDE_BIN${DANGEROUS_FLAG:+ $DANGEROUS_FLAG}"
+
+# Run as claude-code user if not already running as that user
+# This respects the ACL sandbox setup (see skills/setup-acl-sandbox)
+if [[ "$(whoami)" == "claude-code" ]]; then
+    CLAUDE_CMD="$CLAUDE_BASE"
+elif id -u claude-code &>/dev/null; then
+    # claude-code user exists, use it with full path (PATH not inherited)
+    CLAUDE_CMD="sudo -u claude-code $CLAUDE_BASE"
+else
+    # claude-code user doesn't exist, warn and run as current user
+    echo "Warning: claude-code user not found. Running as current user."
+    echo "For ACL sandbox setup, see: skills/setup-acl-sandbox"
+    echo ""
+    CLAUDE_CMD="$CLAUDE_BASE"
+fi
 
 # Check if session already exists
 if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
@@ -17,7 +58,7 @@ fi
 
 # Check if .tmux.conf exists and use it
 if [ -f ".tmux.conf" ]; then
-    tmux -f .tmux.conf new-session -s "$SESSION_NAME" -n "Claude" -c . 'claude'
+    tmux -f .tmux.conf new-session -s "$SESSION_NAME" -n "Claude" -c . "$CLAUDE_CMD"
 else
-    tmux new-session -s "$SESSION_NAME" -n "Claude" -c . 'claude'
+    tmux new-session -s "$SESSION_NAME" -n "Claude" -c . "$CLAUDE_CMD"
 fi
