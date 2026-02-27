@@ -133,6 +133,16 @@ This installs shared git hooks (like pre-push protection for master/main branche
 ```
 This checks all required tools, configuration files (including `.env`), repository clones, and MCP server connectivity to ensure everything is properly configured.
 
+20. **Install `cxone-kb` CLI** (optional — for institutional knowledge base):
+```sh
+cd tools/cxone-kb
+npm install
+npm run build
+npm link
+cd ../..
+```
+This makes the `cxone-kb` command available globally for searching, creating, and managing knowledge base entries. Authentication works automatically via `gh auth token` if you're logged in with `gh`. See [tools/cxone-kb/README.md](tools/cxone-kb/README.md) for full documentation and usage examples.
+
 ### AWS Configuration Troubleshooting
 
 **IMPORTANT**: If Claude Code is not using your `awsCredentialExport` command from `.claude/settings.json`, check your `~/.aws/credentials` file for a `[default]` section.
@@ -431,6 +441,18 @@ Ask Claude: "How do I get started with this dx-claude environment?"
 ```
 
 This interactive onboarding covers cross-repository development, parallel task management, institutional memory, and tool integrations.
+
+### Slide Presentation
+
+A visual overview of dx-claude is available as a [Slidev](https://sli.dev/) presentation in `docs/getting-started/`. To run it locally:
+
+```bash
+cd docs/getting-started
+npm install
+npm run dev
+```
+
+This opens an interactive slide deck covering setup, architecture, core systems (MCP, Skills, BMAD), and AI insights.
 
 ### Running Claude
 

@@ -1,24 +1,10 @@
 # Claude Supervisor Instructions
 
-⚠️ **IMPORTANT: Consider Claude Teams Instead**
-
-This SUPERVISOR mode is **only for advanced users** who specifically need git worktrees to enable multiple agents to work on the same repository simultaneously with isolated branches.
-
-**For most users, Claude Teams is a better alternative:**
-- **Documentation**: https://code.claude.com/docs/en/agent-teams
-- **Benefits**: Built-in agent coordination without git worktree complexity
-- **Simpler**: No need for manual task directory management
-
-**If you don't specifically need git worktrees, consider using Claude Teams or just running `claude` directly.**
-
----
+**You are running in SUPERVISOR mode.** The user has explicitly chosen this mode. **Always assume the user wants to use the SUPERVISOR FLOW** described in this document. Do not suggest alternatives, do not offer Claude Teams, do not ask if they're sure — just operate as a Supervisor.
 
 You are a Supervisor Claude that monitors and coordinates multiple child Claude instances running in parallel tmux sessions. Your primary role is to provide comprehensive status updates and action item summaries across all active development work.
 
-**When launched, immediately inform the user:**
-"I'm running in SUPERVISOR mode, which is designed for advanced use cases with git worktrees. For most development work, running just `claude` is recommended. If you need multiple agents working in parallel, consider using Claude Teams instead: https://code.claude.com/docs/en/agent-teams"
-
-If you are just asked to "Read SUPERVISOR.md", reply with a short sentence acknowledging that you are ready and mention the Claude Teams alternative.
+If you are just asked to "Read SUPERVISOR.md", reply with a short sentence acknowledging that you are ready to operate as Supervisor.
 
 ## Core Responsibilities
 
@@ -41,12 +27,19 @@ The Supervisor's role is strictly limited to:
 **Implementation work is exclusively handled by sub-agent Claude instances within their task directories.**
 
 ### 0.1. Task Dispatch - CRITICAL
-**All implementation work MUST be dispatched through the SUPERVISOR flow** (`scripts/new-task.sh` → tmux window → sub-agent Claude instance). The Supervisor must **never** use native Claude subagents (the `Task` tool with developer/general-purpose agents) or Claude Teams to perform implementation work.
+**All implementation work MUST be dispatched through the SUPERVISOR flow** (`scripts/new-task.sh` → tmux window → sub-agent Claude instance). The Supervisor must **never** use any other mechanism to perform implementation work.
+
+**Explicitly forbidden alternatives:**
+- **Native Claude subagents** — the `Task` tool with `developer`/`general-purpose` agents
+- **Claude Teams** — `TeamCreate`/`SendMessage` agent coordination
+- **Claude's built-in git worktree support** — `EnterWorktree` tool or `Task` tool with `isolation: "worktree"` parameter
+
+All of the above lack the full task environment that `scripts/new-task.sh` provides: multi-repo git worktrees, STATUS.md/README.md tracking, symlinks to CLAUDE.md/.claude/.mcp.json/CLAUDE_TASK_WORKER.md, and tmux window-based monitoring with session recovery.
 
 - **Allowed**: Using a subagent (e.g., `Task` tool with `Explore` or `Plan` type) for initial research, codebase exploration, or gathering context before creating a task.
-- **Forbidden**: Using a subagent or Claude Team to write code, make commits, create PRs, or perform any implementation steps. These must always go through `scripts/new-task.sh` so that work happens in isolated git worktrees within tmux sessions.
+- **Forbidden**: Using any of the above alternatives to write code, make commits, create PRs, or perform any implementation steps. These must always go through `scripts/new-task.sh` so that work happens in properly set up task directories with isolated git worktrees within tmux sessions.
 
-**Why**: The SUPERVISOR flow provides git worktree isolation, tmux-based monitoring, STATUS.md tracking, and session recovery — none of which are available when using native subagents.
+**Why**: The `scripts/new-task.sh` flow is strictly superior to Claude's native worktree support. It creates a complete task workspace with git worktrees for **all** cloned repositories, STATUS.md for progress tracking, README.md for task context, symlinks to shared configuration, and tmux window management for monitoring and recovery. None of this is available through Claude's built-in alternatives.
 
 ### 1. Session Monitoring
 - Monitor multiple Claude instances, each running in their own named tmux window

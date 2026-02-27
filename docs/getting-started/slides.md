@@ -194,27 +194,47 @@ Three automation scripts:
 
 ---
 
-# Getting Started: Two Modes
+# Getting Started: Three Modes
 
 <v-clicks>
 
 ## 1. Just Claude
 Just type `claude` in `dx-claude` repository and tell him to work in `repos/your-repo`
 
-**When to use:** When you don't need to work on 2+ branches simultaneously in the same repo
+**When to use:** Simple tasks in a single repo, quick questions, one-off changes
 
-## 2. Supervisor Mode (Advanced)
-Launch supervisor that coordinates sub-agents:
+## 2. Claude in tmux
+Starts `claude` inside a tmux session → enables **Claude Agent Teams** (agents that can exchange messages with each other)
+```bash
+./start-claude.sh
+```
+
+**When to use:** Complex tasks where Claude needs to spawn team agents working in parallel
+
+**Tip:** Explicitly say **"use Agent Teams"** in your prompt — otherwise Claude may spawn sub-agents instead, which don't support inter-agent messaging.
+
+</v-clicks>
+
+---
+
+# Getting Started: Supervisor Mode
+
+## 3. Supervisor Mode (Advanced)
+Launch supervisor that coordinates worker-agents with task isolation via git worktrees:
 
 ```bash
 ./start-supervisor.sh
 ```
 
+<v-click>
+
 **When to use:** When you need to work on 2+ branches simultaneously in the same repo - for example, you want to delete 5 features from DX platform
 
-**Recommendation:** Don't use it until you master single Claude
+</v-click>
 
-</v-clicks>
+<div v-click class="mt-4 p-3 bg-yellow-900 bg-opacity-30 rounded">
+⚠️ <strong>Recommendation:</strong> Don't use Supervisor mode until you master modes 1 and 2
+</div>
 
 ---
 
@@ -322,9 +342,11 @@ allowed-tools: Bash,Read,Write,Grep
 
 3. **infra-ansible-manage-alerts** - Devs don't need to know all the details of infra-ansible
 
-4. **task-implementation-simple** - Dev + code review loop (3 iterations max)
+4. **sql-select-api-usage** - Query databases in Digital environments for tenant lookups
 
-5. **task-implementation-complex** - Architect → Dev → Reviewer with parallelization
+5. **jira-story-creation** - Create well-structured JIRA stories with proper fields
+
+6. **implement-task** - Adaptive implementation workflow from simple dev-review to multi-repo parallel work
 
 </v-clicks>
 
