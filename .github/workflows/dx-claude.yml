@@ -22,7 +22,8 @@ jobs:
       dx_claude_ref: ${{ github.ref_name }}
       trigger_phrase: '@claude'
       max_turns: 20
-      model: 'eu.anthropic.claude-sonnet-4-20250514-v1:0'
+      model: 'eu.anthropic.claude-sonnet-4-6'
+      show_full_output: true
       system_prompt_files: 'GLOBAL_CLAUDE_CI.md'
       dx_claude_aws_region: 'eu-west-1'
     secrets:
