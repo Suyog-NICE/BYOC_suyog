@@ -28,7 +28,20 @@ echo ""
 # Check if running as root
 if [ "$EUID" -ne 0 ]; then
     echo "❌ This script must be run with sudo"
-    echo "   Usage: sudo ./setup-aws-credential-proxy.sh"
+    echo "   Usage: sudo -E ./setup-aws-credential-proxy.sh"
+    echo "   The -E flag preserves your environment (needed for AWS_VAULT_BACKEND etc.)"
+    exit 1
+fi
+
+# Check that sudo -E was used (environment preserved).
+# With plain sudo, HOME is reset to /root; with sudo -E it stays as the user's home.
+EXPECTED_HOME="$(eval echo ~${MAIN_USER})"
+if [ "$HOME" != "$EXPECTED_HOME" ]; then
+    echo "❌ This script must be run with sudo -E (not plain sudo)"
+    echo "   sudo -E preserves your environment variables (e.g. AWS_VAULT_BACKEND)"
+    echo "   which are required for the AWS credential proxy setup."
+    echo ""
+    echo "   Usage: sudo -E ./setup-aws-credential-proxy.sh"
     exit 1
 fi
 
@@ -85,7 +98,7 @@ echo "--------------------------------------------"
 
 # The wrapper script lives in the scripts/ directory at the repo root
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../../.." && pwd)"
 INSTALL_PATH="$REPO_ROOT/scripts/get-aws-credentials.sh"
 
 if [ ! -f "$INSTALL_PATH" ]; then
@@ -128,9 +141,13 @@ if [ -f "$SUDOERS_FILE" ]; then
 fi
 
 # Create sudoers entry
+# env_keep ensures AWS_VAULT_BACKEND and AWS_VAULT_PROMPT set in claude-code's
+# environment (e.g. from ~/.bashrc) are preserved when the script re-invokes
+# itself via sudo -u $MAIN_USER.
 cat > /tmp/claude-code-aws-sudoers <<EOF
 # Allow claude-code to run AWS credential proxy as $MAIN_USER
 # This enables claude-code to obtain temporary AWS session credentials
+Defaults!${INSTALL_PATH_ABS} env_keep += "AWS_VAULT_BACKEND AWS_VAULT_PROMPT"
 $CLAUDE_USER ALL=($MAIN_USER) NOPASSWD: $INSTALL_PATH_ABS
 EOF
 
@@ -152,12 +169,48 @@ fi
 
 echo ""
 
-# Step 3: Test the proxy
-echo "Step 3: Testing credential proxy"
+# Step 3: Configure claude-code's shell environment
+echo "Step 3: Configuring claude-code shell environment"
+echo "--------------------------------------------------"
+
+# Env vars are available here because setup-sandbox.sh (and the standalone
+# invocation) use sudo -E, which preserves the caller's environment.
+CLAUDE_HOME="$(eval echo ~${CLAUDE_USER})"
+CLAUDE_BASHRC="${CLAUDE_HOME}/.bashrc"
+
+add_env_var() {
+    local var_name="$1"
+    local var_value="$2"
+    local rc_file="$3"
+    if grep -q "^export ${var_name}=" "$rc_file" 2>/dev/null; then
+        echo "  ✓ $var_name already set in $rc_file"
+    else
+        echo "export ${var_name}=${var_value}" >> "$rc_file"
+        echo "  ✓ Added $var_name=$var_value to $rc_file"
+    fi
+}
+
+if [ -n "${AWS_VAULT_BACKEND:-}" ]; then
+    add_env_var "AWS_VAULT_BACKEND" "$AWS_VAULT_BACKEND" "$CLAUDE_BASHRC"
+else
+    echo "  ⚠️  AWS_VAULT_BACKEND not in environment — skipping"
+    echo "     Run with sudo -E to preserve your environment variables"
+fi
+
+if [ -n "${AWS_VAULT_PROMPT:-}" ]; then
+    add_env_var "AWS_VAULT_PROMPT" "$AWS_VAULT_PROMPT" "$CLAUDE_BASHRC"
+else
+    echo "  ✓ AWS_VAULT_PROMPT not in environment — skipping"
+fi
+
+echo ""
+
+# Step 4: Test the proxy
+echo "Step 4: Testing credential proxy"
 echo "---------------------------------"
 
 echo "  Testing as $MAIN_USER..."
-if su - "$MAIN_USER" -c "$INSTALL_PATH_ABS $DEFAULT_PROFILE" >/dev/null 2>&1; then
+if sudo -u "$MAIN_USER" -E "$INSTALL_PATH_ABS" "$DEFAULT_PROFILE" >/dev/null 2>&1; then
     echo "    ✓ Works as $MAIN_USER"
 else
     echo "    ⚠️  Failed as $MAIN_USER (MFA may be needed, or session expired)"
@@ -165,7 +218,7 @@ else
 fi
 
 echo "  Testing as $CLAUDE_USER..."
-if su - "$CLAUDE_USER" -c "$INSTALL_PATH_ABS $DEFAULT_PROFILE" >/dev/null 2>&1; then
+if sudo -u "$CLAUDE_USER" env AWS_VAULT_BACKEND="${AWS_VAULT_BACKEND}" AWS_VAULT_PROMPT="${AWS_VAULT_PROMPT}" "$INSTALL_PATH_ABS" "$DEFAULT_PROFILE" >/dev/null 2>&1; then
     echo "    ✓ Works as $CLAUDE_USER (via sudo)"
 else
     echo "    ⚠️  Failed as $CLAUDE_USER"
@@ -187,9 +240,6 @@ echo ""
 echo "Usage:"
 echo "  $INSTALL_PATH_ABS                    # Uses default profile: $DEFAULT_PROFILE"
 echo "  $INSTALL_PATH_ABS some-other-profile # Specify profile"
-echo ""
-echo "For .claude/settings.json or .claude/settings.local.json:"
-echo "  \"awsCredentialExport\": \"$INSTALL_PATH_ABS $DEFAULT_PROFILE\""
 echo ""
 echo "This command works for both users:"
 echo "  - As $MAIN_USER: executes aws-vault directly"

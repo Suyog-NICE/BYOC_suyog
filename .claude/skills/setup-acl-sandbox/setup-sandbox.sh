@@ -34,7 +34,20 @@ echo ""
 # Check if running as root
 if [ "$EUID" -ne 0 ]; then
     echo "❌ This script must be run with sudo"
-    echo "   Usage: sudo ./setup-sandbox.sh"
+    echo "   Usage: sudo -E ./setup-sandbox.sh"
+    echo "   The -E flag preserves your environment (needed for AWS credential proxy setup)"
+    exit 1
+fi
+
+# Check that sudo -E was used (environment preserved).
+# With plain sudo, HOME is reset to /root; with sudo -E it stays as the user's home.
+EXPECTED_HOME="$(eval echo ~${MAIN_USER})"
+if [ "$HOME" != "$EXPECTED_HOME" ]; then
+    echo "❌ This script must be run with sudo -E (not plain sudo)"
+    echo "   sudo -E preserves your environment variables (e.g. AWS_VAULT_BACKEND)"
+    echo "   which are required for the AWS credential proxy setup."
+    echo ""
+    echo "   Usage: sudo -E ./setup-sandbox.sh"
     exit 1
 fi
 
@@ -310,14 +323,14 @@ if [[ $REPLY =~ ^[Yy]$ ]]; then
         echo "  Expected location: $AWS_PROXY_SCRIPT"
         echo ""
         echo "  You can run it manually later:"
-        echo "    sudo ./setup-aws-credential-proxy.sh"
+        echo "    sudo -E ./setup-aws-credential-proxy.sh"
     fi
 else
     echo ""
     echo "  Skipped - AWS credential proxy not configured"
     echo ""
     echo "  To configure later, run:"
-    echo "    sudo ./setup-aws-credential-proxy.sh"
+    echo "    sudo -E ./setup-aws-credential-proxy.sh"
 fi
 
 # Success message
@@ -340,10 +353,6 @@ echo "   sudo -u $CLAUDE_USER claude"
 echo ""
 echo "   Or with disabled sandbox (now safer):"
 echo "   sudo -u $CLAUDE_USER claude --dangerously-skip-permissions"
-echo ""
-echo "4. If AWS credential proxy was configured, update"
-echo "   .claude/settings.local.json with the awsCredentialExport"
-echo "   value shown in the proxy setup output."
 echo ""
 echo "Verification:"
 echo "  - Your files remain owned by $MAIN_USER"

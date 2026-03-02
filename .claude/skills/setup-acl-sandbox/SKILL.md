@@ -79,6 +79,8 @@ cp claude-permissions.conf.dist claude-permissions.conf
 nano claude-permissions.conf
 ```
 
+> **Note (Claude Code sandbox users):** If the native sandbox is enabled, the `cp` command above will fail with a "Read-only file system" error because `.claude/skills/` is outside the sandbox write allowlist. Use `dangerouslyDisableSandbox: true` for this step. If that is not available, ask the user to run the `cp` command manually in a terminal outside of Claude Code.
+
 Replace `USERNAME` with your actual username (e.g., `jiri-bok`).
 
 The configuration file lists directories (one per line) that `claude-code` should have access to. Comments and blank lines are ignored.
@@ -89,8 +91,8 @@ The configuration file lists directories (one per line) that `claude-code` shoul
 # Make executable
 chmod +x setup-sandbox.sh
 
-# Run (requires sudo)
-sudo ./setup-sandbox.sh
+# Run with -E to preserve your environment variables (needed for AWS credential proxy)
+sudo -E ./setup-sandbox.sh
 ```
 
 The setup script will:
@@ -413,20 +415,18 @@ The credential proxy solves this with a wrapper script that auto-detects the run
 
 ```bash
 cd skills/setup-acl-sandbox
-sudo ./setup-aws-credential-proxy.sh
+sudo -E ./setup-aws-credential-proxy.sh
 ```
 
 Or configure during sandbox setup (Step 7 prompt).
 
-After setup, update `.claude/settings.local.json` with an **absolute path**:
+No changes to `.claude/settings.json` are needed — it already contains the correct default:
 
 ```json
-{
-  "awsCredentialExport": "/home/YOUR_USER/projects/dx-claude/scripts/get-aws-credentials.sh be-eu1"
-}
+"awsCredentialExport": "./scripts/get-aws-credentials.sh be-eu1"
 ```
 
-**Important:** Use an absolute path, not a relative one. The `claude-code` user's working directory may differ from the repository root, so `./scripts/...` won't resolve correctly.
+`start-claude.sh` sets the repo root as the working directory, so the relative path always resolves correctly.
 
 This command works for both users:
 - **As main user**: Executes aws-vault directly

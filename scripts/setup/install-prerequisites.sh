@@ -480,6 +480,27 @@ install_zenity() {
     fi
 }
 
+install_acl() {
+    if [ "$OS" != "linux" ]; then
+        return
+    fi
+
+    print_header "acl (Linux only - ACL sandbox support)"
+    if command_exists setfacl; then
+        print_skip "acl (setfacl already available)"
+        return
+    fi
+
+    echo "  Installing acl..."
+    sudo apt-get install -y -qq acl >/dev/null
+
+    if command_exists setfacl; then
+        print_installed "acl"
+    else
+        print_failure "Failed to install acl"
+    fi
+}
+
 install_wl_clipboard() {
     if [ "$OS" != "linux" ]; then
         return
@@ -1022,6 +1043,7 @@ configure_aws_vault_prompt
 install_docker
 install_tmux
 install_zenity
+install_acl
 install_wl_clipboard
 install_gh
 install_node

@@ -104,7 +104,7 @@ CLAUDE_BIN_DIR=$(dirname "$CLAUDE_BIN")
 cat > /tmp/claude-code-sudoers <<EOF
 # Allow $MAIN_USER to run claude as claude-code user without password
 # and preserve/set PATH to include claude binary location
-Defaults:$MAIN_USER env_keep += "CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS"
+Defaults:$MAIN_USER env_keep += "CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS AWS_VAULT_BACKEND AWS_VAULT_PROMPT"
 Defaults>claude-code secure_path="/home/$CLAUDE_USER/.local/bin:$CLAUDE_BIN_DIR:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 $MAIN_USER ALL=(claude-code) NOPASSWD: $CLAUDE_BIN
 EOF
@@ -133,7 +133,7 @@ echo ""
 echo "Configuration:"
 echo "  - Passwordless sudo for $MAIN_USER to run claude as claude-code"
 echo "  - PATH includes: $CLAUDE_BIN_DIR"
-echo "  - CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS variable preserved"
+echo "  - CLAUDE_DANGEROUSLY_SKIP_PERMISSIONS, AWS_VAULT_BACKEND, AWS_VAULT_PROMPT preserved"
 echo ""
 
 # Check if alias already exists in shell config

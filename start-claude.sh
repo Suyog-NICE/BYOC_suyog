@@ -1,5 +1,7 @@
 #!/bin/bash
 
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Parse arguments
 SESSION_NAME="dx-claude"
 DANGEROUS_FLAG=""
@@ -50,15 +52,18 @@ if tmux has-session -t "$SESSION_NAME" 2>/dev/null; then
     echo "To attach to the existing session:"
     echo "  tmux attach -t $SESSION_NAME"
     echo ""
+    echo "To start a new session with a different name:"
+    echo "  ./start-claude.sh my-session"
+    echo "  ./start-claude.sh my-session --dangerously-skip-permissions"
+    echo ""
     echo "To kill the existing session and start fresh:"
-    echo "  tmux kill-session -t $SESSION_NAME"
-    echo "  ./start-claude.sh $SESSION_NAME"
+    echo "  tmux kill-session -t $SESSION_NAME && ./start-claude.sh"
     exit 1
 fi
 
 # Check if .tmux.conf exists and use it
-if [ -f ".tmux.conf" ]; then
-    tmux -f .tmux.conf new-session -s "$SESSION_NAME" -n "Claude" -c . "$CLAUDE_CMD"
+if [ -f "$SCRIPT_DIR/.tmux.conf" ]; then
+    tmux -f "$SCRIPT_DIR/.tmux.conf" new-session -s "$SESSION_NAME" -n "Claude" -c "$SCRIPT_DIR" "$CLAUDE_CMD"
 else
-    tmux new-session -s "$SESSION_NAME" -n "Claude" -c . "$CLAUDE_CMD"
+    tmux new-session -s "$SESSION_NAME" -n "Claude" -c "$SCRIPT_DIR" "$CLAUDE_CMD"
 fi
