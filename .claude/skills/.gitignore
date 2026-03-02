@@ -68,6 +68,8 @@
 !infra-add-microservice-to-pipeline/**
 !infra-cell-deployment-workflow/
 !infra-cell-deployment-workflow/**
+!infra-new-region-deployment/
+!infra-new-region-deployment/**
 !office-user-password-change/
 !office-user-password-change/**
 !kibana-traffic-aggregation-by-integration/

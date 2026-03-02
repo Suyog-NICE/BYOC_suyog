@@ -98,3 +98,51 @@ fi
 echo ""
 echo "Installed hooks:"
 ls -la "$HOOKS_TARGET_DIR"
+
+# Install hooks into all repositories in repos/ directory
+REPOS_DIR="$DX_CLAUDE_DIR/repos"
+if [[ -d "$REPOS_DIR" ]] && [[ "$GLOBAL" != true ]]; then
+    echo ""
+    echo "🔍 Checking repositories in repos/ directory..."
+    REPOS_UPDATED=0
+    REPOS_SKIPPED=0
+
+    for repo_dir in "$REPOS_DIR"/*/; do
+        [[ -d "$repo_dir/.git" ]] || continue
+        repo_name="$(basename "$repo_dir")"
+        repo_hooks_dir="$repo_dir/.git/hooks"
+        mkdir -p "$repo_hooks_dir"
+
+        repo_needs_update=false
+        for hook_file in "$HOOKS_SOURCE_DIR"/*; do
+            [[ -f "$hook_file" ]] || continue
+            hook_name="$(basename "$hook_file")"
+            target_path="$repo_hooks_dir/$hook_name"
+
+            if [[ -f "$target_path" ]] && cmp -s "$hook_file" "$target_path"; then
+                continue
+            fi
+            repo_needs_update=true
+            break
+        done
+
+        if [[ "$repo_needs_update" == true ]]; then
+            echo "   📎 Installing hooks into repos/$repo_name"
+            for hook_file in "$HOOKS_SOURCE_DIR"/*; do
+                [[ -f "$hook_file" ]] || continue
+                hook_name="$(basename "$hook_file")"
+                target_path="$repo_hooks_dir/$hook_name"
+                cp "$hook_file" "$target_path"
+                chmod +x "$target_path"
+            done
+            ((REPOS_UPDATED++))
+        else
+            ((REPOS_SKIPPED++))
+        fi
+    done
+
+    echo ""
+    echo "📋 Repository hooks summary:"
+    echo "   Updated: $REPOS_UPDATED repositories"
+    echo "   Already up to date: $REPOS_SKIPPED repositories"
+fi

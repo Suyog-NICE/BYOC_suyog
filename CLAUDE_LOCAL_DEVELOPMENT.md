@@ -138,6 +138,8 @@ NEVER force delete a branch (git branch -D) without confirming with me first! Yo
 
 ## Other Rules
 
+When making significant changes to the dx-claude repository itself (structural changes, new conventions, architectural decisions), document them in `CHANGELOG.md`.
+
 Always rebase the HEAD branch on the base branch (origin/master) before giving me a PR that you think is done.
 
 **PR Description Format**: All pull request descriptions MUST follow this exact format:

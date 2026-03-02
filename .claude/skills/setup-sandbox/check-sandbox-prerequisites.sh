@@ -70,7 +70,26 @@ elif [ "$PLATFORM" = "Linux" ]; then
         [ "$SILENT" = false ] && echo "OK: AppArmor user namespace restriction not present (no action needed)"
     fi
 
-    # Check 4: Functional test — can bwrap actually create a user namespace?
+    # Check 4: Is @anthropic-ai/sandbox-runtime installed? (seccomp filter)
+    # Source nvm if needed (npm may only be available via nvm)
+    if ! command -v npm >/dev/null 2>&1; then
+        for _nvm_dir in "${NVM_DIR:-}" "$HOME/.nvm" "$HOME/.config/nvm"; do
+            if [ -n "$_nvm_dir" ] && [ -s "$_nvm_dir/nvm.sh" ]; then
+                export NVM_DIR="$_nvm_dir"
+                . "$_nvm_dir/nvm.sh"
+                break
+            fi
+        done
+    fi
+    if command -v npm >/dev/null 2>&1 && npm list -g @anthropic-ai/sandbox-runtime >/dev/null 2>&1; then
+        [ "$SILENT" = false ] && echo "OK: @anthropic-ai/sandbox-runtime installed (seccomp filter)"
+    else
+        [ "$SILENT" = false ] && echo "FAIL: @anthropic-ai/sandbox-runtime not installed (required for seccomp filter)"
+        [ "$SILENT" = false ] && echo "  Fix: npm install -g @anthropic-ai/sandbox-runtime"
+        PREREQS_MET=false
+    fi
+
+    # Check 5: Functional test — can bwrap actually create a user namespace?
     if command -v bwrap >/dev/null 2>&1; then
         if timeout 5 bwrap --ro-bind / / --dev /dev --proc /proc -- /bin/true 2>/dev/null; then
             [ "$SILENT" = false ] && echo "OK: bwrap functional test passed (user namespaces work)"

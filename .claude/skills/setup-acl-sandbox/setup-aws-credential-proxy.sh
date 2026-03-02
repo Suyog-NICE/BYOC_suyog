@@ -46,7 +46,7 @@ echo ""
 
 if ! command -v aws-vault &>/dev/null; then
     echo "❌ aws-vault not found in PATH"
-    echo "   Install: https://github.com/99designs/aws-vault"
+    echo "   Install: https://github.com/ByteNess/aws-vault"
     exit 1
 fi
 echo "  ✓ aws-vault found at $(which aws-vault)"

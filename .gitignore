@@ -2,6 +2,7 @@
 *
 
 # Keep these
+!.claude-bash-env.dist
 !.gitignore
 !.gitkeep
 !.github/
@@ -15,6 +16,7 @@
 !SUPERVISOR.md
 !CLAUDE_TASK_WORKER.md
 !CONTRIBUTING.md
+!CHANGELOG.md
 !CODEOWNERS
 !.mcp.json.dist
 !.mcp.json.ci.dist
@@ -28,13 +30,14 @@
 !.claude/settings.json
 !.claude/settings.local.json.dist
 !.claude/statusline.sh
-!.claude/skills
+!.claude/skills/
+!.claude/skills/**
 !.claude/agents/
 !.claude/agents/*.md
 !.claude/commands/
 !.claude/commands/**/*
-!skills/
-# skills/ directory has its own .gitignore for managing global vs repository skills
+!skills
+# skills is a symlink to .claude/skills; .claude/skills/.gitignore manages global vs repository skills
 !docs/
 !docs/*
 !memory/code-reviews/**/*
@@ -61,3 +64,4 @@
 !docs/getting-started/**
 # Ignore these inside the keep folders
 *.venv
+scripts/setup/add-hosts.ps1

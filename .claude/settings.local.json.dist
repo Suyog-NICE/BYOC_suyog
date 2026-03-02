@@ -131,7 +131,21 @@
   ],
   "statusLine": {
     "type": "command",
-    "command": "/ABSOLUTE/PATH/TO/dx-claude/.claude/statusline.sh",
+    "command": "{{DX_CLAUDE_ROOT}}/.claude/statusline.sh",
     "padding": 0
+  },
+  "sandbox": {
+    "enabled": false,
+    "autoAllowBashIfSandboxed": true,
+    "allowUnsandboxedCommands": true,
+    "excludedCommands": ["git:*", "gh:*"],
+    "filesystem": {
+      "denyRead": [
+        "./.env",
+        "./.mcp.json",
+        "./.mcp.kibana.json",
+        "~/.bashrc"
+      ]
+    }
   }
 }

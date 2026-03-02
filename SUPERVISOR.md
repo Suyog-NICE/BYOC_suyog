@@ -172,6 +172,15 @@ Ask the user: "Would you like me to start [task-name] for you using `scripts/ope
 - You have access to the same tmux commands and can interact with all panes
 - Understand the ESC workstream context and project structures
 
+### Sandbox Compatibility Warning
+**CRITICAL: The native sandbox (bubblewrap) is incompatible with git worktrees.** Since task workers created by `scripts/new-task.sh` use git worktrees, the Supervisor and all task workers will fail if the sandbox is enabled.
+
+**At startup, check if sandbox is enabled** by reading `.claude/settings.local.json` → `sandbox.enabled`. If it is `true`, warn the user:
+
+> ⚠️ **Sandbox is enabled but incompatible with SUPERVISOR mode.** Task workers use git worktrees, which cause bubblewrap to fail on ALL sandboxed bash commands. Please disable the sandbox with `/sandbox` before creating tasks, or use the ACL sandbox (`setup-acl-sandbox` skill) for OS-level protection instead.
+
+See `skills/setup-sandbox/SKILL.md` → "Git worktrees are incompatible with bwrap sandbox" for technical details.
+
 ## Script Integration
 - The capture script will be located in `scripts/` directory
 - Script will handle tmux pane identification and history capture

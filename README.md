@@ -1,6 +1,14 @@
 # dx-claude
 This repo contains context and settings for using Claude Code for multi-repo DX efforts.
 
+## Quick Start
+
+To automatically install most prerequisites (Ubuntu and macOS):
+```sh
+./scripts/setup/install-prerequisites.sh
+```
+This installs Claude Code, aws-cli, aws-vault, Docker, jq, tmux, gh, uv, mcp-proxy, and platform-specific tools. After running, continue with the manual configuration steps below.
+
 ## Setup
 
 1. Install Claude Code CLI tool using the native installer (recommended):
@@ -10,14 +18,14 @@ curl -fsSL https://claude.ai/install.sh | bash
 > **Migrating from npm?** Native installation is now available and everyone should switch to it. If you previously installed via `npm install -g @anthropic-ai/claude-code`, remove it first with `npm uninstall -g @anthropic-ai/claude-code` before running the native installer above.
 2. Follow setup steps at https://github.com/BrandEmbassy/developers-manifest/blob/master/devops/local-environment.md#aws-cli-and-aws-sdk to have your aws config setup correctly
 3. **IMPORTANT**: Do NOT have a `[default]` section in your `~/.aws/credentials` and `~/.aws/config` files. If you have one, remove it or rename it to a different profile name. Claude Code will use `[default]` credentials over the `awsCredentialExport` command in `.claude/settings.json`, which can lead to AWS Bedrock permission errors. See [AWS Configuration Troubleshooting](#aws-configuration-troubleshooting) below for more details.
-4. Install [aws-vault](https://github.com/99designs/aws-vault)
+4. Install [aws-vault](https://github.com/ByteNess/aws-vault)
 5. Install [zenity](https://gitlab.gnome.org/GNOME/zenity) for graphical MFA prompts (Linux only)
    ```bash
    sudo apt update
    sudo apt install zenity
    ```
    *Note: zenity provides a GUI dialog for MFA input when using aws-vault, eliminating the need for terminal-based password entry.*
-6. Install at least one of [Vaulting Backends](https://github.com/99designs/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
+6. Install at least one of [Vaulting Backends](https://github.com/ByteNess/aws-vault?tab=readme-ov-file#vaulting-backends) for `aws-vault` like
    - [pass](https://www.passwordstore.org/)
    - [Gnome Keyring](https://wiki.gnome.org/Projects/GnomeKeyring)
    - [macOS Keychain](https://support.apple.com/en-au/guide/keychain-access/welcome/mac) (usually already available on macOS)
@@ -25,11 +33,18 @@ curl -fsSL https://claude.ai/install.sh | bash
    **Note:** verify that this step did not add any lines to your `[profile nice-identity]` in your `~/.aws/config`. The profile should exist in the config file, but it should be empty.
 8. Login to `be-eu1` profile using `aws-vault login be-eu1` (you will be asked for your MFA)
    - **Linux users:** Add `--prompt=zenity` flag or set `AWS_VAULT_PROMPT=zenity` environment variable for graphical MFA prompts (see [Improving AWS Authentication Experience](#improving-aws-authentication-experience) below)
-9. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
-10. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
-11. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
-12. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
-13. Add MCP server hosts to your /etc/hosts file (required for SSH tunnel access):
+9. Install [Node.js](https://nodejs.org/) (v24 or later). Recommended installation via [nvm](https://github.com/nvm-sh/nvm):
+   ```bash
+   curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash
+   # Restart your shell, then:
+   nvm install 24
+   ```
+   *Node.js is required by `cxone-kb` CLI tool and `@anthropic-ai/sandbox-runtime`.*
+10. Install [jq](https://stedolan.github.io/jq/) for JSON processing (on macOS you can use `brew install jq`)
+11. Install [tmux](https://github.com/tmux/tmux/wiki) for terminal multiplexing (on macOS you can use `brew install tmux`)
+12. Install [astral-uv](https://docs.astral.sh/uv/) (on Ubuntu, you can use `sudo snap install astral-uv --classic`)
+13. Install python [mcp-proxy](https://github.com/sparfenyuk/mcp-proxy) using `uv tool install mcp-proxy`
+14. Add MCP server hosts to your /etc/hosts file (required for SSH tunnel access):
 
 ```bash
 # NA1 Lower Environments
@@ -52,7 +67,7 @@ curl -fsSL https://claude.ai/install.sh | bash
 127.0.0.1        acct-de-mcp-server.digeng.prod.internal
 ```
 
-14. Copy dist files
+15. Copy dist files
 ```sh
 cp .mcp.json.dist .mcp.json
 cp .claude/settings.local.json.dist .claude/settings.local.json
@@ -61,7 +76,7 @@ cp .env.dist .env
 # Optional: If you plan to use Kibana MCP servers
 cp .mcp.kibana.json.dist .mcp.kibana.json
 ```
-After copying, update the `statusLine.command` path in `.claude/settings.local.json` to the absolute path of your dx-claude checkout (e.g., `/home/youruser/projects/nice/dx-claude/.claude/statusline.sh`).
+The `statusLine.command` path in `.claude/settings.local.json` uses a `{{DX_CLAUDE_ROOT}}` placeholder. If you ran `./scripts/setup/install-prerequisites.sh`, the placeholder is replaced automatically with the correct absolute path. If you copied the dist file manually, replace `{{DX_CLAUDE_ROOT}}` with the absolute path to your dx-claude checkout (e.g., `/home/youruser/projects/nice/dx-claude`).
 
 ### Using Multiple MCP Configuration Files
 
@@ -93,13 +108,13 @@ exec claude -f SUPERVISOR.md
 exec claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 ```
 
-15. **Configure Teams notifications** (optional but recommended):
+16. **Configure Teams notifications** (optional but recommended):
    - Edit `.env` and set `DX_CLAUDE_TEAMS_WEBHOOK_URL`
    - Find the webhook URL in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
    - Look for the `dx-claude-teams-webhook-url` entry
    - This enables Claude to send notifications to Teams (used by long-term memory system and other features)
 
-16. **Clone repositories** that you plan to work with to `repos` directory:
+17. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh
 cd repos
 git clone git@github.com:BrandEmbassy/channel-integrations.git
@@ -113,7 +128,7 @@ git clone git@github.com:BrandEmbassy/services-monorepo.git
 ```
 Alternatively, if you don't have ssh setup, you can use `gh auth login` to set up authentication for `gh` CLI tool and then clone using `gh repo clone BrandEmbassy/repo-name`.
 
-17. **Update repository skills**:
+18. **Update repository skills**:
 ```sh
 ./scripts/update-repository-skills.sh
 ```
@@ -121,19 +136,19 @@ This aggregates repository-specific skills from all cloned repositories into the
 
 *Note: If you have SSH key passwords and encounter repeated password prompts when running this script, see the [SSH Key Password Management](#ssh-key-password-management) section below.*
 
-18. **Install git hooks**:
+19. **Install git hooks**:
 ```sh
 ./scripts/install-git-hooks.sh
 ```
 This installs shared git hooks (like pre-push protection for master/main branches) that help prevent common git mistakes.
 
-19. **Verify your setup**:
+20. **Verify your setup**:
 ```sh
 ./scripts/verify-setup.sh
 ```
 This checks all required tools, configuration files (including `.env`), repository clones, and MCP server connectivity to ensure everything is properly configured.
 
-20. **Install `cxone-kb` CLI** (optional — for institutional knowledge base):
+21. **Install `cxone-kb` CLI** (optional — for institutional knowledge base):
 ```sh
 cd tools/cxone-kb
 npm install
@@ -948,4 +963,10 @@ The `.tmux.conf.dist` template includes enhanced clipboard integration that prov
 
 ### Skills
 
+Skills are physically stored in `.claude/skills/`. The top-level `skills/` path is a convenience symlink pointing to `.claude/skills/` — this layout is required for compatibility with Claude Code's bubblewrap (`bwrap`) sandbox on Linux (see [CHANGELOG.md](CHANGELOG.md) for details).
+
 Read more about `skills` in [skills/SKILLS.md](skills/SKILLS.md). Each repository may have its own `skills` directory with specific skills for that repository, which are automatically aggregated using `scripts/update-repository-skills.sh`.
+
+### Changelog
+
+Notable changes and architectural decisions are documented in [CHANGELOG.md](CHANGELOG.md).

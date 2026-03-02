@@ -88,11 +88,11 @@ dx-claude/
 ├── .claude/                                       # Shared settings
 │   ├── agents/                                    # Agent definitions
 │   ├── commands/                                  # Command definitions
-│   ├── skills/                                    # Symlink to ../skills
-├── skills/                                        # 60+ specialized workflows
-│   ├── create-new-skill/                          # Global skill
-│   ├── infra-ansible-manage-alerts/               # Symlink to infra-ansible skill
-│   ├── platform-backend-feature-toggle-creation/  # Symlink to platform-backend skill
+│   ├── skills/                                    # 60+ specialized workflows (physical location)
+│   │   ├── create-new-skill/                      # Global skill
+│   │   ├── infra-ansible-manage-alerts/           # Symlink to infra-ansible skill
+│   │   ├── platform-backend-feature-toggle-*/     # Symlink to platform-backend skill
+├── skills -> .claude/skills                       # Convenience symlink (bwrap compat)
 ├── _bmad/                                         # BMAD agents & workflows
 ├── _bmad-output/                                  # Documents produced by BMAD agents & workflows
 ├── repos/                                         # Repositories you want to work with
@@ -184,7 +184,7 @@ Three automation scripts:
 
 1. **`scripts/update-repository-skills.sh`**
    - Aggregates repository-specific skills
-   - Creates symlinks: `repos/<repo>/.claude/skills/<name>` → `skills/<repo>-<name>`
+   - Creates symlinks: `repos/<repo>/skills/<name>` → `.claude/skills/<repo>-<name>`
 
 2. **`scripts/verify-setup.sh`** ⭐
    - Comprehensive environment validation

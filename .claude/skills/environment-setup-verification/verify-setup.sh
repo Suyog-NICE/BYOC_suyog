@@ -59,6 +59,19 @@ dir_exists() {
 echo -e "${BLUE}dx-claude Environment Setup Verification${NC}"
 echo "========================================"
 
+# Ensure tools installed by nvm / pip / uv are discoverable even if the
+# user hasn't opened a new terminal since running install-prerequisites.sh
+if [ -d "$HOME/.local/bin" ]; then
+    export PATH="$HOME/.local/bin:$PATH"
+fi
+for nvm_dir in "${NVM_DIR:-}" "$HOME/.nvm" "$HOME/.config/nvm"; do
+    if [ -n "$nvm_dir" ] && [ -s "$nvm_dir/nvm.sh" ]; then
+        export NVM_DIR="$nvm_dir"
+        . "$nvm_dir/nvm.sh"
+        break
+    fi
+done
+
 # 1. Tool Installation Checks
 print_header "Required Tools"
 
@@ -66,14 +79,18 @@ if command_exists claude; then
     CLAUDE_VERSION=$(claude --version 2>&1 | head -n1 || echo "unknown")
     print_success "claude-code CLI installed ($CLAUDE_VERSION)"
 else
-    print_failure "claude-code CLI not found - install with: npm install -g @anthropic-ai/claude-code"
+    if [ -x "$HOME/.local/bin/claude" ]; then
+        print_warning "claude-code CLI installed at ~/.local/bin/claude but not in PATH - add ~/.local/bin to your PATH"
+    else
+        print_failure "claude-code CLI not found - install with: curl -fsSL https://claude.ai/install.sh | bash"
+    fi
 fi
 
 if command_exists aws-vault; then
     AWS_VAULT_VERSION=$(aws-vault --version 2>&1 || echo "unknown")
     print_success "aws-vault installed ($AWS_VAULT_VERSION)"
 else
-    print_failure "aws-vault not found - install from: https://github.com/99designs/aws-vault"
+    print_failure "aws-vault not found - install from: https://github.com/ByteNess/aws-vault"
 fi
 
 if command_exists jq; then
@@ -112,6 +129,32 @@ if command_exists gh; then
     print_success "gh CLI installed ($GH_VERSION)"
 else
     print_failure "gh CLI not found - install with: sudo apt install gh (Ubuntu), brew install gh (macOS), or download from https://cli.github.com/"
+fi
+
+if command_exists node; then
+    NODE_VERSION=$(node --version 2>&1 || echo "unknown")
+    NODE_MAJOR=$(echo "$NODE_VERSION" | sed 's/v\([0-9]*\).*/\1/')
+    if [ "$NODE_MAJOR" -ge 24 ] 2>/dev/null; then
+        print_success "node installed ($NODE_VERSION)"
+    else
+        print_warning "node installed ($NODE_VERSION) but v24+ is recommended - update with: nvm install 24"
+    fi
+else
+    print_failure "node not found - install via nvm: curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.4/install.sh | bash && nvm install 24"
+fi
+
+if command_exists docker; then
+    DOCKER_VERSION=$(docker --version 2>&1 || echo "unknown")
+    print_success "docker installed ($DOCKER_VERSION)"
+else
+    print_failure "docker not found - install from: https://docs.docker.com/engine/install/"
+fi
+
+if command_exists aws; then
+    AWS_CLI_VERSION=$(aws --version 2>&1 | head -n1 || echo "unknown")
+    print_success "aws-cli installed ($AWS_CLI_VERSION)"
+else
+    print_failure "aws-cli not found - install from: https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html"
 fi
 
 if command_exists curl; then
@@ -372,18 +415,47 @@ fi
 # 3. System Configuration
 print_header "System Configuration"
 
-if grep -q "do-de-mcp-server.digeng.dev.internal" /etc/hosts 2>/dev/null; then
-    print_success "/etc/hosts contains do-de-mcp-server.digeng.dev.internal entry"
-else
-    if file_exists "/mnt/c/Windows/System32/drivers/etc/hosts"; then
-        if grep -q "do-de-mcp-server.digeng.dev.internal" /mnt/c/Windows/System32/drivers/etc/hosts 2>/dev/null; then
-            print_success "Windows hosts file contains do-de-mcp-server.digeng.dev.internal entry"
-        else
-            print_failure "(WSL detected) Windows hosts file missing entry - manually add '127.0.0.1       do-de-mcp-server.digeng.dev.internal' to C:\\Windows\\System32\\drivers\\\\etc\\hosts with Notepad running as administrator."
-        fi
-    else
-        print_failure "/etc/hosts missing entry - add with: echo '127.0.0.1        do-de-mcp-server.digeng.dev.internal' | sudo tee -a /etc/hosts"
+# Check all required MCP server hosts entries
+HOSTS_ENTRIES=(
+    "do-de-mcp-server.digeng.dev.internal"
+    "to-de-mcp-server.digeng.test.internal"
+    "pfor-de-mcp-server.digeng.perf.internal"
+    "so-de-mcp-server.digeng.staging.internal"
+    "acae-de-mcp-server.digeng.prod.internal"
+    "aa-de-mcp-server.digeng.prod.internal"
+    "am-de-mcp-server.digeng.prod.internal"
+    "af-de-mcp-server.digeng.prod.internal"
+    "acos-de-mcp-server.digeng.prod.internal"
+    "aj-de-mcp-server.digeng.prod.internal"
+    "acsl-de-mcp-server.digeng.prod.internal"
+    "ao-de-mcp-server.digeng.prod.internal"
+    "acva-de-mcp-server.digeng.prod.internal"
+    "al-de-mcp-server.digeng.prod.internal"
+    "acct-de-mcp-server.digeng.prod.internal"
+)
+
+# Determine which hosts file to check
+HOSTS_FILE="/etc/hosts"
+IS_WSL=false
+if file_exists "/mnt/c/Windows/System32/drivers/etc/hosts"; then
+    IS_WSL=true
+    HOSTS_FILE="/mnt/c/Windows/System32/drivers/etc/hosts"
+fi
+
+HOSTS_MISSING=()
+for host in "${HOSTS_ENTRIES[@]}"; do
+    if ! grep -qF "$host" "$HOSTS_FILE" 2>/dev/null; then
+        HOSTS_MISSING+=("$host")
     fi
+done
+
+if [ ${#HOSTS_MISSING[@]} -eq 0 ]; then
+    print_success "/etc/hosts contains all ${#HOSTS_ENTRIES[@]} MCP server entries"
+elif [ "$IS_WSL" = true ]; then
+    print_failure "(WSL) ${#HOSTS_MISSING[@]} hosts entries missing from Windows hosts file"
+    print_info "Re-run ./scripts/setup/install-prerequisites.sh to auto-configure"
+else
+    print_failure "${#HOSTS_MISSING[@]} hosts entries missing - re-run ./scripts/setup/install-prerequisites.sh to add them"
 fi
 
 # 4. Directory Structure
@@ -392,9 +464,9 @@ print_header "Directory Structure"
 if dir_exists "repos"; then
     print_success "repos/ directory exists"
 
-    REPO_COUNT=$(find repos -maxdepth 1 -type d ! -name repos | wc -l)
-    if [ "$REPO_COUNT" -gt 1 ]; then
-        print_success "repos/ contains $((REPO_COUNT-1)) repositories"
+    REPO_COUNT=$(find repos -maxdepth 1 -mindepth 1 -type d | wc -l)
+    if [ "$REPO_COUNT" -gt 0 ]; then
+        print_success "repos/ contains $REPO_COUNT repositories"
     else
         print_warning "repos/ directory is empty - clone repositories as needed"
     fi
@@ -484,29 +556,52 @@ fi
 # Git hooks check
 print_header "Git Hooks"
 
+# Check dx-claude repo hooks
 if file_exists ".git/hooks/pre-push"; then
     if [ -x ".git/hooks/pre-push" ]; then
-        # Check if it's our specific hook by looking for the protection message
         if grep -q "Direct push to protected branch" ".git/hooks/pre-push" 2>/dev/null; then
-            print_success "Branch protection git hook installed and executable"
+            print_success "dx-claude: branch protection hook installed"
         else
-            print_info "Custom pre-push hook installed (not dx-claude branch protection hook)"
+            print_info "dx-claude: custom pre-push hook installed (not dx-claude branch protection hook)"
         fi
     else
-        print_warning "pre-push hook exists but not executable - run: chmod +x .git/hooks/pre-push"
+        print_warning "dx-claude: pre-push hook exists but not executable - run: chmod +x .git/hooks/pre-push"
     fi
 else
     print_failure "Git hooks not installed - run: ./scripts/install-git-hooks.sh"
 fi
 
+# Check hooks in all cloned repositories
+if dir_exists "repos"; then
+    HOOKS_SOURCE_DIR="hooks"
+    for repo_dir in repos/*/; do
+        [ -d "$repo_dir/.git" ] || continue
+        repo_name="$(basename "$repo_dir")"
+        repo_hooks_dir="$repo_dir/.git/hooks"
+
+        missing_hooks=()
+        for hook_file in "$HOOKS_SOURCE_DIR"/*; do
+            [ -f "$hook_file" ] || continue
+            hook_name="$(basename "$hook_file")"
+            target_path="$repo_hooks_dir/$hook_name"
+
+            if [ ! -f "$target_path" ]; then
+                missing_hooks+=("$hook_name")
+            elif ! cmp -s "$hook_file" "$target_path"; then
+                missing_hooks+=("$hook_name (outdated)")
+            fi
+        done
+
+        if [ ${#missing_hooks[@]} -eq 0 ]; then
+            print_success "repos/$repo_name: hooks up to date"
+        else
+            print_warning "repos/$repo_name: missing/outdated hooks: ${missing_hooks[*]} - run: ./scripts/install-git-hooks.sh"
+        fi
+    done
+fi
+
 # 7. AWS Configuration
 print_header "AWS Configuration"
-
-if command_exists aws; then
-    print_success "AWS CLI installed"
-else
-    print_info "AWS CLI not installed (optional, but recommended)"
-fi
 
 # Check for [default] section in ~/.aws/credentials
 AWS_CREDS_FILE="$HOME/.aws/credentials"
