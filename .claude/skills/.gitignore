@@ -84,6 +84,8 @@
 !jira-bug-creation/**
 !lab-stability-bug-creation/
 !lab-stability-bug-creation/**
+!emergency-mi-matcher/
+!emergency-mi-matcher/**
 !setup-acl-sandbox/
 !setup-acl-sandbox/**
 # User-specific config (generated from .conf.dist during setup)

@@ -53,6 +53,9 @@ Instructions from repository-specific skills have greater weight than global ski
 ### Database & SQL
 - **[sql-select-api-usage](sql-select-api-usage/SKILL.md)**: Execute SQL queries against Digital environment databases using php-sql-select API for tenant information and database investigation. Provides query templates for common use cases like tenant name lookup by business unit ID, with environment-specific SSH tunnel port mapping.
 
+### Incident Response & Emergencies
+- **[emergency-mi-matcher](emergency-mi-matcher/SKILL.md)**: During a production emergency, search historical incidents in the KB to identify the most likely root cause and which team(s) to engage, based on patterns from past similar incidents.
+
 ### Memory & Knowledge Management
 - **[memory-long-term-management](memory-long-term-management/SKILL.md)**: Use Chroma MCP to maintain Claude's long-term institutional memory, including learnings from code reviews, work history documentation, and temporary information storage with proper categorization and metadata management.
 - **[knowledge-base-research](knowledge-base-research/SKILL.md)**: Research institutional knowledge using ChromaDB, Confluence, and git history to answer documentation, architecture, and expert identification questions. Provides comprehensive workflows for "How does X work?" and "Who is the expert in Y?" questions.
