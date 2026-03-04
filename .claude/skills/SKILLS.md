@@ -48,6 +48,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[kibana-general-instructions](kibana-general-instructions/SKILL.md)**: Foundation instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns.
 - **[kibana-chat-flow-investigation](kibana-chat-flow-investigation/SKILL.md)**: Investigate chat flow issues across multiple services (chat-window, lambda-chat-gateway, channel-integration-chat, platform-backend) using specialized Elasticsearch queries with tracing patterns and troubleshooting workflows.
 - **[kibana-error-discovery](kibana-error-discovery/SKILL.md)**: Systematically discover all unique error types in Kibana logs using iterative exclusion search while optimizing token usage.
+- **[kibana-tracing](kibana-tracing/SKILL.md)**: Trace requests across DFO components using ctxt_trace_id, ctxt_caller_service_id, and distributed tracing headers. Includes query patterns for following traces across services, finding slow requests, and debugging cross-service errors.
 - **[kibana-traffic-aggregation-by-integration](kibana-traffic-aggregation-by-integration/SKILL.md)**: Aggregate traffic by business unit for specific integration types using composite aggregations with pagination support for millions of records. Includes templates for basic traffic analysis, error rates, performance metrics, and high-traffic unit filtering.
 
 ### Database & SQL

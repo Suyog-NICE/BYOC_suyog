@@ -72,6 +72,8 @@
 !infra-new-region-deployment/**
 !office-user-password-change/
 !office-user-password-change/**
+!kibana-tracing/
+!kibana-tracing/**
 !kibana-traffic-aggregation-by-integration/
 !kibana-traffic-aggregation-by-integration/**
 !sql-select-api-usage/
