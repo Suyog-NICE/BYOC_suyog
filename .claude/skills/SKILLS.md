@@ -40,6 +40,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[lab-stability-bug-creation](lab-stability-bug-creation/SKILL.md)**: Create a well-structured Lab Stability bug ticket in the LBS (CX_Lab_Stability) JIRA project. Includes duplicate check guidance, description template, label/priority selection, and post-creation steps (Teams thread, linking).
 
 ### PHP Development
+- **[php-upgrade](php-upgrade/SKILL.md)**: Multi-phase orchestration for PHP version upgrades across platform-backend and all first-party BrandEmbassy dependencies. Covers remote dependency analysis, breaking changes research, 3rd-party resolution, first-party package upgrades, platform-backend changes, infrastructure preparation (Docker, infra-ci, infra-ansible), and CI validation. All changes are backwards-compatible with source PHP version.
 - **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
 - **[php-ecs-diff](php-ecs-diff/SKILL.md)**: Performance-optimized Easy Coding Standard tool using diff commands that only process changed files instead of entire codebase for faster coding standards enforcement.
 - **[php-rector-diff](php-rector-diff/SKILL.md)**: Performance-optimized Rector refactoring tool using diff commands that only process changed files instead of entire codebase for faster refactoring workflow.
