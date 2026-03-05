@@ -634,7 +634,7 @@ fi
 # 8. ACL Sandbox (Optional but Recommended)
 print_header "ACL Sandbox (Optional)"
 
-SANDBOX_VERIFY_SCRIPT="skills/setup-acl-sandbox/verify-sandbox.sh"
+SANDBOX_VERIFY_SCRIPT="scripts/verify-acl-sandbox.sh"
 
 if [ -x "$SANDBOX_VERIFY_SCRIPT" ]; then
     if "$SANDBOX_VERIFY_SCRIPT" --silent; then

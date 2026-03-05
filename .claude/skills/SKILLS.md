@@ -85,6 +85,7 @@ Instructions from repository-specific skills have greater weight than global ski
 ### System Administration & User Management
 - **[setup-sandbox](setup-sandbox/SKILL.md)**: Check and configure prerequisites for Claude Code's native sandbox (Seatbelt on macOS, bubblewrap + socat on Linux). Detects installation status, AppArmor restrictions, user namespace support, and provides automated troubleshooting guidance.
 - **[setup-acl-sandbox](setup-acl-sandbox/SKILL.md)**: Configure ACL-based sandbox for Claude Code to safely use `--dangerouslyDisableSandbox` flag. Creates OS-level security perimeter using Linux ACLs with dedicated `claude-code` user, preserving file ownership while restricting filesystem access to specified directories only.
+- **[setup-acl-sandbox-macos](setup-acl-sandbox-macos/SKILL.md)**: Configure ACL-based sandbox for Claude Code on macOS using `chmod +a` ACLs, `dscl`/`dseditgroup` user management, and macOS-specific paths. Same security model as the Linux version — creates a hidden `claude-code` system user with ACL-based access to only specified directories.
 - **[office-user-password-change](office-user-password-change/SKILL.md)**: Change user passwords in Office environments using Chrome DevTools MCP with support for all Digital environments (DEV, TEST, STAGING, PROD). Includes automated environment discovery, user verification, and context-safe operations to avoid loading large employee tables.
 
 ## How Skills Work

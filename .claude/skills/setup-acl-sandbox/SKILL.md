@@ -7,7 +7,7 @@ allowed-tools: "*"
 
 # Setup ACL Sandbox
 
-> **Linux only.** This skill relies on Linux-specific tools (`setfacl`/`getfacl`, `useradd`/`groupadd`/`usermod`, `getent`, Linux-style `stat -c`) and will not work on macOS. macOS uses a completely different ACL system (`chmod +a`) and different user management (`dscl`, `sysadminctl`). A separate macOS-compatible skill will be introduced in the future.
+> **Linux only.** This skill relies on Linux-specific tools (`setfacl`/`getfacl`, `useradd`/`groupadd`/`usermod`, `getent`, Linux-style `stat -c`) and will not work on macOS. macOS uses a completely different ACL system (`chmod +a`) and different user management (`dscl`, `sysadminctl`). See the `setup-acl-sandbox-macos` skill for the macOS version.
 
 ## Purpose
 

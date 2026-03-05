@@ -93,6 +93,10 @@
 # User-specific config (generated from .conf.dist during setup)
 setup-acl-sandbox/claude-permissions.conf
 setup-acl-sandbox/claude-permissions.acl
+!setup-acl-sandbox-macos/
+!setup-acl-sandbox-macos/**
+# User-specific config (generated from .conf.dist during setup)
+setup-acl-sandbox-macos/claude-permissions.conf
 !setup-sandbox/
 !setup-sandbox/**
 

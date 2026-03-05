@@ -26,7 +26,7 @@ Running teams of agents without `--dangerously-skip-permissions` is extremely di
 **BEFORE spawning any team**, you MUST check if the ACL sandbox is active:
 
 ```bash
-skills/setup-acl-sandbox/verify-sandbox.sh --silent
+scripts/verify-acl-sandbox.sh --silent
 ```
 
 Exit codes:
@@ -124,7 +124,7 @@ What would you like to do?
 
 ```bash
 # Step 1: Verify sandbox status
-if skills/setup-acl-sandbox/verify-sandbox.sh --silent; then
+if scripts/verify-acl-sandbox.sh --silent; then
     echo "✅ Sandbox active - safe to use --dangerously-skip-permissions"
     # Ask user for permission to use the flag
     # If approved, spawn team with the flag

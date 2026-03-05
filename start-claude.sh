@@ -40,9 +40,15 @@ elif id -u claude-code &>/dev/null; then
 else
     # claude-code user doesn't exist, warn and run as current user
     echo "Warning: claude-code user not found. Running as current user."
-    echo "For ACL sandbox setup, see: skills/setup-acl-sandbox"
+    echo "For ACL sandbox setup, see: skills/setup-acl-sandbox (Linux) or skills/setup-acl-sandbox-macos (macOS)"
     echo ""
     CLAUDE_CMD="$CLAUDE_BASE"
+fi
+
+# Re-apply file ACL to ~/.claude.json (Claude overwrites it on every run, stripping ACLs) - macOS only
+if [[ "$(uname -s)" == "Darwin" ]] && [[ "$CLAUDE_CMD" == *"sudo -u claude-code"* ]] && [ -f "$HOME/.claude.json" ]; then
+    FILE_ACE="claude-code allow read,write,execute,delete,append,readattr,writeattr,readextattr,writeextattr"
+    chmod +a "$FILE_ACE" "$HOME/.claude.json" 2>/dev/null || true
 fi
 
 # Check if session already exists

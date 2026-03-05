@@ -1,0 +1,42 @@
+# Claude Code Sandbox Directory Configuration (macOS)
+#
+# List paths (one per line) that claude-code user should access
+# Can be directories or individual files (e.g. /var/run/docker.sock)
+# Blank lines and lines starting with # are ignored
+#
+# SETUP INSTRUCTIONS:
+# 1. Copy this file:
+#    cp claude-permissions.conf.dist claude-permissions.conf
+#
+# 2. Replace 'USERNAME' with your actual username (echo $USER)
+#
+# 3. Add or remove directories as needed
+#
+# 4. Run setup script:
+#    sudo ./setup-sandbox.sh
+
+# Main development workspace
+/Users/USERNAME/Projects/dx-claude
+
+# Claude Code configuration directory
+/Users/USERNAME/.claude
+
+# Other configuration directories
+/Users/USERNAME/.config/gh
+/Users/USERNAME/.config/git
+/Users/USERNAME/.local
+/Users/USERNAME/.gitconfig
+
+# Caching directories
+/Users/USERNAME/.npm/_cacache
+/Users/USERNAME/.npm/_logs
+/Users/USERNAME/.npm/_npx
+/Users/USERNAME/.cache/uv
+/Users/USERNAME/.mcp_jenkins
+/Users/USERNAME/Library/Application\ Support/fastmcp
+
+# Docker socket (if using Docker)
+/var/run/docker.sock
+
+# Add more paths here (uncomment and customize):
+# /Users/USERNAME/Documents

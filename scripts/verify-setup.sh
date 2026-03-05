@@ -1,1 +1,1 @@
-../skills/environment-setup-verification/verify-setup.sh
+../.claude/skills/environment-setup-verification/verify-setup.sh
