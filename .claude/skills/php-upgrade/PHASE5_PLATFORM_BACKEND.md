@@ -60,6 +60,10 @@ For each fix:
 
 Apply changes from Phase 3 (3rd-party bumps) and Phase 4 (first-party constraint updates):
 
+Check if the existing PHP constraint already covers the target version:
+- `>=8.2`, `^8.2` — already covers 8.4, **do not change**
+- `~8.2`, `~8.2.0` — blocks 8.4, change to `~8.2 || ~8.4`
+
 ```json
 {
   "require": {
@@ -144,7 +148,7 @@ git add -A
 git commit -m "<jira-id> Add PHP <target> compatibility to platform-backend
 
 - Address breaking changes for PHP <target> across application code
-- Update PHP version constraint to ~<source> || ~<target>
+- Update PHP version constraint (only if it blocked target version)
 - Update rector.php with PHP <target> level set
 - Update 3rd-party dependency versions for PHP <target> compat
 - All changes are backwards-compatible with PHP <source>

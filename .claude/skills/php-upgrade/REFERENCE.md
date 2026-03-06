@@ -12,17 +12,32 @@ During the transition period, both Docker images are maintained. In emergency, t
 
 ### Constraint Format
 
-Use explicit dual-version constraints:
+**Only modify constraints that actually block installation on the target PHP version.** If the existing constraint already covers the target version, leave it alone — the original author chose that constraint intentionally, and CI is responsible for catching regressions on new versions before release.
 
+**Constraints that already cover 8.4 (DO NOT CHANGE):**
 ```json
-// CORRECT
+"php": ">=8.2"    // covers all future versions including 8.4
+"php": "^8.2"     // covers >=8.2.0 <9.0.0, includes 8.4
+"php": ">=8.1"    // covers 8.4
+"php": "^8.0"     // covers >=8.0.0 <9.0.0, includes 8.4
+```
+
+**Constraints that block 8.4 (MUST CHANGE):**
+```json
+"php": "~8.2"     // covers >=8.2.0 <8.3.0 only — change to "~8.2 || ~8.4"
+"php": "~8.2.0"   // same as above
+"php": "8.2.*"    // only 8.2.x — change to "~8.2 || ~8.4"
+"php": ">=8.2 <8.4"  // explicit upper bound — change to ">=8.2 <8.5" or "~8.2 || ~8.4"
+```
+
+**When you do need to change a constraint**, use the dual-version format:
+```json
 "php": "~8.2 || ~8.4"
+```
 
-// WRONG - too broad, allows untested versions like 8.3
-"php": ">=8.2"
-
-// WRONG - only allows target
-"php": "~8.4"
+**WRONG — do not use:**
+```json
+"php": "~8.4"     // drops source version support, breaks backwards compat
 ```
 
 ### Safe Fix Patterns
@@ -63,6 +78,58 @@ if (PHP_VERSION_ID >= 80400) {
 - **Enum behavior changes:** If enum serialization/comparison changed between versions, test both
 - **Type coercion strictness:** If the target version is stricter, the fix must also work on the source
 - **Extension version differences:** Same extension may behave differently; use feature detection if absolutely necessary
+
+## Services-Monorepo: Read-Only Split Packages
+
+**CRITICAL:** Some `brandembassy/*` packages are NOT standalone repositories. They are **read-only splits** from the `BrandEmbassy/services-monorepo` monorepo. You must NEVER open PRs or push changes directly to the split repositories. All changes must go through the monorepo.
+
+### How to Identify a Split Package
+
+Check if the package directory exists in `services-monorepo`:
+```bash
+gh api repos/BrandEmbassy/services-monorepo/contents/libraries/<package-name> --jq '.type' 2>/dev/null \
+  || gh api repos/BrandEmbassy/services-monorepo/contents/services/<package-name> --jq '.type' 2>/dev/null \
+  || echo "not-a-split"
+```
+
+### Current Split Mapping (as of 2026-03)
+
+**Libraries** (`libraries/` in monorepo):
+| Monorepo Path | Split Repo (READ-ONLY) | Composer Package |
+|---|---|---|
+| `libraries/redis-client` | `BrandEmbassy/redis-client` | `brandembassy/redis-client` |
+| `libraries/rate-limiter` | `BrandEmbassy/rate-limiter` | `brandembassy/rate-limiter` |
+| `libraries/utils` | `BrandEmbassy/utils` | `brandembassy/utils` |
+| `libraries/version-conflict-solver` | `BrandEmbassy/version-conflict-solver` | `brandembassy/version-conflict-solver` |
+| `libraries/sqs-scheduler-client` | `BrandEmbassy/sqs-scheduler-client` | `brandembassy/sqs-scheduler-client` |
+| `libraries/cxone-api-client` | `BrandEmbassy/cxone-api-client` | `brandembassy/cxone-api-client` |
+| `libraries/observability` | `BrandEmbassy/observability` | `brandembassy/observability` |
+| `libraries/html-sanitizer` | `BrandEmbassy/html-sanitizer` | `brandembassy/html-sanitizer` |
+
+**Services** (`services/` in monorepo):
+| Monorepo Path | Split Repo (READ-ONLY) |
+|---|---|
+| `services/migration-tool` | `BrandEmbassy/migration-tool` |
+| `services/digital-oauth` | `BrandEmbassy/digital-oauth` |
+| `services/digital-ihub-integration` | `BrandEmbassy/digital-ihub-integration` |
+| `services/digital-forms` | `BrandEmbassy/digital-forms` |
+
+### Rules for Monorepo Packages
+
+1. **Never open PRs on split repos** — they are read-only mirrors pushed by the `Split Monorepo` GitHub Action
+2. **Make changes in `BrandEmbassy/services-monorepo`** — clone it, create a branch, edit files under `libraries/<pkg>/` or `services/<pkg>/`, and open a PR there
+3. **Check CI on the monorepo PR** — the split repos have no CI of their own; the monorepo has `code_analysis.yaml`, `split_tests.yaml`, etc.
+4. **The monorepo has its own `composer.json`** at the root with a `"replace"` section for all split packages and a shared PHP constraint (`"php": "^8.2"`)
+5. **PHP constraint changes for split packages** must be made in BOTH the package's own `composer.json` (under `libraries/<pkg>/composer.json` or `services/<pkg>/composer.json`) AND potentially the root `composer.json`
+
+### Discovering the Split Mapping
+
+If the mapping above is outdated, fetch the authoritative source:
+```bash
+gh api repos/BrandEmbassy/services-monorepo/contents/.github/workflows/split_monorepo.yaml \
+  --jq '.content' | base64 -d
+```
+This workflow file contains the complete `local_path` -> `split_repository` mapping.
 
 ## Available Tools
 
@@ -141,7 +208,10 @@ Rector with a new PHP level set may suggest changes that use target-version-only
 ### 6. Test Snapshots
 Platform-backend uses snapshot testing (`spatie/phpunit-snapshot-assertions`). If PHP changes serialization behavior, snapshots may need updating. These updates are safe as long as the data is equivalent.
 
-### 7. Type Coercion in Tests
+### 7. Working Around Dependency Blockers
+When a transitive dependency blocks the target PHP version, NEVER add direct constraints to the root composer.json to force resolution, use `--ignore-platform-reqs` in CI, or pin specific versions. Instead, follow the dependency chain: upgrade each blocking package in order (leaf-first), and only enable the target PHP version in CI after all blockers are resolved. If a blocker is third-party or cannot be upgraded automatically, report it and let the team handle it manually.
+
+### 8. Type Coercion in Tests
 Test assertions like `assertSame(0, $result)` may fail if the target PHP version changes type coercion. Use appropriate assertion types.
 
 ## Checklist Templates
@@ -150,7 +220,7 @@ Test assertions like `assertSame(0, $result)` may fail if the target PHP version
 - [ ] Breaking changes scan completed
 - [ ] All high-risk patterns checked
 - [ ] Fixes are backwards-compatible
-- [ ] PHP constraint updated to `~<source> || ~<target>`
+- [ ] PHP constraint verified (only changed if it blocked target version)
 - [ ] No target-version-only syntax introduced
 - [ ] PR created with clear description
 

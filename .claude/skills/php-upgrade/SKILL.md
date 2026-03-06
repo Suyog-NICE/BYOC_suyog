@@ -129,6 +129,12 @@ See `REFERENCE.md` for detailed backwards-compat rules and examples.
 
 ---
 
+## Scope Boundary
+
+**This skill covers code changes, PRs, and infrastructure preparation only.** It does NOT perform actual deployments to any environment. The environment rollout plan produced by Phase 6 is a recommendation for the team to execute manually. Do not attempt to deploy, release, or modify running environments.
+
+---
+
 ## Quick Start
 
 ```
