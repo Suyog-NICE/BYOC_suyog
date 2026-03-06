@@ -181,6 +181,19 @@
         "KIBANA_DEFAULT_SPACE": "default",
         "NODE_TLS_REJECT_UNAUTHORIZED": "0"
       }
+    },
+    "be-eu-prod-kibana": {
+      "command": "npx",
+      "args": [
+        "@tocharian/mcp-server-kibana"
+      ],
+      "env": {
+        "KIBANA_URL": "https://kibana-eu1.brandembassy.com",
+        "KIBANA_USERNAME": "developers",
+        "KIBANA_PASSWORD": "YOUR_KIBANA_PASSWORD_HERE",
+        "KIBANA_DEFAULT_SPACE": "default",
+        "NODE_TLS_REJECT_UNAUTHORIZED": "0"
+      }
     }
   }
 }
