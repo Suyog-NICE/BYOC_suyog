@@ -18,7 +18,7 @@ Write a summary before actually executing the creation of the epic and ask user 
 - **JIRA Project Name** CX_Digital_Engagement
 - **JIRA Project Key** DE
 - **JIRA Type** Epic
-- **JIRA Team Name** - **ASK USER** which team should own this epic (e.g., DF-Sandy, Digital Prague, etc.)
+- **JIRA Team Name** - **ASK USER** which team should own this epic (e.g., DX-Platform-Prague, DX-Platform-Sandy, DX-Chat-Prague, DX-Channels-Ostrava, DX-DevOps-Prague, etc.)
 - **JIRA Components** DX Platform (or ask user if different)
 - **JIRA Priority** P1 | P2 | P3 | P4 (usually use P2 or P3 for epics)
 - **JIRA Story Points (customfield_10038)** 1 | 2 | 3 | 5 (epics typically 3-5 representing larger effort)
@@ -61,9 +61,11 @@ mcp__atlassian__jira_create_issue(
 **✅ This works!** Basic epic creation with project, summary, type, description, components, and priority.
 
 **❌ DO NOT include these in initial creation** - they cause silent failures or errors:
-- `customfield_10040` (Team Name)
-- `customfield_10141` (Product Area)
-- `parent` field (not applicable for epics)
+- `parent` field (causes error during creation, but works via update after creation)
+
+**✅ CAN be set via update after creation** (use `{"value": "..."}` format for option/dropdown fields):
+- `customfield_10098` (Team Name) - e.g., `{"customfield_10098": {"value": "DX-Platform-Prague"}}`
+- `customfield_10141` (LOB/Product Area) - e.g., `{"customfield_10141": {"value": "Digital"}}`
 
 ### Step 2: Update Story Points
 
@@ -91,18 +93,26 @@ mcp__atlassian__jira_update_issue(
 
 **✅ This works!** Acceptance criteria with simple text format.
 
-### Step 4: Inform User About Manual Updates Required
+### Step 4: Update Team Name, Product Area, and Parent
 
-The following fields **cannot be set via API** and must be updated manually in JIRA UI:
+Use `mcp__atlassian__jira_update_issue` to set dropdown fields and parent link:
 
-**Manual Updates Required:**
-- **Team Name** (customfield_10040): Should be set to "[team name]" (e.g., "DF-Sandy")
-- **Product Area** (customfield_10141): Should be set to "Digital" (or as specified)
+```python
+mcp__atlassian__jira_update_issue(
+    issue_key="DE-XXXXX",
+    fields={
+        "customfield_10098": {"value": "DX-Platform-Prague"},  # Team Name (dropdown)
+        "customfield_10141": {"value": "Digital"},              # LOB/Product Area (dropdown)
+        "parent": {"key": "DE-143665"}                          # Parent Capability (if applicable)
+    }
+)
+```
 
-Provide the user with:
-1. The JIRA epic URL
-2. Clear instructions on which fields need manual updates
-3. The values that should be set for those fields
+**✅ This works!** Key insight: dropdown/option fields require `{"value": "..."}` format, not plain strings.
+
+**Common Team Name values** (pattern: `DX-<component>-<location>`): `DX-Platform-Prague`, `DX-Platform-Sandy`, `DX-Platform-Pune`, `DX-Chat-Prague`, `DX-Chat-MobileSDK-Prague`, `DX-Channels-Ostrava`, `DX-Channels-Pune`, `DX-Microservices-Pune`, `DX-DevOps-Prague`, `DX-Guide-US`, `DX-Admin-IND`.
+
+**⚠️ Important**: The field ID for Team Name is `customfield_10098` (NOT `customfield_10040` which is a different field).
 
 ## Key Findings from Testing
 
@@ -112,14 +122,15 @@ Provide the user with:
 3. **Separate Acceptance Criteria Update**: Works with simple text format (with `\n` for newlines)
 
 ### ❌ What Doesn't Work:
-1. **Team Name Field During or After Creation**: customfield_10040 fails via API - needs manual update
-2. **Product Area Field**: customfield_10141 fails via API - needs manual update
-3. **Rich Text Format for Acceptance Criteria**: Use simple strings, not document structures
+1. **Rich Text Format for Acceptance Criteria**: Use simple strings, not document structures
+2. **Including parent, Team Name, or LOB in the initial create call** - set them via separate update
 
 ### 💡 Best Practice:
-- Use a **3-step process**: Create (step 1), update story points (step 2), update acceptance criteria (step 3)
-- Inform user about manual updates needed (step 4)
-- This requires 3 API calls total, which is acceptable for epic creation
+- Use a **4-step process**: Create (step 1), update story points (step 2), update acceptance criteria (step 3), update Team Name + LOB + parent (step 4)
+- For dropdown/option fields, always use `{"value": "..."}` format
+- Team Name field ID is `customfield_10098` (NOT `customfield_10040`)
+- LOB/Product Area field ID is `customfield_10141`
+- This requires 4 API calls total, which is acceptable for epic creation
 
 ## Epic Description Template
 
@@ -198,7 +209,7 @@ Acceptance criteria should be comprehensive and cover all aspects:
 Before creating the epic, gather this information:
 
 1. **Team Name**: Which team should own this epic?
-   - Options: DF-Sandy, Digital Prague, Platform Pune, etc.
+   - Options follow pattern `DX-<component>-<location>`: DX-Platform-Prague, DX-Platform-Sandy, DX-Platform-Pune, DX-Chat-Prague, DX-Chat-MobileSDK-Prague, DX-Channels-Ostrava, DX-Channels-Pune, DX-Microservices-Pune, DX-DevOps-Prague, DX-Guide-US, DX-Admin-IND
 
 2. **Priority**: What is the priority level?
    - P1 (Critical), P2 (High), P3 (Medium), P4 (Low)
@@ -211,17 +222,18 @@ Before creating the epic, gather this information:
 
 ## Common Pitfalls to Avoid
 
-1. **Don't try to set Team Name via API** - it will fail, inform user to set manually
-2. **Don't try to set Product Area via API** - it will fail, inform user to set manually
+1. **Don't use `customfield_10040` for Team Name** - the correct field is `customfield_10098`
+2. **Don't pass plain strings for dropdown fields** - use `{"value": "..."}` format for option/select fields (Team Name, LOB)
 3. **Don't use rich text format for acceptance criteria** - use simple text strings with `\n` for line breaks
 4. **Don't forget to ask for user confirmation** before creating the epic
-5. **Don't skip informing user about manual updates** - they need to know what to set in JIRA UI
+5. **Don't include parent, Team Name, or LOB in the initial create call** - set them via separate update after creation
 
 ## Error Handling
 
 If you encounter "Error calling tool" messages:
-- First, verify you're not including `customfield_10040` or `customfield_10141` in create or update calls
-- Second, check that acceptance criteria is using simple text format, not rich text document format
+- For "Specify a valid 'id' or 'name'" errors: You're passing a plain string for a dropdown field. Use `{"value": "..."}` format instead
+- For Team Name errors: Make sure you're using `customfield_10098` (NOT `customfield_10040`)
+- Check that acceptance criteria is using simple text format, not rich text document format
 - If errors persist, try creating with minimal fields first, then update with additional fields
 
 ## Example Workflow
@@ -231,8 +243,12 @@ If you encounter "Error calling tool" messages:
 3. Create epic with basic fields (project, summary, type, description, components, priority)
 4. Update epic with story points (separate call)
 5. Update epic with acceptance criteria (separate call)
-6. Inform user about manual updates needed:
-   - "Epic created successfully: [JIRA URL]"
-   - "Please manually update in JIRA UI:"
-   - "  - Set Team Name to: [team name]"
-   - "  - Set Product Area to: Digital"
+6. Update epic with Team Name, LOB/Product Area, and parent link (separate call):
+   ```python
+   fields={
+       "customfield_10098": {"value": "DX-Platform-Prague"},
+       "customfield_10141": {"value": "Digital"},
+       "parent": {"key": "DE-143665"}
+   }
+   ```
+7. Open the epic in the browser: `open https://nice-ce-cxone-prod.atlassian.net/browse/DE-XXXXX`
