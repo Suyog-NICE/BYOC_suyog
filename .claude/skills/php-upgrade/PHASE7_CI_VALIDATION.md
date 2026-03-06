@@ -1,217 +1,205 @@
-# Phase 7: CI Validation & Preflight
+# Phase 7: CI Validation & Confidence Report
 
 ## Goal
 
-Attempt to spin up each modified repository's CI environment, run tests and static analysis against the target PHP version, and produce a comprehensive report of what passed, what failed, and what needs manual intervention.
+Read CI results from all PRs created in previous phases and produce a comprehensive confidence report. Assess upgrade readiness per repository based on what CI actually validates (test matrix, PHPStan, ECS, etc.) and flag gaps where CI doesn't cover both the source and target PHP versions.
 
 **This phase runs LAST**, after all code changes and infrastructure preparation are complete.
 
+**IMPORTANT:** Do NOT attempt to spin up Docker containers, run tests locally, or execute any tooling. This phase is purely about reading CI output from existing PRs and assessing confidence.
+
 ## Inputs
 
-- All status files from previous phases
-- List of all repositories with PRs (from Phases 4, 5, 6)
-- Target PHP version
+- Source and target PHP versions
+- All status files from previous phases (especially `SUMMARY.md` with all PR URLs)
+- `breaking-changes.md` from Phase 2 (to cross-reference against CI coverage)
+- `third-party-report.md` from Phase 3 (patch risk assessment)
 
-## Approach
+## Step 1: Inventory All PRs and Their CI Status
 
-For each repository with changes, attempt the following in order. Stop at first failure for each repo and document the failure, then move to the next repo.
+For each PR created in Phases 4-6, use GitHub MCP to check:
 
-## Step 1: Inventory All Modified Repositories
+```
+mcp__github__pull_request_read (method: get_status)
+```
 
-Compile from previous phase outputs:
+Compile into a status table:
 
 ```markdown
-| Repository | Phase | PR | Has Dockerfile | Has README CI instructions |
-|-----------|-------|-----|---------------|---------------------------|
-| brandembassy/utils | 4 | #123 | Yes/No | Yes/No |
-| brandembassy/platform-domain-types | 4 | #124 | Yes/No | Yes/No |
-| platform-backend | 5 | #125 | Yes | Yes |
-| docker | 6 | #126 | N/A | N/A |
+| Repository | PR | CI Status | Checks Count | Details |
+|-----------|-----|-----------|-------------|---------|
+| ... | #NN | success/failure/pending | N | ... |
 ```
 
-## Step 2: For Each First-Party Package
+## Step 2: Analyze CI Configuration Per Repository
 
-### 2a: Check for CI Setup Instructions
+For each repository, determine what CI actually tests. Use GitHub MCP to read CI config:
 
-```bash
-cd repos/<package>
-
-# Check for common CI setup files
-ls -la Dockerfile docker-compose.yml docker-compose.yaml .env.dist Makefile 2>/dev/null
-cat README.md | head -100  # Look for setup instructions
-ls -la .github/workflows/ 2>/dev/null  # GitHub Actions config
+```
+mcp__github__get_file_contents - .github/workflows/*.yml
+mcp__github__get_file_contents - Jenkinsfile (or similar)
 ```
 
-### 2b: Attempt Environment Setup
+Classify each repository's CI into confidence tiers based on PHP version coverage:
 
-Try these in order:
+### Tier 1: Full Coverage (HIGHEST confidence)
+- CI matrix includes BOTH source and target PHP versions
+- All tooling (tests, PHPStan, ECS, etc.) passes on BOTH versions
+- **Confidence: HIGHEST** - backwards compatibility fully validated, target version fully validated
 
-1. **Docker Compose** (preferred):
-   ```bash
-   # Copy env file if needed
-   cp .env.dist .env 2>/dev/null || true
+### Tier 2: Target Version Only (HIGH confidence)
+- CI runs on target PHP version (but not source)
+- All tooling passes on target
+- **Confidence: HIGH** - target version works, but backwards compat with source not CI-validated
 
-   # Try to build/start
-   docker-compose build 2>&1
-   docker-compose up -d 2>&1
+### Tier 3: Source Version Only (MEDIUM confidence)
+- CI runs on source PHP version only (target not in matrix)
+- All tooling passes on source
+- **Confidence: MEDIUM** - code changes don't break source, but target runtime is unvalidated
+
+### Tier 4: Minimal CI (LOW confidence)
+- Only basic checks (e.g., syntax check, composer validate)
+- No test suite or static analysis on either version
+- **Confidence: LOW** - constraint change is likely fine but no runtime validation
+
+### Tier 5: No CI (MINIMAL confidence)
+- No GitHub Actions, no Jenkins, no CI of any kind
+- **Confidence: MINIMAL** - only the code review from earlier phases provides assurance
+
+## Step 3: Read Failure Details
+
+For any PR with failing CI:
+
+1. Use Jenkins MCP to read build console output:
+   ```
+   mcp__jenkins__get_build_console_output
    ```
 
-2. **Dockerfile** (fallback):
-   ```bash
-   docker build -t <package>-test . 2>&1
-   ```
+2. Or use GitHub MCP to read check run details
 
-3. **Composer only** (minimal):
-   ```bash
-   # If no Docker setup, try plain composer
-   composer install --ignore-platform-reqs 2>&1
-   ```
+3. Classify each failure:
+   - **Upgrade related** - caused by our changes or PHP version incompatibility
+   - **Pre-existing** - fails on master too (check other recent PRs for same failure)
+   - **Environment/flaky** - infrastructure issue, timeout, etc.
 
-### 2c: Attempt to Run Tests
+## Step 4: Cross-Reference with Risk Assessment
 
-If environment is up:
+Compare CI coverage against known risks from earlier phases:
 
-```bash
-# Try common test commands
-docker exec <container> composer test 2>&1 || \
-docker exec <container> vendor/bin/phpunit 2>&1 || \
-docker exec <container> make test 2>&1
-```
+### Patch Risk Assessment
+For platform-backend's composer patches:
+- Which patches are covered by integration tests?
+- Which patches touch code paths that CI exercises?
+- Which patches are in "blind spots" (no test coverage)?
 
-If composer-only:
-```bash
-# Can only run static analysis without a full environment
-vendor/bin/phpstan analyse 2>&1 || true
-vendor/bin/ecs check 2>&1 || true
-```
+### Breaking Change Coverage
+From Phase 2's breaking changes list:
+- Which breaking change patterns were found and fixed? (Should be validated by CI)
+- Which patterns had 0 hits but could appear at runtime? (Lower concern)
+- Are there any patterns that tests wouldn't catch? (e.g., deprecation warnings only visible at runtime)
 
-### 2d: Document Result
-
-For each repository, record:
-- Setup method attempted
-- Success/failure at each step
-- Error output (truncated to relevant parts)
-- Whether failure is likely PHP-version-related or environment-related
-
-## Step 3: Platform Backend Validation
-
-Platform-backend has a known Docker setup:
-
-```bash
-cd repos/platform-backend
-
-# Check if container is already running
-docker ps | grep be_platform-backend
-
-# If running, execute directly
-docker exec be_platform-backend composer phpstan 2>&1
-docker exec be_platform-backend composer check-cs 2>&1
-docker exec be_platform-backend composer test 2>&1
-```
-
-**Note:** The running container uses the SOURCE PHP version. Testing against the TARGET version requires:
-1. A Docker image with the target PHP version (from Phase 6)
-2. Rebuilding the container with the new image
-
-If the target PHP image is available:
-```bash
-# This depends on the Docker setup - document what's needed
-# rather than blindly attempting
-```
-
-## Step 4: Verify Composer Patches
-
-For platform-backend, verify all patches still apply:
-
-```bash
-cd repos/platform-backend
-
-# Remove vendor and reinstall to test patch application
-# (Only if target PHP container is available)
-docker exec <target-php-container> composer install 2>&1
-```
-
-Check output for:
-- `Applying patch` messages (success)
-- `Could not apply patch` messages (failure)
-- Any deprecation warnings from patched code
-
-## Step 5: Produce Validation Report
+## Step 5: Produce Confidence Report
 
 Create `tasks/<jira-id>/php-upgrade/validation-report.md`:
 
 ```markdown
-# CI Validation Report: PHP <source> -> <target>
+# PHP Upgrade CI Validation & Confidence Report
+# Source: <source-version>, Target: <target-version>
+
+## Overall Confidence Score: [HIGHEST/HIGH/MEDIUM/LOW]
+
+Rationale: [1-2 sentences explaining the overall assessment]
 
 ## Summary
-- Repositories tested: X
-- Fully passing: Y
-- Partially passing: Z
-- Failed / Not testable: W
+| Confidence Tier | Description | Repositories | Count |
+|----------------|------------|-------------|-------|
+| HIGHEST | Both source & target in CI, all green | ... | X |
+| HIGH | Target in CI, all green | ... | X |
+| MEDIUM | Source in CI only, all green | ... | Y |
+| LOW | Minimal CI | ... | Z |
+| MINIMAL | No CI | ... | W |
 
-## Results by Repository
+## CI Results by Repository
 
-### brandembassy/utils
-- **Setup:** Docker Compose - SUCCESS
-- **Tests:** 45/45 passing
-- **PHPStan:** Clean
-- **Status:** PASS
+### Tier 1: HIGHEST Confidence (both versions validated)
 
-### brandembassy/platform-domain-types
-- **Setup:** Docker Compose - SUCCESS
-- **Tests:** 120/122 passing (2 failures)
-- **Failures:**
-  - `SomeTest::testFoo` - Type error on line 42 (PHP <target> stricter type coercion)
-  - `SomeTest::testBar` - Deprecated function warning treated as error
-- **Status:** NEEDS ATTENTION
+#### [repository-name] - PR #NNN
+- **CI Status:** PASS
+- **PHP versions in matrix:** <source>, <target>
+- **Tooling validated:** unit tests, PHPStan, ECS (on both versions)
+- **Our changes:** [constraint only / code fix / ...]
+- **Confidence:** HIGHEST - fully validated on both PHP versions
 
-### brandembassy/http
-- **Setup:** Failed - no Dockerfile, no docker-compose.yml
-- **Composer install:** Success with --ignore-platform-reqs
-- **PHPStan:** Clean
-- **Tests:** Could not run (requires Redis)
-- **Status:** PARTIALLY VALIDATED
+### Tier 2: HIGH Confidence (target version validated)
 
-### platform-backend
-- **Setup:** Docker container running (source PHP version)
-- **PHPStan:** X errors (Y new)
-- **ECS:** Clean
-- **Unit tests:** X/Y passing
-- **Target PHP version test:** NOT POSSIBLE (no target image available yet)
-- **Patches:** All applying / X failing
-- **Status:** NEEDS TARGET PHP VALIDATION
+#### [repository-name] - PR #NNN
+- **CI Status:** PASS
+- **PHP versions in matrix:** <target> only
+- **Tooling validated:** unit tests, PHPStan, ECS
+- **Our changes:** [constraint only / code fix / ...]
+- **Confidence:** HIGH - target version works, source compat relies on code review
 
-## Manual Intervention Required
+### Tier 3: MEDIUM Confidence (source version only)
 
-### Blocking Issues
-Items that MUST be resolved before deployment:
+#### [repository-name] - PR #NNN
+- **CI Status:** PASS
+- **PHP versions in matrix:** <source> only
+- **Tooling validated:** unit tests, PHPStan
+- **Our changes:** constraint only
+- **Confidence:** MEDIUM - doesn't break source, target runtime unvalidated
+- **Gap:** Add target PHP version to CI matrix for full coverage
 
-1. **[package]** - [specific failure and suggested fix]
-2. **[package]** - [specific failure and suggested fix]
+### Tier 4: LOW Confidence
 
-### Non-Blocking Issues
-Items that should be fixed but don't block the upgrade:
+#### [repository-name] - PR #NNN
+- **CI Status:** N/A or minimal
+- **Our changes:** constraint only
+- **Confidence:** LOW - no meaningful automated validation
 
-1. **[package]** - Deprecation warnings (code works but noisy)
-2. **[package]** - Test environment could not be set up
+### Tier 5: MINIMAL Confidence
 
-### Not Validated
-Repositories that could not be tested at all:
+#### [repository-name] - PR #NNN
+- **CI Status:** None
+- **Our changes:** constraint only
+- **Confidence:** MINIMAL - relies on Phase 2 code scan only
 
-1. **[package]** - Reason: no Docker setup, requires manual testing
-2. **[package]** - Reason: private dependencies not available
+## Failing PRs - Analysis
+
+### [repository-name] - PR #NNN
+- **Failure type:** Upgrade related / Pre-existing / Flaky
+- **Error:** [key error message]
+- **Root cause:** [analysis]
+- **Fix needed:** [yes/no, what fix]
+
+## Risk Areas Not Covered by CI
+
+### Composer Patches
+| Package | Patches | CI Coverage | Risk |
+|---------|---------|------------|------|
+| ... | N | [covered by Tier X repo / not covered] | [assessment] |
+
+### Runtime-Only Risks
+Items that no CI can catch - require actual deployment testing:
+1. [risk item and why CI can't catch it]
+2. [risk item and why CI can't catch it]
 
 ## Recommendations
-- [ ] Fix blocking issues in listed repositories
-- [ ] Build target PHP Docker image (if not available)
-- [ ] Run full integration test suite on DEV environment after deployment
-- [ ] Monitor error logs for first 24h after each environment deployment
+
+### Before Merging
+- [ ] [specific action items for failing PRs]
+
+### Before First Deployment
+- [ ] [items to verify in first environment]
+
+### Monitoring After Deployment
+- [ ] [what to watch for in logs/metrics]
 ```
 
 ## Important Notes
 
-- Do NOT spend excessive time debugging CI setup issues. If it doesn't work after 2-3 attempts, document the failure and move on.
-- The goal is a REPORT, not fixing everything. Fixes belong in earlier phases.
-- If you discover new breaking changes during validation that weren't caught in Phase 2, document them prominently for iteration.
-- Keep detailed error output in the report - humans will need it for manual fixes.
-- Distinguish between "fails because of PHP version change" and "fails because of environment setup" - only the former matters.
+- Do NOT attempt to run any tooling locally. Read CI output only.
+- Do NOT spend time trying to fix failing tests. Document failures and move on.
+- The goal is an honest confidence assessment, not making everything green.
+- Be explicit about what CI does and doesn't cover - the team needs to know their blind spots.
+- If Jenkins MCP has connectivity issues, note the gap and try again later rather than guessing.
+- Use parallel agents where possible to check multiple PRs simultaneously.
