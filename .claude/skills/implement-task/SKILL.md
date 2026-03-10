@@ -1,5 +1,5 @@
 ---
-name: "Implement Task"
+name: "implement-task"
 description: "Team-based adaptive implementation workflow with peer-to-peer communication - from simple dev-review cycles to complex multi-repo parallel work with architecture"
 when_to_use: "When user requests implementation of features, bug fixes, or refactoring - automatically adapts from simple review cycles to complex architectural planning based on task needs"
 allowed-tools: "Task, TeamCreate, TeamDelete, SendMessage, AskUserQuestion, Read, Write, TodoWrite, Glob, Grep"

@@ -266,7 +266,7 @@ Applies to both Simple Path and Complex Path unless noted otherwise.
 - **Architect agent**: Uses subagent_type "software-architect" - creates/reviews architectural plans
 
 ## Working Locations
-- **Task directory**: File system folder (`tasks/<task-name>/`) for isolated work with git worktrees (default)
+- **Task directory**: File system folder (`dx-claude/tasks/<task-name>/`) for isolated work with git worktrees (default)
 - **Main repo folders**: Direct work in `dx-claude/repos/<repo-name>/` (alternative, only if user requests)
 - **Worktree**: Separate working copy of a git repository at a different path (enables multiple branches/PRs simultaneously)
 - **Multiple worktrees**: Creating multiple working copies of same repository for parallel PR development
