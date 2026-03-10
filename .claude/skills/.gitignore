@@ -103,6 +103,8 @@ setup-acl-sandbox-macos/claude-permissions.conf
 !php-upgrade/**
 !chat-platform-backend-slow-requests-investigation/
 !chat-platform-backend-slow-requests-investigation/**
+!story-splitting/
+!story-splitting/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
