@@ -158,6 +158,8 @@ Examples of this pattern in practice:
 
 **Example:** `send-message-to-teams` skill uses `send-teams-message.js` to handle complex JSON formatting
 
+**Shell script shebang:** Always use `#!/usr/bin/env bash` (not `#!/bin/bash`).
+
 **When to use helper scripts:**
 - Complex string/JSON manipulation
 - Multi-step bash operations

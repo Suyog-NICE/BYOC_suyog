@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Kibana MCP Credential Setup Script
 # Updates Kibana password across all environments in .mcp.kibana.json

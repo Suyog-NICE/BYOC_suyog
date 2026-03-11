@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Update Repository Skills Script
 # Synchronizes repository-specific skills with global skills directory

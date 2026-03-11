@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Unified ACL Sandbox Verification Script
 # Works on both Linux (getfacl) and macOS (/bin/ls -le)

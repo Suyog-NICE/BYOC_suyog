@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -euo pipefail
 
 # AWS Credential Proxy for Claude Code ACL Sandbox

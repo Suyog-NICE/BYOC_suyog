@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Install Git Hooks Script
 # Installs shared git hooks from hooks/ directory to .git/hooks/ or global hooks

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # remove-task.sh - Remove a task workspace and clean up git worktrees
 

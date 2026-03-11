@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # dx-claude Environment Setup Verification Script
 # Performs mechanical checks of tool installations, configuration files, and repository setup

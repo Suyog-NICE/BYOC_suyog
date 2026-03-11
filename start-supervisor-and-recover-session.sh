@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Check if .tmux.conf exists and use it
 if [ -f ".tmux.conf" ]; then

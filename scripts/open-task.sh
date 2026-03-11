@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # open-task.sh - Open or switch to a task workspace in tmux
 

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Claude Code Native Sandbox Prerequisites Check
 # Cross-platform: macOS (Seatbelt) and Linux (bubblewrap + socat)

@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script to capture history from a specific tmux pane
 # Usage: ./capture-tmux-subagent-pane.sh <window_index> <pane_index> [number_of_lines]

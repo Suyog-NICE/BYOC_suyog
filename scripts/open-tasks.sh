@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script to open all tasks by calling open-task.sh for each task directory
 

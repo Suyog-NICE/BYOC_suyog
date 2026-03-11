@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # new-task.sh - Create a new task workspace with git worktrees
 # Usage: ./new-task.sh <task-name> <readme-content>

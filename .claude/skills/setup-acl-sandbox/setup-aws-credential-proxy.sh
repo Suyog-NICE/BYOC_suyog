@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 set -e
 
 # AWS Credential Proxy Setup for Claude Code ACL Sandbox

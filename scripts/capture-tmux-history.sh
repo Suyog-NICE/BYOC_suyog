@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # Script to capture history from all tmux windows and panes
 # Used by Supervisor Claude to get status of all child Claude instances

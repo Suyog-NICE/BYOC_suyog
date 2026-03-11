@@ -1,4 +1,4 @@
-#!/bin/bash
+#!/usr/bin/env bash
 
 # dx-claude Prerequisites Installer
 # Installs all required tools for the dx-claude development environment.
