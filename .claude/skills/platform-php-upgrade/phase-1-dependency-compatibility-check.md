@@ -1,0 +1,57 @@
+### Phase 1: Dependency Compatibility Check
+
+> Determine whether all PHP dependencies of platform-backend can be installed on PHP_TARGET.
+
+Trigger the **PHP Upgradability Check** workflow on `BrandEmbassy/platform-backend`. This runs a dry-run `composer update` with the platform PHP version overridden to PHP_TARGET, revealing incompatible dependencies.
+
+**Step 1 — Trigger the workflow:**
+
+```bash
+gh workflow run "PHP Upgradability Check" \
+  --repo BrandEmbassy/platform-backend \
+  --field php_version="<PHP_TARGET>"
+```
+
+**Step 2 — Find and watch the run:**
+
+```bash
+# List latest run to get the run ID
+gh run list --repo BrandEmbassy/platform-backend --workflow="PHP Upgradability Check" --limit 1
+
+# Watch until completion
+gh run watch <run-id> --repo BrandEmbassy/platform-backend
+```
+
+**Step 3 — Read the results:**
+
+```bash
+gh run view <run-id> --repo BrandEmbassy/platform-backend
+```
+
+The ANNOTATIONS section of the output contains the composer dependency resolution errors. Each problem block lists the package, its version constraints, and why it's incompatible.
+
+**Step 4 — Categorize failures using Phase 0 lists:**
+
+- **Workflow succeeded**: All dependencies are already compatible with PHP_TARGET. Phase 1 is done.
+- **Workflow failed**: Parse the composer errors from the annotations. For each incompatible package, look it up in the Phase 0 dependency lists and categorize:
+
+**First-party standalone** (from Phase 0 list 1):
+These will be fixed in subsequent phases by modifying their repositories directly. For each, note:
+- Package name, source repo URL (from Phase 0)
+- Current version constraint
+- Why it fails (PHP constraint too narrow, etc.)
+
+**First-party monorepo splits** (from Phase 0 list 2):
+These will be fixed in subsequent phases via `BrandEmbassy/services-monorepo`. For each, note:
+- Package name, monorepo path (from Phase 0)
+- Current version constraint
+- Why it fails
+
+**Third-party** (from Phase 0 list 3):
+These are out of our hands — never attempt to fix them via forking or patching. For each, note:
+- Package name
+- Current version constraint
+- Why it fails
+- Whether a newer version exists that supports PHP_TARGET
+
+Present all three lists to the user. Third-party blockers are collected here and surfaced again at the end of the entire skill for the user to resolve manually.

@@ -99,8 +99,8 @@ setup-acl-sandbox/claude-permissions.acl
 setup-acl-sandbox-macos/claude-permissions.conf
 !setup-sandbox/
 !setup-sandbox/**
-!php-upgrade/
-!php-upgrade/**
+!platform-php-upgrade/
+!platform-php-upgrade/**
 !chat-platform-backend-slow-requests-investigation/
 !chat-platform-backend-slow-requests-investigation/**
 !story-splitting/
