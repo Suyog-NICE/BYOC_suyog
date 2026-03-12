@@ -57,6 +57,9 @@ Instructions from repository-specific skills have greater weight than global ski
 ### Database & SQL
 - **[sql-select-api-usage](sql-select-api-usage/SKILL.md)**: Execute SQL queries against Digital environment databases using php-sql-select API for tenant information and database investigation. Provides query templates for common use cases like tenant name lookup by business unit ID, with environment-specific SSH tunnel port mapping.
 
+### Infrastructure & Connectivity
+- **[ssh-tunnel-management](ssh-tunnel-management/SKILL.md)**: Establish, verify, and manage SSH tunnels to Digital environments for accessing internal services. Includes environment connection map (bastion IPs, ports), tunnel establishment commands, EU1 legacy access pattern (SSH remote exec), port conflict resolution, and troubleshooting guide.
+
 ### Incident Response & Emergencies
 - **[emergency-mi-matcher](emergency-mi-matcher/SKILL.md)**: During a production emergency, search historical incidents in the KB to identify the most likely root cause and which team(s) to engage, based on patterns from past similar incidents.
 

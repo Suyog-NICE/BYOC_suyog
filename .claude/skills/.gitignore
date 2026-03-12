@@ -105,6 +105,8 @@ setup-acl-sandbox-macos/claude-permissions.conf
 !chat-platform-backend-slow-requests-investigation/**
 !story-splitting/
 !story-splitting/**
+!ssh-tunnel-management/
+!ssh-tunnel-management/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
