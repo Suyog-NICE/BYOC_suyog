@@ -371,8 +371,131 @@ If the user asks to query an environment that doesn't have a `sqlSelect` entry i
 - Do NOT attempt to guess or construct a URL
 - Suggest they check with the DevOps team if they need access
 
+## Timestamp Column Types — Critical for Correct Comparisons
+
+**IMPORTANT**: Many `be_com` tables store timestamps as `INT` (Unix timestamp), not `DATETIME`/`TIMESTAMP`.
+Comparing an `INT` column to `NOW() - INTERVAL 90 DAY` is **silently wrong**: MySQL casts the DATETIME to a numeric string like `20251212103000`, which is always larger than any Unix timestamp — so the condition matches ALL rows regardless of age.
+
+### Always verify column type before writing time-based WHERE clauses
+
+```bash
+curl -k -s -X POST "https://<SQLSELECT_URL>/" \
+  -H "Content-Type: application/json" \
+  -d '{"query": "SHOW COLUMNS FROM <table> LIKE \"<column>\"", "database": "be_com", "host": "platform"}'
+```
+
+### Correct comparison by type
+
+| Column type | Correct expression |
+|---|---|
+| `int` / `int unsigned` | `col < UNIX_TIMESTAMP(NOW() - INTERVAL N DAY)` |
+| `datetime` / `timestamp` | `col < NOW() - INTERVAL N DAY` |
+
+### Known column types in `be_com` (platform-backend cleaners)
+
+| Table | Column | Type | Correct expression |
+|---|---|---|---|
+| `be_api_access_tokens` | `expires` | `int` | `expires < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_users_tokens` | `expireAt` | `int` | `expireAt < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_auth_tokens` | `expired_at` | `int unsigned` | `expired_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_user_slots` | `routable_since` | `int unsigned` | `routable_since < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_job_transactions` | `last_update_at`, `created_at` | `int` | `last_update_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_batch_action` | `created_at` | `int` | `created_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_custom_field_form_submission` | `created_at` | `int` | `created_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)` |
+| `be_emails_queues` | `date_added` | `datetime` | `date_added < NOW() - INTERVAL 90 DAY` |
+| `be_export_queues` | `created_at` | `timestamp` | `created_at < NOW() - INTERVAL 90 DAY` |
+| `be_logs_security_events` | `datetime` | `timestamp` | `datetime < NOW() - INTERVAL 90 DAY` |
+| `be_temporary_reply_attachment` | `created_at` | `timestamp` | `created_at < NOW() - INTERVAL 7 DAY` |
+
+---
+
+## EU1 (BE Legacy Stack) — Different Access Pattern
+
+PROD EU1 uses a legacy BE architecture. The sql-select service is **not accessible via HTTPS tunnel** — the ELB redirects all traffic to the main app regardless of Host header.
+
+**Access method**: SSH remote command execution directly on the EU1 bastion.
+
+```bash
+# Note: HTTP (not HTTPS), no port suffix, no --resolve needed
+ssh -o StrictHostKeyChecking=no -o BatchMode=yes <user>@54.75.213.230 \
+  'curl -s -H "Content-Type: application/json" \
+   -d "{\"query\": \"SELECT COUNT(*) AS total FROM be_api_access_tokens\", \"database\": \"be_com\", \"host\": \"platform\"}" \
+   http://sql-select.prod.eu-west-1.aws.be.loc/'
+```
+
+Key differences from IC environments:
+
+| | IC environments | BE EU1 |
+|---|---|---|
+| Protocol | HTTPS | HTTP |
+| URL | `<prefix>-de-sql-select.digeng.prod.internal:<port>` | `http://sql-select.prod.eu-west-1.aws.be.loc/` |
+| Access | Local SSH tunnel + `--resolve` | SSH remote exec on bastion |
+| Bastion | varies per region | `54.75.213.230` |
+| Adminer | — | `https://adminer-eu1.brandembassy.com/` |
+
+---
+
+## Handling Heavy Queries (502 Timeout)
+
+Correlated subqueries (`NOT EXISTS`, `EXISTS`) on tables with >20–30M rows will return **502 Bad Gateway** — the service times out after ~30s.
+
+**Strategy:**
+1. Run full query first
+2. On 502 → run simplified version without the expensive subquery
+3. Mark result as `(approx)` in notes
+
+**Example** — `be_job_transactions` cleaner query times out on NA1 PROD (105M rows):
+
+```sql
+-- Full query (times out on large tables)
+SELECT COUNT(*) FROM be_job_transactions t
+WHERE t.last_update_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)
+  AND t.total_job_count = t.succeeded_job_count
+  AND NOT EXISTS (
+    SELECT 1 FROM be_workflows w WHERE w.running_transaction_id = t.job_transaction_id
+  )
+
+-- Fallback without NOT EXISTS (slightly overestimates — includes active workflow rows)
+SELECT COUNT(*) FROM be_job_transactions t
+WHERE t.last_update_at < UNIX_TIMESTAMP(NOW() - INTERVAL 90 DAY)
+  AND t.total_job_count = t.succeeded_job_count
+```
+
+---
+
+## Running Multiple Queries Reliably
+
+**Do not use parallel `&` in bash** — stdout from background processes is interleaved and results cannot be reliably matched to table names.
+
+**Use sequential loop with labels:**
+
+```bash
+HOST="ao-de-sql-select.digeng.prod.internal:43005"
+RESOLVE="ao-de-sql-select.digeng.prod.internal:43005:127.0.0.1"
+
+for table in be_api_access_tokens be_users_tokens be_job_transactions; do
+  result=$(curl -sk -H "Content-Type: application/json" \
+    -d "{\"query\": \"SELECT COUNT(*) AS total FROM $table\", \"database\": \"be_com\", \"host\": \"platform\"}" \
+    https://$HOST/ --resolve $RESOLVE)
+  echo "$table: $result"
+done
+```
+
+Or write parallel results to named temp files if speed is needed:
+
+```bash
+curl -sk ... > /tmp/result_be_api_access_tokens &
+curl -sk ... > /tmp/result_be_users_tokens &
+wait
+echo "be_api_access_tokens: $(cat /tmp/result_be_api_access_tokens)"
+echo "be_users_tokens: $(cat /tmp/result_be_users_tokens)"
+```
+
+---
+
 ## Limitations
 
 - Read-only: `SELECT`, `SHOW TABLES`, and `DESCRIBE` are allowed; write operations are blocked
 - Queries timeout after ~30 seconds
 - Large result sets may be truncated
+- Correlated subqueries (`NOT EXISTS`, `EXISTS`) on tables >20M rows will likely 502 — use fallback strategy above
