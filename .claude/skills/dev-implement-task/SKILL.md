@@ -1,5 +1,5 @@
 ---
-name: "implement-task"
+name: "dev-implement-task"
 description: "Team-based adaptive implementation workflow with peer-to-peer communication - from simple dev-review cycles to complex multi-repo parallel work with architecture"
 when_to_use: "When user requests implementation of features, bug fixes, or refactoring - automatically adapts from simple review cycles to complex architectural planning based on task needs"
 allowed-tools: "Task, TeamCreate, TeamDelete, SendMessage, AskUserQuestion, Read, Write, TodoWrite, Glob, Grep"
@@ -10,10 +10,10 @@ allowed-tools: "Task, TeamCreate, TeamDelete, SendMessage, AskUserQuestion, Read
 **Single entry point for all implementation work** using coordinated agent teams - automatically adapts based on complexity.
 
 > **Supporting files** (read when needed):
-> - `skills/implement-task/SIMPLE_PATH.md` — Simple Path full workflow
-> - `skills/implement-task/COMPLEX_PATH.md` — Complex Path full workflow
-> - `skills/implement-task/AGENT_PROMPTS.md` — Agent spawn prompt templates
-> - `skills/implement-task/REFERENCE.md` — Rules, edge cases, checklists, common failures, terminology
+> - `skills/dev-implement-task/SIMPLE_PATH.md` — Simple Path full workflow
+> - `skills/dev-implement-task/COMPLEX_PATH.md` — Complex Path full workflow
+> - `skills/dev-implement-task/AGENT_PROMPTS.md` — Agent spawn prompt templates
+> - `skills/dev-implement-task/REFERENCE.md` — Rules, edge cases, checklists, common failures, terminology
 
 ---
 
@@ -49,8 +49,8 @@ START → Assess Complexity
 3. Does this span multiple repositories?
 4. Would parallel work streams significantly improve efficiency?
 
-**If ANY is YES** → Read and follow **`skills/implement-task/COMPLEX_PATH.md`**
-**If ALL are NO** → Read and follow **`skills/implement-task/SIMPLE_PATH.md`**
+**If ANY is YES** → Read and follow **`skills/dev-implement-task/COMPLEX_PATH.md`**
+**If ALL are NO** → Read and follow **`skills/dev-implement-task/SIMPLE_PATH.md`**
 
 **When uncertain:** Start with Simple Path. If architectural issues emerge during first review iteration, escalate to user and suggest switching to Complex Path.
 
@@ -115,4 +115,4 @@ Complete these before starting either path:
 
 ---
 
-Read **`skills/implement-task/REFERENCE.md`** for rules, edge cases, and checklists that apply to both paths.
+Read **`skills/dev-implement-task/REFERENCE.md`** for rules, edge cases, and checklists that apply to both paths.

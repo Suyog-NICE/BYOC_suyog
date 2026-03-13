@@ -1,5 +1,5 @@
 ---
-name: "Task Context Loader"
+name: "read-task"
 description: "Load all markdown files from a task directory to understand task context and status"
 when_to_use: "When resuming work on a task, checking task status, or needing to understand what a task is about"
 allowed-tools: "Bash, Read, Glob"

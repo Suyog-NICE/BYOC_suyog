@@ -26,7 +26,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
 
 ### Task Management
-- **[task-context-loader](task-context-loader/SKILL.md)**: Load all markdown files from a task directory to quickly understand task context, status, and plan. Essential for resuming work, checking task status, or reviewing what a task is about without manually reading multiple files.
+- **[read-task](read-task/SKILL.md)**: Load all markdown files from a task directory to quickly understand task context, status, and plan. Essential for resuming work, checking task status, or reviewing what a task is about without manually reading multiple files.
 
 ### Development Workflows
 - **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.

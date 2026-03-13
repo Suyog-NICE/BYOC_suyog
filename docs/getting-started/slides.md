@@ -346,7 +346,7 @@ allowed-tools: Bash,Read,Write,Grep
 
 5. **jira-story-creation** - Create well-structured JIRA stories with proper fields
 
-6. **implement-task** - Adaptive implementation workflow from simple dev-review to multi-repo parallel work
+6. **dev-implement-task** - Adaptive implementation workflow from simple dev-review to multi-repo parallel work
 
 </v-clicks>
 

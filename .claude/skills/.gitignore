@@ -78,10 +78,10 @@
 !kibana-traffic-aggregation-by-integration/**
 !sql-select-api-usage/
 !sql-select-api-usage/**
-!task-context-loader/
-!task-context-loader/**
-!implement-task/
-!implement-task/**
+!read-task/
+!read-task/**
+!dev-implement-task/
+!dev-implement-task/**
 !jira-bug-creation/
 !jira-bug-creation/**
 !lab-stability-bug-creation/

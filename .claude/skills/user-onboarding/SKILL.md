@@ -72,7 +72,7 @@ Skills are step-by-step instruction sets that extend Claude's capabilities — l
 2. **`create-new-skill`** — Let Claude design a new skill for you based on your workflow
 3. **`sql-select-api-usage`** — Query databases in Digital environments for tenant lookups
 4. **`jira-story-creation`** — Create well-structured JIRA stories with proper fields
-5. **`implement-task`** — Adaptive implementation workflow, from simple dev-review cycles to complex multi-repo parallel work
+5. **`dev-implement-task`** — Adaptive implementation workflow, from simple dev-review cycles to complex multi-repo parallel work
 6. **`infra-ansible-manage-alerts`** — Manage Prometheus alerts without knowing all infra-ansible details
 
 **Explain auto-discovery:** Skills activate automatically when Claude detects you need them. Mention a JIRA ticket → JIRA skills activate. Investigate an error → Kibana skills activate. You can also invoke them explicitly with `/skill-name`.
