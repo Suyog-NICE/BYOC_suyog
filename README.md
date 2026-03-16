@@ -109,10 +109,13 @@ exec claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
 ```
 
 16. **Configure Teams notifications** (optional but recommended):
-   - Edit `.env` and set `DX_CLAUDE_TEAMS_WEBHOOK_URL`
-   - Find the webhook URL in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
-   - Look for the `dx-claude-teams-webhook-url` entry
-   - This enables Claude to send notifications to Teams (used by long-term memory system and other features)
+   - Edit `.env` and set the Teams webhook URL(s). Three channels are supported:
+     - `DX_CLAUDE_TEAMS_WEBHOOK_URL` — dx-claude channel (general notifications; used by long-term memory system and other features)
+     - `DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL` — devops channel (infrastructure and deployment notifications)
+     - `DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL` — development channel (wide public announcements)
+   - Find the webhook URLs in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
+   - Look for entries named `dx-claude-teams-webhook-url`, `dx-claude-teams-devops-webhook-url`, and `dx-claude-teams-development-webhook-url`
+   - At minimum, set `DX_CLAUDE_TEAMS_WEBHOOK_URL` to enable Teams notifications
 
 17. **Clone repositories** that you plan to work with to `repos` directory:
 ```sh

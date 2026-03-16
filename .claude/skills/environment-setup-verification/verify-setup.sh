@@ -518,6 +518,7 @@ check_repo "infra-terraform"
 
 # Additional repositories
 check_repo "infra-ansible"
+check_repo "infra-ci"
 check_repo "docker"
 check_repo "channel-integrations"
 check_repo "services-monorepo"
