@@ -36,8 +36,8 @@ Execute each phase in order. Read the linked file for full instructions before s
 
 - **[Phase 1: Remove stale integration tests](phase-1-remove-stale-integration-tests.md)** — Remove PR-triggered Jenkins job configurations for old PHP versions from infra-ci. Leave deploy/QA jobs and Docker images untouched. Requires seed job re-run after merge.
 - **[Phase 2: Unblock platform-backend](phase-2-unblock-platform-backend.md)** — Tighten composer.json PHP constraint, update Rector sets, clean up CI matrices, and iteratively fix CI until all jobs pass.
-- **[Phase 3: Determine dependency chain](phase-3-determine-dependency-chain.md)** — Run `composer-upgrade-order.py` to produce an authoritative JSON dependency tree of all BrandEmbassy packages in bottom-up tier order.
-- **[Phase 4: Unblock isolated dependencies](phase-4-unblock-isolated-dependencies.md)** — Identify packages solely dependent on platform-backend and apply the unblock workflow to each, with parallelism within tiers.
+- **[Phase 3: Determine dependency chain](phase-3-determine-dependency-chain.md)** — Trigger the `PHP Composer Upgrade Order` workflow on `BrandEmbassy/github-actions` to produce an authoritative JSON dependency tree of all BrandEmbassy packages in bottom-up tier order (also produces the safe-to-bump classification for Phase 4).
+- **[Phase 4: Unblock isolated dependencies](phase-4-unblock-isolated-dependencies.md)** — Using the safe-to-bump artifact from Phase 3, identify packages solely dependent on platform-backend and apply the unblock workflow to each, with parallelism within tiers.
 - **[Phase 5: Bump shared dependencies](phase-5-bump-shared-dependencies.md)** — Handle packages shared across multiple leaf implementors. Checks leaf readiness, offers major-version tagging for non-ready consumers, processes in parallel per tier.
 - **[Phase 6: Update platform-backend dependencies](phase-6-update-major-versions.md)** — Update platform-backend's composer.json for any new major version tags from Phase 5. User handles lock file regeneration.
 

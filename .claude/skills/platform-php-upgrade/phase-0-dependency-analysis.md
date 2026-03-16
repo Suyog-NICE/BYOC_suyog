@@ -6,7 +6,7 @@ This phase produces three categorized lists of platform-backend's PHP dependenci
 
 **Step 1 — Trigger the PHP Dependency List workflow:**
 
-The **PHP Dependency List** workflow on `BrandEmbassy/platform-backend` runs `composer install` and outputs a JSON list of all resolved packages (including transitive dependencies).
+The **PHP Dependency List** workflow on `BrandEmbassy/platform-backend` runs `composer show` and outputs a JSON list of all resolved packages (including transitive dependencies).
 
 ```bash
 gh workflow run "PHP Dependency List" \
@@ -64,6 +64,35 @@ Go through every entry in the `installed` array and categorize:
 3. **Third-party** (everything else):
    Record: package name, version, direct-dependency flag.
 
-**Step 4 — Present and confirm:**
+**Step 4 — Compute the widen-order dependency waves:**
 
-Present all three lists to the user in a clear format. These lists are the authoritative input for all subsequent phases. Confirm with the user before proceeding.
+Trigger the **PHP Composer Upgrade Order** workflow on `BrandEmbassy/github-actions` in **widen** mode to determine the order in which first-party packages must have their PHP constraints widened:
+
+```bash
+gh workflow run "PHP Composer Upgrade Order" \
+  --repo BrandEmbassy/github-actions \
+  --field widen=true
+```
+
+Wait for the run to complete, then download the artifact:
+
+```bash
+# Find the latest run
+gh run list --repo BrandEmbassy/github-actions \
+  --workflow="PHP Composer Upgrade Order" --limit 1
+
+# Wait for it (use the run ID from above)
+gh run watch <run-id> --repo BrandEmbassy/github-actions
+
+# Download the JSON artifact
+gh run download <run-id> --repo BrandEmbassy/github-actions \
+  --name upgrade-order-widen
+```
+
+The widen mode reverses the default tighten order: tier 1 contains the deepest dependencies (packages that other packages depend on), which must be widened **first** so that downstream consumers can resolve them. Each subsequent tier can only be widened after all previous tiers have been merged and tagged.
+
+The downloaded file is `upgrade-order-widen.json`. Do not commit it — it is a runtime artifact.
+
+**Step 5 — Present and confirm:**
+
+Present all three categorized lists **and** the widen-order tiers to the user. These are the authoritative inputs for all subsequent phases. Confirm with the user before proceeding.

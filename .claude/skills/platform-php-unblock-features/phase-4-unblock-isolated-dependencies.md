@@ -4,17 +4,11 @@
 
 Packages that are solely dependencies of platform-backend (directly or transitively down the chain reaching only platform-backend and no other leaf implementor) can have their constraints lifted immediately. This phase identifies those packages and applies the unblock workflow to each, with parallelism within tiers.
 
-## Step 1: Run composer-safe-to-bump.py
+## Step 1: Load safe-to-bump classification
 
-Use the dependency chain JSON from Phase 3 as input:
+The `safe-to-bump.json` artifact was already downloaded in Phase 3 (it is produced by the same workflow run as `upgrade-order-tighten.json`).
 
-```bash
-python3 skills/platform-php-unblock-features/composer-safe-to-bump.py \
-  --input skills/platform-php-unblock-features/dependency-chain.json \
-  --json > skills/platform-php-unblock-features/safe-to-bump.json
-```
-
-This produces two lists saved to `safe-to-bump.json`:
+Read `safe-to-bump.json`. It contains two lists:
 - **safe_to_bump**: packages whose entire transitive dependent chain leads only to platform-backend — these can be bumped now
 - **mixed**: packages also used by other leaf implementors — these are handled in Phase 5
 

@@ -2,7 +2,7 @@
 
 > Update all first-party packages to be compatible with PHP_TARGET while remaining backwards-compatible with PHP_SOURCE.
 
-This phase has high potential for parallelization — each standalone package and the services-monorepo can be worked on independently.
+This phase uses the **widen-order waves** from Phase 0 (`upgrade-order-widen.json`) to process packages in the correct dependency order. Within each wave, packages can be worked on in parallel. Between waves, the user must confirm all PRs are merged and new tags released before proceeding.
 
 #### Overview
 
@@ -13,14 +13,24 @@ For each first-party package identified in Phase 0, we need to:
 4. If the package failed Phase 1 (constraint too narrow), update `composer.json`
 5. Create a PR per package (or one PR for the entire monorepo)
 
+#### Step 0 — Load the widen-order waves
+
+Read `upgrade-order-widen.json` (downloaded in Phase 0, Step 4). The JSON contains tiers keyed as `tier_1`, `tier_2`, etc., where tier 1 contains the deepest dependencies that must be widened first.
+
+Cross-reference the widen-order tiers with the Phase 0 categorized lists to determine which packages in each tier are first-party standalone vs. monorepo splits vs. third-party (third-party packages can be skipped).
+
+Process each wave sequentially, starting from tier 1. For each wave, execute Steps 1 and 2 below, then wait for user confirmation (Step 3) before moving to the next wave.
+
 #### Step 1 — Run rector and analyze output
 
-For each **standalone first-party package** (Phase 0 list 1) and for **services-monorepo** (covering all Phase 0 list 2 packages at once), follow the instructions in **[shared-rector-analysis-rules.md](shared-rector-analysis-rules.md)**:
-- Trigger the "PHP Upgrade Rector Proposals" workflow (can be done in parallel for all packages)
+For each **standalone first-party package** in this wave, follow the instructions in **[shared-rector-analysis-rules.md](shared-rector-analysis-rules.md)**:
+- Trigger the "PHP Upgrade Rector Proposals" workflow (can be done in parallel for all packages in this wave)
 - Retrieve the rector dry-run output
 - Analyze every diff using the Category A / Category B classification
 
-#### Step 2 — Prepare the PR for each package
+For **monorepo-split packages** in this wave, the rector workflow and all changes are made in the `BrandEmbassy/services-monorepo` repository (the standalone repos are read-only mirrors). Trigger the workflow on `services-monorepo` and batch all monorepo-split changes from this wave into a single PR there.
+
+#### Step 2 — Prepare the PR for each package in this wave
 
 For each package that has Category A changes (or needs constraint/CI updates), create a single PR containing:
 
@@ -44,8 +54,14 @@ Create one PR per standalone package. For monorepo packages, create a single PR 
 
 Title format: `fix: PHP PHP_TARGET compatibility`
 
-#### Step 3 — Wait for user confirmation
+#### Step 3 — Wait for user confirmation before next wave
 
-Present the full list of PRs to the user. This phase is considered **finished** only once the user has confirmed that all package PRs have been merged.
+Present the list of PRs for the current wave to the user. This wave is considered **finished** only once the user has confirmed all three conditions:
 
-**IMPORTANT — Remind the user:** After merging each PR, the user must **tag a new version** of every updated library. Without a new tag, `composer update` in platform-backend will not be able to see the merged changes. For the monorepo, the user must trigger the monorepo split/release process.
+1. **All PRs in this wave have been merged**
+2. **A new version tag has been created** for every updated package (without a new tag, downstream packages in the next wave won't resolve the updated constraint via `composer update`)
+3. For monorepo packages: the monorepo split/release process has been triggered
+
+**Do not proceed to the next wave until all three conditions are confirmed.**
+
+After all waves are processed, confirm with the user that every first-party dependency now supports PHP_TARGET. This phase is complete.
