@@ -31,10 +31,10 @@ For each job configuration found, classify it:
 ## Step 3: Create feature branch
 
 ```bash
-git checkout -b DE-XXXXX-remove-stale-php-integration-tests origin/master
+git checkout -b JIRA_ID-php-PHP_MIN-remove-stale-integration-tests origin/master
 ```
 
-Use the JIRA ID provided by the user. If none was provided, ask for it.
+Use the JIRA ID and PHP_MIN provided by the user. If either was not provided, ask for them.
 
 ## Step 4: Remove targeted job configurations
 

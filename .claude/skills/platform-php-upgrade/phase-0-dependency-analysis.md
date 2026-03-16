@@ -13,7 +13,7 @@ gh workflow run "PHP Dependency List" \
   --repo BrandEmbassy/platform-backend
 ```
 
-Wait for it to complete, then retrieve the job logs:
+Wait for it to complete, then download the artifact:
 
 ```bash
 # Find the run
@@ -22,15 +22,12 @@ gh run list --repo BrandEmbassy/platform-backend --workflow="PHP Dependency List
 # Wait for completion
 gh run watch <run-id> --repo BrandEmbassy/platform-backend
 
-# Get the job ID
-gh run view <run-id> --repo BrandEmbassy/platform-backend
-# (look for the job ID in the output)
-
-# Retrieve the full log
-gh api repos/BrandEmbassy/platform-backend/actions/jobs/<job-id>/logs
+# Download the dependency list artifact
+gh run download <run-id> --repo BrandEmbassy/platform-backend \
+  --name dependency-list
 ```
 
-The log contains a JSON object with an `installed` array. Each entry has:
+The downloaded file `dependency-list/dependency-list.json` contains a JSON object with an `installed` array. Each entry has:
 - `name` — composer package name
 - `direct-dependency` — whether it's in platform-backend's `composer.json` (true) or transitive (false)
 - `source` — GitHub repository URL

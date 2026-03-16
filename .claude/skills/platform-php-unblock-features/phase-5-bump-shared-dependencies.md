@@ -6,7 +6,7 @@ The packages not processed in Phase 4 are shared dependencies — they are used 
 
 ## Step 1: Identify shared packages
 
-Read the `mixed` list from `skills/platform-php-unblock-features/safe-to-bump.json` (produced in Phase 4). Each entry includes:
+Read the `mixed` list from `safe-to-bump.json` (produced in Phase 4, downloaded to the current working directory). Each entry includes:
 - `package`: the package name
 - `repo`: the repository
 - `php_constraint`: current PHP constraint
