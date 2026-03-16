@@ -249,7 +249,7 @@ install_pass() {
 
     # Check if a GPG key exists
     local gpg_key_id
-    gpg_key_id="$(gpg --list-keys --keyid-format long 2>/dev/null | grep -A1 '^pub' | grep -oP '[A-F0-9]{16,}' | head -1 || true)"
+    gpg_key_id="$(gpg --list-keys --keyid-format long 2>/dev/null | grep -A1 '^pub' | grep -oE '[A-F0-9]{16,}' | head -1 || true)"
 
     if [ -z "$gpg_key_id" ]; then
         echo ""
@@ -290,7 +290,7 @@ Expire-Date: 0
 %commit
 GPGEOF
 
-        gpg_key_id="$(gpg --list-keys --keyid-format long 2>/dev/null | grep -A1 '^pub' | grep -oP '[A-F0-9]{16,}' | head -1 || true)"
+        gpg_key_id="$(gpg --list-keys --keyid-format long 2>/dev/null | grep -A1 '^pub' | grep -oE '[A-F0-9]{16,}' | head -1 || true)"
         if [ -z "$gpg_key_id" ]; then
             print_failure "GPG key generation failed"
             return
@@ -732,7 +732,7 @@ install_gh() {
         if command_exists gh; then
             # Check if upgrade is available from the official repo
             local current_version
-            current_version=$(gh --version 2>&1 | head -n1 | grep -oP '[\d.]+' | head -1)
+            current_version=$(gh --version 2>&1 | head -n1 | grep -oE '[0-9.]+' | head -1)
             local candidate_version
             candidate_version=$(apt-cache policy gh 2>/dev/null | grep 'Candidate:' | awk '{print $2}')
 
