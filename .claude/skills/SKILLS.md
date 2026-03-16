@@ -45,6 +45,7 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
 - **[php-ecs-diff](php-ecs-diff/SKILL.md)**: Performance-optimized Easy Coding Standard tool using diff commands that only process changed files instead of entire codebase for faster coding standards enforcement.
 - **[php-rector-diff](php-rector-diff/SKILL.md)**: Performance-optimized Rector refactoring tool using diff commands that only process changed files instead of entire codebase for faster refactoring workflow.
+- **[platform-php-unblock-features](platform-php-unblock-features/SKILL.md)**: After PHP upgrade rollout to all production environments, drops backward-compatibility with older PHP versions and enables use of new language features by setting the new minimum supported PHP version.
 
 ### Kibana & Log Analysis
 - **[kibana-general-instructions](kibana-general-instructions/SKILL.md)**: Foundation instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns.
