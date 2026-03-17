@@ -32,9 +32,19 @@ If the constraint already matches or exceeds PHP_MIN, skip this step and note it
 
 ## Step 3: Update rector.php
 
-Read the current `rector.php` configuration. Identify which `LevelSetList` or `SetList` entries are configured.
+Read the current `rector.php` configuration. Identify which set entries are configured and **which naming pattern is in use**:
 
-**Add all version-specific sets up to and including PHP_MIN.** For example, if the current config has up to `UP_TO_PHP_83` and PHP_MIN is `8.4`, add `UP_TO_PHP_84`.
+- **Individual sets** (`SetList::PHP_80`, `SetList::PHP_81`, ...): Each entry covers one PHP version. This is the pattern used when the repository adds version-specific sets on top of a shared base (e.g. `brandembassy/coding-standard`'s `default-rector.php` which provides `LevelSetList::UP_TO_PHP_74`).
+- **Cumulative sets** (`LevelSetList::UP_TO_PHP_82`): A single entry that includes all rules from PHP 5.3 up to the specified version.
+
+**Match the existing pattern when adding new sets:**
+
+- If the repo uses **individual sets**: Add each missing version up to PHP_MIN. For example, if PHP_80 and PHP_81 exist and PHP_MIN is `8.4`, add `SetList::PHP_82`, `SetList::PHP_83`, `SetList::PHP_84`.
+- If the repo uses a **cumulative set**: Replace it with the cumulative set for PHP_MIN. For example, replace `LevelSetList::UP_TO_PHP_82` with `LevelSetList::UP_TO_PHP_84`.
+- **Do NOT mix patterns** — never add a cumulative `LevelSetList::UP_TO_PHP_84` alongside individual `SetList::PHP_80` entries, as this creates duplicate/conflicting rules.
+- **Do NOT touch sets from shared libraries** (e.g. `LevelSetList::UP_TO_PHP_74` loaded via `brandembassy/coding-standard`'s `default-rector.php`) — only modify sets defined in the repository's own `rector.php`.
+
+**Update `withPhpVersion()` to match PHP_MIN.** For example, if PHP_MIN is `8.4`, set `withPhpVersion(PhpVersion::PHP_84)`. This is critical — without it, Rector's type inference and rule applicability still target the old version, causing some rules from the new set lists to silently skip.
 
 Analyze the current skip list in rector.php:
 - Present to the user any skip entries that might no longer be necessary given the new minimum version

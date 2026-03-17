@@ -14,11 +14,11 @@ Read the `mixed` list from `safe-to-bump.json` (produced in Phase 4, downloaded 
 
 ## Step 2: Check leaf implementor readiness
 
-For each unique leaf implementor from the `also_used_by` fields, check their `composer.json` PHP constraint.
+For each unique leaf implementor from the `also_used_by` fields, check their `composer.json` PHP constraint **and confirm with the user that the leaf is actually deployed on PHP_MIN in production**.
 
 Classify each leaf:
-- **Ready**: constraint already `>=PHP_MIN` — the leaf is already deployed on this version, safe to proceed
-- **Not ready**: constraint below PHP_MIN — bumping the shared library would break this leaf
+- **Ready**: constraint already `>=PHP_MIN` **and** user confirms the leaf is running PHP_MIN in production
+- **Not ready**: constraint below PHP_MIN **or** user cannot confirm the leaf is deployed on PHP_MIN
 
 ## Step 3: Present the plan
 

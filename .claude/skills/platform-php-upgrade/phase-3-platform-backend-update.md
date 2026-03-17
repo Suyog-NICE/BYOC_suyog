@@ -4,6 +4,47 @@
 
 This phase applies the same rector analysis methodology as Phase 2 (see **[shared-rector-analysis-rules.md](shared-rector-analysis-rules.md)**), but targets `BrandEmbassy/platform-backend` itself.
 
+#### Step 0 — Pull in updated first-party dependencies
+
+Phase 2 widened and tagged all first-party dependencies, but platform-backend's `composer.lock` still pins the old versions. Before any rector analysis or code changes, the lock file must be regenerated so platform-backend resolves the newly tagged packages.
+
+**Step 0a — Create a feature branch and push it:**
+
+```bash
+cd repos/platform-backend
+git checkout -b chore/update-first-party-deps origin/master
+git push -u origin chore/update-first-party-deps
+```
+
+**Step 0b — Trigger the Composer Update workflow on that branch:**
+
+```bash
+gh workflow run "PHP Composer Update First-Party Dependencies" \
+  --repo BrandEmbassy/platform-backend \
+  --ref chore/update-first-party-deps
+```
+
+Wait for the workflow to complete:
+
+```bash
+# Find the run
+gh run list --repo BrandEmbassy/platform-backend \
+  --workflow="PHP Composer Update First-Party Dependencies" --limit 1
+
+# Watch until completion
+gh run watch <run-id> --repo BrandEmbassy/platform-backend
+```
+
+The workflow will run `composer update brandembassy/* --with-all-dependencies` and commit the updated `composer.lock` directly to the branch.
+
+**Step 0c — Create a PR and wait for user confirmation:**
+
+Create a PR from `chore/update-first-party-deps` targeting `master`:
+
+Title format: `chore: update first-party dependency versions for PHP PHP_TARGET`
+
+Present the PR to the user. This is a lock-file-only change — all existing CI jobs must pass on PHP_SOURCE. **Do not proceed to Step 1 until the user confirms this PR has been merged.**
+
 #### Step 1 — Run rector and analyze output
 
 Follow the instructions in **[shared-rector-analysis-rules.md](shared-rector-analysis-rules.md)**:
