@@ -407,6 +407,23 @@ if file_exists ".env"; then
     else
         print_warning ".env missing DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL - add webhook URL for development channel"
     fi
+
+    # 4. Scrum channel
+    if grep -q "^DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL=" .env 2>/dev/null; then
+        SCRUM_WEBHOOK_URL=$(grep "^DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL=" .env | cut -d'=' -f2- | tr -d '"' | tr -d "'" | xargs)
+
+        if [ -n "$SCRUM_WEBHOOK_URL" ]; then
+            if [[ "$SCRUM_WEBHOOK_URL" == "https://niceonline.webhook.office.com"* ]]; then
+                print_success ".env contains valid DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL (scrum channel)"
+            else
+                print_warning ".env DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL doesn't start with expected domain"
+            fi
+        else
+            print_warning ".env has empty DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL"
+        fi
+    else
+        print_warning ".env missing DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL - add webhook URL for scrum channel"
+    fi
 else
     print_failure ".env not found - copy from: cp .env.dist .env"
 fi

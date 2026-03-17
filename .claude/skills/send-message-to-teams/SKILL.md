@@ -42,6 +42,10 @@ The script supports three different Teams channels, each configured with its own
    - Environment variable: `DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL`
    - Use for: Important team-wide announcements (use sparingly, only when explicitly requested)
 
+4. **scrum** - Daily scrum standup channel
+   - Environment variable: `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL`
+   - Use for: Daily standup summaries posted by the daily-scrum-update skill
+
 ### Configuration
 
 See the main README.md for details on configuring the three webhook URLs for each channel in your `.env` file.
@@ -190,7 +194,7 @@ Specify the language identifier after the opening ` ``` ` to enable syntax highl
 | `-m, --message` | Message text | Yes | - |
 | `-t, --title` | Message title/subject | No | - |
 | `-u, --mentions` | Comma-separated email addresses to mention | No | - |
-| `-c, --channel` | Teams channel: `dx-claude`, `devops`, `development` | No | dx-claude |
+| `-c, --channel` | Teams channel: `dx-claude`, `devops`, `development`, `scrum` | No | dx-claude |
 | `--color` | Theme color in hex format | No | 0078D7 |
 | `-w, --webhook` | Override webhook URL (takes precedence over channel) | No | Based on channel |
 | `-h, --help` | Show help message | No | - |
@@ -304,6 +308,7 @@ Error: Webhook URL is required for channel 'devops' (use -w, set DX_CLAUDE_TEAMS
   - `DX_CLAUDE_TEAMS_WEBHOOK_URL` (dx-claude channel)
   - `DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL` (devops channel)
   - `DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL` (development channel)
+  - `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL` (scrum channel)
 - For CI/CD: Set the appropriate environment variable for your target channel
 - Alternatively: Use the `-w` flag to provide the URL directly
 

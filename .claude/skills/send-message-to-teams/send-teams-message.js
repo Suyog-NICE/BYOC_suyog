@@ -50,12 +50,13 @@ function getWebhookUrl(channel = 'dx-claude') {
     const channelMap = {
         'dx-claude': 'DX_CLAUDE_TEAMS_WEBHOOK_URL',
         'devops': 'DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL',
-        'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL'
+        'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL',
+        'scrum': 'DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL'
     };
 
     const envVarName = channelMap[channel];
     if (!envVarName) {
-        throw new Error(`Invalid channel: ${channel}. Valid channels: dx-claude, devops, development`);
+        throw new Error(`Invalid channel: ${channel}. Valid channels: dx-claude, devops, development, scrum`);
     }
 
     // ENV var takes precedence
@@ -143,7 +144,8 @@ function parseArgs() {
         const channelMap = {
             'dx-claude': 'DX_CLAUDE_TEAMS_WEBHOOK_URL',
             'devops': 'DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL',
-            'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL'
+            'development': 'DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL',
+            'scrum': 'DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL'
         };
         const envVarName = channelMap[args.channel] || 'DX_CLAUDE_TEAMS_WEBHOOK_URL';
         console.error(`Error: Webhook URL is required for channel '${args.channel}' (use -w, set ${envVarName} environment variable, or add it to .env file)`);
@@ -162,7 +164,7 @@ OPTIONS:
     -m, --message TEXT          Message text (required)
     -t, --title TEXT           Message title/subject
     -u, --mentions USER_EMAILS  Comma-separated email addresses to mention
-    -c, --channel CHANNEL      Teams channel to send to: dx-claude (default), devops, development
+    -c, --channel CHANNEL      Teams channel to send to: dx-claude (default), devops, development, scrum
     --color COLOR              Theme color in hex format (default: 0078D7)
     -w, --webhook URL          Override webhook URL (takes precedence over channel selection)
     -h, --help                 Show this help message
@@ -171,6 +173,7 @@ CHANNELS:
     dx-claude    - Default channel for general DX Claude notifications (DX_CLAUDE_TEAMS_WEBHOOK_URL)
     devops       - DevOps channel for infrastructure and deployment notifications (DX_CLAUDE_TEAMS_DEVOPS_WEBHOOK_URL)
     development  - Development channel for wide public announcements (DX_CLAUDE_TEAMS_DEVELOPMENT_WEBHOOK_URL)
+    scrum        - Daily scrum standup channel (DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL)
 
 CONFIGURATION:
     The webhook URL can be set in three ways (in order of precedence):
@@ -204,14 +207,66 @@ const SUPPORTED_LANGUAGES = new Set([
     'yaml', 'yml'
 ]);
 
-// Parse markdown and extract code blocks
+
+// Check if a line contains a markdown link [text](url)
+function hasLink(line) {
+    return /\[([^\]]+)\]\(([^)]+)\)/.test(line);
+}
+
+// Convert a line containing [text](url) patterns into a RichTextBlock with clickable TextRuns.
+// The link text is rendered bold + accent colour so it stands out as a hyperlink.
+function lineToRichTextBlock(line, spacing) {
+    const inlines = [];
+    const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(line)) !== null) {
+        if (match.index > lastIndex) {
+            inlines.push({ type: 'TextRun', text: line.slice(lastIndex, match.index) });
+        }
+        inlines.push({
+            type: 'TextRun',
+            text: match[1],
+            color: 'Accent',
+            weight: 'Bolder',
+            selectAction: { type: 'Action.OpenUrl', url: match[2] }
+        });
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < line.length) {
+        inlines.push({ type: 'TextRun', text: line.slice(lastIndex) });
+    }
+
+    const block = { type: 'RichTextBlock', inlines };
+    if (spacing) block.spacing = spacing;
+    return block;
+}
+
+// Parse markdown and extract code blocks.
+// Lines containing [text](url) links are converted to RichTextBlock elements so that
+// the links are rendered as clickable hyperlinks in Teams Adaptive Cards.
+// Consecutive link lines are kept tight (spacing: None) while non-link text is grouped
+// into regular TextBlocks where standard markdown (bold, bullets, etc.) works normally.
 function parseMessage(message) {
     const lines = message.split('\n');
     const elements = [];
-    let currentText = [];
+    let pendingTextLines = [];
     let inCodeBlock = false;
     let codeLines = [];
     let codeLanguage = null;
+    let prevWasRichText = false;
+
+    function flushPendingText() {
+        if (pendingTextLines.length === 0) return;
+        const text = pendingTextLines.join('\n').trim();
+        if (text) {
+            elements.push({ type: 'TextBlock', text, wrap: true });
+            prevWasRichText = false;
+        }
+        pendingTextLines = [];
+    }
 
     for (const line of lines) {
         const codeBlockMatch = line.match(/^```([a-zA-Z0-9]*)/);
@@ -219,66 +274,46 @@ function parseMessage(message) {
         if (codeBlockMatch) {
             if (inCodeBlock) {
                 // Closing code block
+                flushPendingText();
                 if (codeLines.length > 0) {
                     const codeContent = codeLines.join('\n');
-                    const codeBlock = {
-                        type: 'CodeBlock',
-                        codeSnippet: codeContent
-                    };
-
-                    // Add language if supported
+                    const codeBlock = { type: 'CodeBlock', codeSnippet: codeContent };
                     if (codeLanguage && SUPPORTED_LANGUAGES.has(codeLanguage.toLowerCase())) {
                         codeBlock.language = codeLanguage.toLowerCase();
                     }
-
                     elements.push(codeBlock);
+                    prevWasRichText = false;
                 }
                 inCodeBlock = false;
                 codeLines = [];
                 codeLanguage = null;
             } else {
-                // Opening code block - flush current text first
-                if (currentText.length > 0) {
-                    const text = currentText.join('\n').trim();
-                    if (text) {
-                        elements.push({
-                            type: 'TextBlock',
-                            text: text,
-                            wrap: true
-                        });
-                    }
-                    currentText = [];
-                }
+                // Opening code block — flush accumulated text first
+                flushPendingText();
                 inCodeBlock = true;
                 codeLanguage = codeBlockMatch[1] || null;
             }
+        } else if (inCodeBlock) {
+            codeLines.push(line);
+        } else if (hasLink(line)) {
+            // Flush any accumulated plain text before this link line
+            flushPendingText();
+            // Keep consecutive link lines tight; otherwise use default spacing
+            const spacing = prevWasRichText ? 'None' : undefined;
+            elements.push(lineToRichTextBlock(line, spacing));
+            prevWasRichText = true;
         } else {
-            if (inCodeBlock) {
-                codeLines.push(line);
-            } else {
-                currentText.push(line);
-            }
+            pendingTextLines.push(line);
+            prevWasRichText = false;
         }
     }
 
-    // Flush remaining content
-    if (currentText.length > 0) {
-        const text = currentText.join('\n').trim();
-        if (text) {
-            elements.push({
-                type: 'TextBlock',
-                text: text,
-                wrap: true
-            });
-        }
-    }
+    // Flush remaining plain text
+    flushPendingText();
 
     // Handle unclosed code block
     if (inCodeBlock && codeLines.length > 0) {
-        elements.push({
-            type: 'CodeBlock',
-            codeSnippet: codeLines.join('\n')
-        });
+        elements.push({ type: 'CodeBlock', codeSnippet: codeLines.join('\n') });
     }
 
     return elements;
