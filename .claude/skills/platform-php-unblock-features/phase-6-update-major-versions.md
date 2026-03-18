@@ -13,10 +13,10 @@ Review the results from Phase 5. If no packages were tagged with a new major ver
 ```bash
 cd repos/platform-backend
 git fetch --all && git pull
-git checkout -b JIRA_ID-php-PHP_MIN-update-major-deps origin/master
+git checkout -b JIRA_TICKET_ID-php-PHP_MIN-update-major-deps origin/master
 ```
 
-Use the same JIRA ID from Phase 1.
+Use the same JIRA_TICKET_ID from the skill input.
 
 ## Step 3: Update composer.json
 
@@ -26,16 +26,9 @@ Do **not** attempt to regenerate the lock file.
 
 ## Step 4: Commit, push, and create PR
 
-Commit with a message like:
+Commit and push, then create a PR.
 
-```
-chore: update to new major versions of PHP PHP_MIN libraries
-
-Updated composer constraints for libraries that received a major
-version bump as part of the PHP PHP_MIN unblock process.
-```
-
-Push and create a PR following CLAUDE.md conventions.
+Title format: `JIRA_TICKET_ID chore: update to new major versions of PHP PHP_MIN libraries`
 
 **Warn the user clearly:**
 

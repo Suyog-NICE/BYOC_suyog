@@ -50,10 +50,10 @@ Show the user what will change:
 ## Step 3: Create feature branch
 
 ```bash
-git checkout -b JIRA_ID-php-PHP_MIN-remove-stale-integration-tests origin/master
+git checkout -b JIRA_TICKET_ID-php-PHP_MIN-remove-stale-integration-tests origin/master
 ```
 
-Use the JIRA ID and PHP_MIN provided by the user. If either was not provided, ask for them.
+Use the JIRA_TICKET_ID and PHP_MIN provided by the user. If either was not provided, ask for them.
 
 ## Step 4: Update the phpVersions list
 
@@ -76,17 +76,9 @@ final static List<String> phpVersions = ['8.4']
 
 ## Step 5: Commit, push, and create PR
 
-Commit with a message like:
+Commit and push, then create a PR.
 
-```
-chore: remove PHP 8.2 from Jenkins job generation
-
-Old PHP version is no longer needed now that platform-backend
-requires PHP >=PHP_MIN. This removes all generated build and test
-jobs for the old version.
-```
-
-Push and create a PR following CLAUDE.md conventions.
+Title format: `JIRA_TICKET_ID chore: remove old PHP version from Jenkins job generation`
 
 ## Step 6: Seed job re-run
 

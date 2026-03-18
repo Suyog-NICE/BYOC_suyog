@@ -31,7 +31,7 @@ For each package, execute the **[Shared Workflow: Unblock a repository](workflow
 |-------|-------|
 | REPO_PATH | `repos/<repo-name>` (clone if not present) |
 | REPO_NAME | The repository name |
-| JIRA_ID | Same JIRA ID from Phase 1 |
+| JIRA_TICKET_ID | Same JIRA_TICKET_ID from the skill input |
 | PHP_MIN | The target minimum PHP version |
 
 **Tier ordering rule**: All PRs from tier N must be merged before starting tier N+1, because higher-tier packages depend on lower-tier ones.

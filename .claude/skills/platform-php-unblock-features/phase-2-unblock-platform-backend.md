@@ -12,7 +12,7 @@ Execute the **[Shared Workflow: Unblock a repository](workflow-unblock-repositor
 |-------|-------|
 | REPO_PATH | `repos/platform-backend` |
 | REPO_NAME | `platform-backend` |
-| JIRA_ID | Same JIRA ID from Phase 1 |
+| JIRA_TICKET_ID | Same JIRA_TICKET_ID from the skill input |
 | PHP_MIN | The target minimum PHP version |
 
 ## Completion

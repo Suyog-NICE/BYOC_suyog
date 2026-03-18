@@ -6,7 +6,7 @@ This is a reusable workflow for tightening the PHP constraint, updating Rector, 
 
 - **REPO_PATH**: path to the repository (e.g. `repos/platform-backend`)
 - **REPO_NAME**: human-readable name (e.g. `platform-backend`)
-- **JIRA_ID**: the JIRA ticket ID for the branch name
+- **JIRA_TICKET_ID**: the JIRA ticket ID for the branch name
 - **PHP_MIN**: the new minimum PHP version
 
 ## Step 1: Create feature branch
@@ -14,7 +14,7 @@ This is a reusable workflow for tightening the PHP constraint, updating Rector, 
 ```bash
 cd REPO_PATH
 git fetch --all && git pull
-git checkout -b JIRA_ID-php-PHP_MIN-unblock-features origin/master
+git checkout -b JIRA_TICKET_ID-php-PHP_MIN-unblock-features origin/master
 ```
 
 ## Step 2: Tighten composer.json constraint
@@ -83,15 +83,9 @@ If no changes were made (everything already up to date), skip to finalize and re
 
 Otherwise, create a single commit:
 
-```
-feat: tighten PHP constraint to >=PHP_MIN and update rector sets
+Push and create a PR.
 
-- Updated composer.json php constraint to >=PHP_MIN
-- Added rector sets up to PHP_MIN
-- Removed PHP versions below PHP_MIN from CI matrices
-```
-
-Push and create a PR. Follow the PR template conventions from CLAUDE.md.
+Title format: `JIRA_TICKET_ID feat: tighten PHP constraint to >=PHP_MIN and update rector sets`
 
 ## Step 7: Wait for CI — Rector dry-run
 

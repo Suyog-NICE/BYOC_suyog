@@ -1,7 +1,7 @@
 ---
 name: "Platform PHP Unblock Features"
 description: "Drops backward-compatibility with older PHP versions after a successful platform-php-upgrade rollout, making the target version the new minimum supported version"
-when_to_use: "After platform-php-upgrade is fully rolled out to all production environments and verified stable. Input is the new minimum PHP version (e.g., 8.4)."
+when_to_use: "After platform-php-upgrade is fully rolled out to all production environments and verified stable. Input is the new minimum PHP version (e.g., 8.4) and a JIRA ticket ID."
 allowed-tools: "*"
 ---
 
@@ -11,10 +11,19 @@ After the PHP upgrade has been rolled out to all production environments and ver
 
 ## Input
 
-The user provides the new minimum PHP version, e.g. `8.4`.
+The user provides:
+- **New minimum PHP version**, e.g. `8.4`
+- **JIRA ticket ID**, e.g. `DE-12345`
 
-Parse into variable:
+Parse into variables:
 - **PHP_MIN**: the new minimum supported PHP version (e.g. `8.4`)
+- **JIRA_TICKET_ID**: the JIRA ticket identifier (e.g. `DE-12345`)
+
+## General Instructions
+
+- **Branch names** must be prefixed with JIRA_TICKET_ID, e.g. `DE-12345-php-84-unblock-features`.
+- **PR titles** must be prefixed with JIRA_TICKET_ID, e.g. `DE-12345 feat: tighten PHP constraint to >=8.4`.
+- **Commit messages** must reference JIRA_TICKET_ID.
 
 ## Prerequisites
 
