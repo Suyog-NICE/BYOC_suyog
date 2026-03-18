@@ -4,15 +4,6 @@
 
 This phase uses the **widen-order waves** from Phase 0 (`upgrade-order-widen.json`) to process packages in the correct dependency order. Within each wave, packages can be worked on in parallel. Between waves, the user must confirm all PRs are merged and new tags released before proceeding.
 
-#### Overview
-
-For each first-party package identified in Phase 0, we need to:
-1. Run rector to discover what code changes the target PHP version requires
-2. Carefully filter the rector output to only apply **breaking change fixes** (not beautifications)
-3. Ensure CI runs quality checks on PHP_TARGET as well
-4. If the package failed Phase 1 (constraint too narrow), update `composer.json`
-5. Create a PR per package (or one PR for the entire monorepo)
-
 #### Step 0 — Load the widen-order waves
 
 Read `upgrade-order-widen.json` (downloaded in Phase 0, Step 4). The JSON contains tiers keyed as `tier_1`, `tier_2`, etc., where tier 1 contains the deepest dependencies that must be widened first.
@@ -35,24 +26,51 @@ For **monorepo-split packages** in this wave, the rector workflow and all change
 For each package that has Category A changes (or needs constraint/CI updates), create a single PR containing:
 
 **2a. Apply only Category A rector changes:**
-Clone the repo, create a feature branch, and apply only the breaking-change fixes. Do NOT apply Category B changes.
+For each file with Category A changes, use GitHub MCP to read the current file contents and push the corrected version. Do NOT apply Category B changes.
+
+```
+# Read current file
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="<repo>", path="<file-path>")
+
+# Push the corrected file to a new feature branch
+mcp__github__create_or_update_file(owner="BrandEmbassy", repo="<repo>",
+  path="<file-path>", content="<corrected-content>",
+  message="JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility in <file>",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-compatibility")
+```
+
+If multiple files need changes in the same repo, use `mcp__github__push_files` to commit them all at once:
+
+```
+mcp__github__push_files(owner="BrandEmbassy", repo="<repo>",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-compatibility",
+  files=[{path: "<file1>", content: "<content1>"}, {path: "<file2>", content: "<content2>"}],
+  message="JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility")
+```
+
+The first push to a new branch name creates the branch automatically from the repo's default branch.
 
 **2b. Update `composer.json` PHP constraint (if needed):**
-If this package was listed as failing in Phase 1 (its PHP version constraint doesn't include PHP_TARGET), update the `require.php` constraint to cover both PHP_SOURCE and PHP_TARGET. For example:
-- `"^8.2"` already covers `8.2`, `8.3`, `8.4` — no change needed
-- `"~8.2.0"` only covers `8.2.x` — widen to `"~8.2.0 || ~8.3.0 || ~8.4.0"` or `"^8.2"` as appropriate
-
-The constraint must still support PHP_SOURCE.
+If this package failed Phase 1 (constraint doesn't include PHP_TARGET), widen `require.php` to cover both PHP_SOURCE and PHP_TARGET (e.g. `"~8.2.0"` → `"^8.2"`). The constraint must still support PHP_SOURCE. Include in the same `push_files` call as Step 2a.
 
 **2c. Expand CI to run on PHP_TARGET:**
-Inspect the package's GitHub Actions workflow files (typically `.github/workflows/`). Look for PHP version matrices or hardcoded PHP versions used for quality checks (PHPStan, PHPUnit, ECS, Rector, etc.).
 
-If PHP_TARGET is not already included in the CI matrix, add it so that all quality checks run on both PHP_SOURCE and PHP_TARGET. This ensures the package stays green on both versions going forward.
+```
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="<repo>", path=".github/workflows")
+```
+
+For each workflow with PHP version matrices or hardcoded PHP versions for quality checks, add PHP_TARGET so checks run on both versions. Include workflow file updates in the same `push_files` call.
 
 **2d. Create the PR:**
 Create one PR per standalone package. For monorepo packages, create a single PR on `BrandEmbassy/services-monorepo` covering all monorepo-split packages.
 
-Title format: `JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility`
+```
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="<repo>",
+  title="JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-compatibility",
+  base="master",
+  body="...")
+```
 
 #### Step 3 — Wait for user confirmation before next wave
 
@@ -64,4 +82,6 @@ Present the list of PRs for the current wave to the user. This wave is considere
 
 **Do not proceed to the next wave until all three conditions are confirmed.**
 
-After all waves are processed, confirm with the user that every first-party dependency now supports PHP_TARGET. This phase is complete.
+After all waves are processed, confirm with the user that every first-party dependency now supports PHP_TARGET.
+
+This phase is considered **finished** once the user confirms all waves are merged, tagged, and every first-party dependency supports PHP_TARGET.

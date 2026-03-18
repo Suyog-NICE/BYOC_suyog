@@ -6,15 +6,15 @@ This phase creates a single PR on `BrandEmbassy/platform-backend` that widens th
 
 #### Step 1 — Widen `composer.json` PHP constraint
 
-Update `require.php` in `composer.json` to include PHP_TARGET while still supporting PHP_SOURCE. For example:
-- `"^8.2"` already covers `8.2` through `8.x` — likely no change needed
-- `"~8.2.0"` only covers `8.2.x` — widen appropriately
-
-The constraint **must** remain backwards-compatible with PHP_SOURCE.
+Update `require.php` in `composer.json` to include PHP_TARGET while still supporting PHP_SOURCE (e.g. `"~8.2.0"` → `"^8.2"`). The constraint **must** remain backwards-compatible with PHP_SOURCE.
 
 #### Step 2 — Discover which workflows and jobs to expand
 
-Scan all workflow files in `.github/workflows/`. For each workflow, determine:
+```
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="platform-backend", path=".github/workflows")
+```
+
+Read each workflow file individually. For each workflow, determine:
 
 1. **Is it Jenkins-agnostic?** Only modify workflows that run entirely on GitHub-hosted runners (i.e., they use `runs-on: ubuntu-*` or similar GitHub Workers). Skip workflows that delegate to Jenkins, Docker-based CI, or external infrastructure.
 
@@ -47,11 +47,20 @@ Preserve any existing matrix dimensions (e.g., dependency versions, OS variants)
 
 #### Step 4 — Create the PR
 
-Create a single PR on `BrandEmbassy/platform-backend` containing:
-- The `composer.json` constraint update (if needed)
-- All workflow file modifications
+Push all changes (composer.json constraint update + workflow file modifications) in a single commit via GitHub MCP, then create the PR:
 
-Title format: `JIRA_TICKET_ID ci: add PHP PHP_TARGET to CI matrix`
+```
+mcp__github__push_files(owner="BrandEmbassy", repo="platform-backend",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-ci-matrix",
+  files=[{path: "composer.json", content: "..."}, {path: ".github/workflows/...", content: "..."}, ...],
+  message="JIRA_TICKET_ID ci: add PHP PHP_TARGET to CI matrix")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="platform-backend",
+  title="JIRA_TICKET_ID ci: add PHP PHP_TARGET to CI matrix",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-ci-matrix",
+  base="master",
+  body="...")
+```
 
 #### Step 5 — Present summary and wait for user confirmation
 
@@ -64,7 +73,7 @@ For each workflow file modified, list:
 - What PHP versions they now run on
 
 **Remind the user:**
-- **All CI jobs must pass on both PHP_SOURCE and PHP_TARGET** before merging. If any job fails on PHP_TARGET, the failure must be investigated and fixed within this PR before merging.
-- This is the last gate before infrastructure changes — any PHP_TARGET incompatibility caught here is far cheaper to fix than discovering it after switching the runtime.
+- **All CI jobs must pass on both PHP_SOURCE and PHP_TARGET** before merging. Failures on PHP_TARGET must be fixed within this PR.
+- This is the last gate before infrastructure changes — incompatibilities caught here are far cheaper to fix than after switching the runtime.
 
 This phase is considered **finished** once the user confirms the PR has been merged with all CI jobs green on both versions.

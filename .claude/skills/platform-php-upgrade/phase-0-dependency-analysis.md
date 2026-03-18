@@ -4,7 +4,7 @@
 
 This phase produces three categorized lists of platform-backend's PHP dependencies. Later phases must use these lists as their source of truth — no re-discovery needed.
 
-**Step 1 — Trigger the PHP Dependency List workflow:**
+#### Step 1 — Trigger the PHP Dependency List workflow
 
 The **PHP Dependency List** workflow on `BrandEmbassy/platform-backend` runs `composer show` and outputs a JSON list of all resolved packages (including transitive dependencies).
 
@@ -35,7 +35,7 @@ The downloaded file `dependency-list/dependency-list.json` contains a JSON objec
 - `description` — package description
 - `abandoned` — whether the package is marked abandoned
 
-**Step 2 — Identify monorepo read-only splits:**
+#### Step 2 — Identify monorepo read-only splits
 
 Fetch the directory listings of `libraries/` and `services/` from `BrandEmbassy/services-monorepo`:
 
@@ -44,9 +44,9 @@ gh api repos/BrandEmbassy/services-monorepo/contents/libraries --jq '.[].name'
 gh api repos/BrandEmbassy/services-monorepo/contents/services --jq '.[].name'
 ```
 
-For each directory entry, the corresponding composer package name is `brandembassy/<directory-name>`. Any `brandembassy/*` dependency whose name matches one of these directories is a **read-only split** — its source lives in the monorepo and its standalone GitHub repo is a read-only mirror.
+The composer package name for each directory is `brandembassy/<directory-name>`. Any `brandembassy/*` dependency matching one of these directories is a **read-only split** — its source lives in the monorepo; the standalone repo is a read-only mirror.
 
-**Step 3 — Categorize all dependencies into three lists:**
+#### Step 3 — Categorize all dependencies into three lists
 
 Go through every entry in the `installed` array and categorize:
 
@@ -61,7 +61,7 @@ Go through every entry in the `installed` array and categorize:
 3. **Third-party** (everything else):
    Record: package name, version, direct-dependency flag.
 
-**Step 4 — Compute the widen-order dependency waves:**
+#### Step 4 — Compute the widen-order dependency waves
 
 Trigger the **PHP Composer Upgrade Order** workflow on `BrandEmbassy/github-actions` in **widen** mode to determine the order in which first-party packages must have their PHP constraints widened:
 
@@ -86,10 +86,12 @@ gh run download <run-id> --repo BrandEmbassy/github-actions \
   --name upgrade-order-widen
 ```
 
-The widen mode reverses the default tighten order: tier 1 contains the deepest dependencies (packages that other packages depend on), which must be widened **first** so that downstream consumers can resolve them. Each subsequent tier can only be widened after all previous tiers have been merged and tagged.
+Tier 1 contains the deepest dependencies (those other packages depend on), which must be widened **first**. Each subsequent tier can only proceed after all previous tiers are merged and tagged.
 
 The downloaded file is `upgrade-order-widen.json`. Do not commit it — it is a runtime artifact.
 
-**Step 5 — Present and confirm:**
+#### Step 5 — Present and confirm
 
-Present all three categorized lists **and** the widen-order tiers to the user. These are the authoritative inputs for all subsequent phases. Confirm with the user before proceeding.
+Present all three categorized lists **and** the widen-order tiers to the user. These are the authoritative inputs for all subsequent phases.
+
+This phase is considered **finished** once the user confirms the categorized lists and widen-order tiers are correct.

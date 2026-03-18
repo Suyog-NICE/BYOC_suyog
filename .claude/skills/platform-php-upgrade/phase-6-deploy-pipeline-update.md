@@ -21,17 +21,53 @@ This variable is defined as a role default in two files:
 
 Environments can override it in their `site.engager.yml` group_vars. Currently, most environments inherit the role default silently.
 
-#### Step 6A: Pin all environments explicitly
+#### Step 1 — Pin all environments explicitly
 
-Before changing any version, create a **single PR** that adds `engager_backend_php_version: 'CURRENT_VERSION'` (e.g. `'8-2'`) to every environment's `site.engager.yml` that doesn't already have an explicit override. This is a no-op change — it makes the implicit explicit, preventing a future role default change from accidentally flipping all environments at once.
+Before changing any version, create a **single PR** that adds `engager_backend_php_version: 'PHP_SOURCE_DASHED'` (e.g. `'8-2'`) to every environment's `site.engager.yml` that doesn't already have an explicit override. This no-op change prevents a future role default change from accidentally flipping all environments at once.
 
-The target file per environment is the `site.engager.yml` in the environment's `tag_env_*` group_vars directory. Check each file — if `engager_backend_php_version` is already set, skip it.
+For each environment file in the rollout table below, use GitHub MCP to read it and check if `engager_backend_php_version` is already set:
+
+```
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="infra-ansible",
+  path="<file-path-from-table>")
+```
+
+For files that need the pin, collect all changes and push in a single commit:
+
+```
+mcp__github__push_files(owner="BrandEmbassy", repo="infra-ansible",
+  branch="JIRA_TICKET_ID-pin-php-version",
+  files=[{path: "<file1>", content: "<content1>"}, ...],
+  message="JIRA_TICKET_ID chore: explicitly pin PHP version across all environments")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ansible",
+  title="JIRA_TICKET_ID chore: pin engager_backend_php_version across all environments",
+  head="JIRA_TICKET_ID-pin-php-version",
+  base="master",
+  body="...")
+```
 
 Present this PR to the user and DevOps for review. Wait for it to be merged before proceeding.
 
-#### Step 6B: Create per-environment upgrade PRs
+#### Step 2 — Create per-environment upgrade PRs
 
-Create a **separate draft PR per environment** (or per rollout group if DevOps prefers), each changing `engager_backend_php_version` from the current version to the PHP_TARGET version (e.g. `'8-2'` → `'8-4'`). Use the dash-separated format that matches the Docker tag convention.
+Create a **separate draft PR per environment** (or per rollout group if DevOps prefers), each changing `engager_backend_php_version` from the current version to the PHP_TARGET version (e.g. `'8-2'` → `'8-4'`). Use the dash-separated format that matches the Docker tag convention. For each environment, read the file via GitHub MCP, apply the version change, and create a draft PR:
+
+```
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="infra-ansible", path="<file-path>")
+
+mcp__github__create_or_update_file(owner="BrandEmbassy", repo="infra-ansible",
+  path="<file-path>", content="<updated-content>",
+  message="JIRA_TICKET_ID feat: upgrade PHP to PHP_TARGET in <environment>",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-<environment>")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ansible",
+  title="JIRA_TICKET_ID feat: upgrade PHP to PHP_TARGET in <environment>",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-<environment>",
+  base="master",
+  body="...",
+  draft=true)
+```
 
 Present the following rollout table to the user. The order follows the standard lower-to-production progression:
 
@@ -75,7 +111,7 @@ Present the following rollout table to the user. The order follows the standard 
 - Allow sufficient soak time between lower and production environments
 - FedRAMP requires additional compliance approval beyond standard DevOps sign-off
 
-#### Step 6C: Update role defaults and clean up
+#### Step 3 — Update role defaults and clean up
 
 Once **all environments** are successfully running on PHP_TARGET:
 
@@ -85,4 +121,21 @@ Once **all environments** are successfully running on PHP_TARGET:
 2. Remove the per-environment overrides added in Step 6A (they now match the default)
 3. Remove the old PHP version from `phpVersions` in `infra-ci` if it hasn't been removed already
 
-This is a single cleanup PR. It's a no-op — all environments are already on the new version — but it keeps the configuration clean.
+Read all affected files via GitHub MCP, collect the changes, and push as a single commit:
+
+```
+mcp__github__push_files(owner="BrandEmbassy", repo="infra-ansible",
+  branch="JIRA_TICKET_ID-php-cleanup",
+  files=[{path: "<role-defaults-1>", content: "..."}, {path: "<role-defaults-2>", content: "..."}, ...],
+  message="JIRA_TICKET_ID chore: update role defaults and remove per-environment PHP overrides")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ansible",
+  title="JIRA_TICKET_ID chore: PHP version cleanup after PHP_TARGET rollout",
+  head="JIRA_TICKET_ID-php-cleanup",
+  base="master",
+  body="...")
+```
+
+This cleanup PR is a no-op (all environments are already on the new version) but keeps the configuration clean.
+
+This phase is considered **finished** once the cleanup PR is merged and all environments are running on PHP_TARGET with clean configuration.

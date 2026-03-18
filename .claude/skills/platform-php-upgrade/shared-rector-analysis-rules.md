@@ -46,4 +46,4 @@ Changes that adopt new PHP_TARGET features or style improvements but where the o
 
 **Decision criteria:** For each diff, ask: "Would the original code fail, produce errors, or behave incorrectly on PHP_TARGET?" If yes → Category A. If no → Category B.
 
-**IMPORTANT — Backwards compatibility:** Every Category A change applied must also work correctly on PHP_SOURCE. The migrated code must be deployable on both PHP_SOURCE and PHP_TARGET docker images. If a breaking change fix **cannot** be made backwards-compatible (i.e., there is no code that works on both versions), **halt the entire skill** and notify the user. This is unlikely unless attempting very large version jumps.
+**IMPORTANT — Backwards compatibility:** Every Category A change applied must also work correctly on PHP_SOURCE. The migrated code must be deployable on both PHP_SOURCE and PHP_TARGET docker images. If a breaking change fix **cannot** be made backwards-compatible (i.e., there is no code that works on both versions), **halt the entire skill** and notify the user.

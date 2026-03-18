@@ -8,12 +8,14 @@ This phase applies the same rector analysis methodology as Phase 2 (see **[share
 
 Phase 2 widened and tagged all first-party dependencies, but platform-backend's `composer.lock` still pins the old versions. Before any rector analysis or code changes, the lock file must be regenerated so platform-backend resolves the newly tagged packages.
 
-**Step 0a — Create a feature branch and push it:**
+**Step 0a — Create a feature branch:**
+
+Create the branch via GitHub MCP or `gh` CLI:
 
 ```bash
-cd repos/platform-backend
-git checkout -b JIRA_TICKET_ID-update-first-party-deps origin/master
-git push -u origin JIRA_TICKET_ID-update-first-party-deps
+gh api repos/BrandEmbassy/platform-backend/git/refs \
+  -f ref="refs/heads/JIRA_TICKET_ID-update-first-party-deps" \
+  -f sha="$(gh api repos/BrandEmbassy/platform-backend/git/ref/heads/master --jq '.object.sha')"
 ```
 
 **Step 0b — Trigger the Composer Update workflow on that branch:**
@@ -60,7 +62,20 @@ Create a single PR on `BrandEmbassy/platform-backend` containing only the Catego
 
 Do **not** update the `composer.json` PHP constraint in this phase — we are only preparing the code for compatibility, not declaring support for PHP_TARGET yet. That will happen in a later phase.
 
-Title format: `JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility`
+For each file with Category A changes, read the current contents via GitHub MCP and collect all corrected files, then push them in a single commit:
+
+```
+mcp__github__push_files(owner="BrandEmbassy", repo="platform-backend",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-compatibility",
+  files=[{path: "<file1>", content: "<content1>"}, ...],
+  message="JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="platform-backend",
+  title="JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-compatibility",
+  base="master",
+  body="...")
+```
 
 #### Step 3 — Wait for user confirmation
 
@@ -70,7 +85,6 @@ Present the PR to the user. Stress the following:
 - **All existing CI jobs must pass.** The PR is running on PHP_SOURCE (the origin version) — every quality check (PHPStan, PHPUnit, ECS, etc.) must be green. This is critical because the code will be deployed on PHP_SOURCE first and must not regress.
 
 **After merging, before proceeding to Phase 4:**
-- Suggest the user coordinates **end-to-end tests** with the QA team. The code changes are backwards-compatible and will be running on the current PHP_SOURCE infrastructure, but the scope of changes across the codebase may warrant broader validation beyond what unit tests and static analysis cover.
-- Any integration tests, smoke tests, or manual QA passes that the team normally runs for significant platform-backend changes should be executed.
+- Suggest the user coordinates **end-to-end / integration / smoke tests** with the QA team. The changes are backwards-compatible on PHP_SOURCE, but the scope may warrant broader validation beyond unit tests and static analysis.
 
 This phase is considered **finished** once the user confirms the PR has been merged and any additional validation is complete.

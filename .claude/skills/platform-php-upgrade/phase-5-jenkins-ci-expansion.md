@@ -1,16 +1,21 @@
-### Phase 5: Platform Backend Installation on Jenkins
+### Phase 5: Jenkins CI Expansion
 
 > Expand Jenkins CI to run all platform-backend jobs (builds, tests, analysis) on PHP_TARGET as well, including the necessary Docker images and job definitions.
 
 This phase creates two sequential PRs: first in the Docker repository (to create the images), then in infra-ci (to register the new PHP version in the Jenkins job matrix).
 
----
 
 #### Part A — Docker Images
 
 ##### Step A1 — Discover existing image variants for PHP_SOURCE
 
-List the contents of `dockerfiles/php/` in `BrandEmbassy/docker` and identify all directories that start with `PHP_SOURCE-` (e.g., `8.2-amazon`, `8.2-debian-bullseye-ci-tests`, etc.).
+Use GitHub MCP to list the contents of `dockerfiles/php/` in `BrandEmbassy/docker`:
+
+```
+mcp__github__get_file_contents(owner="BrandEmbassy", repo="docker", path="dockerfiles/php")
+```
+
+Identify all directories that start with `PHP_SOURCE-` (e.g., `8.2-amazon`, `8.2-debian-bullseye-ci-tests`, etc.).
 
 These directories represent all tiers (base, ci-tests, ci-tests-xdebug) and OS flavors (amazon, debian-bullseye, debian-bookworm, etc.) currently in use. This is the **reference set** — the PHP_TARGET images must match it exactly.
 
@@ -19,37 +24,53 @@ These directories represent all tiers (base, ci-tests, ci-tests-xdebug) and OS f
 From the same listing, identify directories starting with `PHP_TARGET-`. For each PHP_SOURCE variant, check whether a corresponding PHP_TARGET variant:
 
 - **Does not exist** → needs to be created (Step A3)
-- **Exists but differs from the PHP_SOURCE variant** → needs to be corrected (Step A3). Compare Dockerfiles, .env files, extensions, and configuration files line-by-line against the PHP_SOURCE reference. Any difference beyond the PHP version number itself (e.g., missing extensions, different base image tiers, incomplete configuration, missing files) means the image is not production-ready and must be brought in line.
+- **Exists but differs from the PHP_SOURCE variant** → needs to be corrected (Step A3). Read each file in both variants via GitHub MCP and compare. Any difference beyond the PHP version number itself means the image is not production-ready.
 
-Only if a PHP_TARGET variant exists **and** is a faithful 1:1 mirror of the PHP_SOURCE variant (differing only in the PHP version references) can it be considered complete.
+A PHP_TARGET variant is complete only if it is a faithful 1:1 mirror of the PHP_SOURCE variant (differing only in PHP version references).
 
 ##### Step A3 — Create or correct image variants
 
 For each PHP_SOURCE variant that needs a new or corrected PHP_TARGET counterpart:
 
-- Create (or overwrite) the directory `dockerfiles/php/<PHP_TARGET>-<variant>` mirroring the PHP_SOURCE version
-- Copy the Dockerfile, Makefile, .env, src/, and any other files from the PHP_SOURCE variant
-- Update PHP version references (in Dockerfile `FROM` lines, .env files, etc.) to point to PHP_TARGET
-- **Do NOT change anything else.** The Dockerfiles, PHP extensions, configurations, entrypoints, and all other settings must be conceptually 1:1 with the PHP_SOURCE variant. No functionality should be added, removed, or modified.
+1. Read all files from the PHP_SOURCE variant via GitHub MCP:
+   ```
+   mcp__github__get_file_contents(owner="BrandEmbassy", repo="docker",
+     path="dockerfiles/php/<PHP_SOURCE>-<variant>")
+   ```
+   Then read each file individually.
+
+2. For each file, create the PHP_TARGET version by replacing PHP version references (in Dockerfile `FROM` lines, .env files, etc.) to point to PHP_TARGET.
+
+3. Collect all files across all variants and push them in a single commit:
+   ```
+   mcp__github__push_files(owner="BrandEmbassy", repo="docker",
+     branch="JIRA_TICKET_ID-php-PHP_TARGET-docker-images",
+     files=[{path: "dockerfiles/php/<PHP_TARGET>-<variant>/Dockerfile", content: "..."}, ...],
+     message="JIRA_TICKET_ID feat: add PHP PHP_TARGET Docker images")
+   ```
+
+- **Do NOT change anything else.** Everything must be 1:1 with the PHP_SOURCE variant — no functionality added, removed, or modified.
 
 **HALT condition:** If any aspect of the Docker image cannot be directly mirrored for PHP_TARGET (e.g., an extension is not available for the target version, a base image doesn't exist, a configuration syntax changed), **halt the skill immediately**. Explain thoroughly what the incompatibility is and give the user space to provide instructions on how to proceed.
 
 ##### Step A4 — Create the Docker PR
 
-Create a PR on `BrandEmbassy/docker` with all new/corrected image directories.
+Create a PR on `BrandEmbassy/docker` via GitHub MCP:
 
-Title format: `JIRA_TICKET_ID feat: add PHP PHP_TARGET Docker images`
+```
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="docker",
+  title="JIRA_TICKET_ID feat: add PHP PHP_TARGET Docker images",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-docker-images",
+  base="master",
+  body="...")
+```
 
 ##### Step A5 — Wait for image builds
 
-Notify the user:
-- The Docker PR must be merged
-- After merging, the Docker images must be **built in Jenkins** so they are pushed to ECR
-- The subsequent Part B depends on these images being available in ECR
+Notify the user: the Docker PR must be merged, then images must be **built in Jenkins** and pushed to ECR. Part B depends on ECR availability.
 
-**This phase cannot continue until the user confirms the images are built and pushed to ECR.**
+**Do not proceed until the user confirms images are in ECR.**
 
----
 
 #### Part B — Jenkins Job Definitions
 
@@ -57,14 +78,13 @@ Notify the user:
 
 ##### Step B1 — Find the platform-backend PHP version matrix definition
 
-In `BrandEmbassy/infra-ci`, locate the central place where PHP versions for **platform-backend specifically** are defined. Look for a list/array variable that holds PHP version strings and is used to generate the platform-backend Jenkins job matrix.
+In `BrandEmbassy/infra-ci`, locate the PHP version list for **platform-backend specifically**:
 
-As of writing, this is the `phpVersions` variable in the PlatformBackend build definition file, but the file path and variable name may have changed. Search for it by looking for:
-- Groovy files under `src/jobdsl/jobs/` that reference platform-backend
-- List variables containing PHP version strings (e.g., `['8.2']`)
-- Variables that are used to parameterize platform-backend job generation (build, test, analysis jobs)
+```
+mcp__github__search_code(query="phpVersions repo:BrandEmbassy/infra-ci path:src/jobdsl/jobs")
+```
 
-Verify that the variable you find is scoped to platform-backend and not shared across other projects.
+As of writing, this is the `phpVersions` variable in the PlatformBackend build definition file under `src/jobdsl/jobs/`, but the path may have changed. Verify it is scoped to platform-backend and not shared across other projects.
 
 ##### Step B2 — Add PHP_TARGET to the matrix
 
@@ -81,9 +101,21 @@ final static List<String> phpVersions = ['8.2', '8.4']
 
 ##### Step B3 — Create the infra-ci PR
 
-Create a PR on `BrandEmbassy/infra-ci`.
+Read the file via GitHub MCP, apply the change, push, and create the PR:
 
-Title format: `JIRA_TICKET_ID feat: add PHP PHP_TARGET to platform-backend Jenkins matrix`
+```
+mcp__github__create_or_update_file(owner="BrandEmbassy", repo="infra-ci",
+  path="<path-to-groovy-file>",
+  content="<updated-content>",
+  message="JIRA_TICKET_ID feat: add PHP PHP_TARGET to platform-backend Jenkins matrix",
+  branch="JIRA_TICKET_ID-php-PHP_TARGET-jenkins-matrix")
+
+mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ci",
+  title="JIRA_TICKET_ID feat: add PHP PHP_TARGET to platform-backend Jenkins matrix",
+  head="JIRA_TICKET_ID-php-PHP_TARGET-jenkins-matrix",
+  base="master",
+  body="...")
+```
 
 ##### Step B4 — Wait for user confirmation
 
