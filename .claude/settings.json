@@ -1,15 +1,8 @@
 {
-  "awsCredentialExport": "./scripts/get-aws-credentials.sh be-eu1",
+  "autoUpdatesChannel": "stable",
   "env": {
-    "CLAUDE_CODE_USE_BEDROCK": "1",
     "CLAUDE_CODE_EXPERIMENTAL_AGENT_TEAMS": "1",
-    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000",
-    "AWS_REGION": "eu-west-1",
-    "AWS_DEFAULT_REGION": "eu-west-1",
-    "ANTHROPIC_MODEL": "eu.anthropic.claude-sonnet-4-6",
-    "ANTHROPIC_DEFAULT_SONNET_MODEL": "eu.anthropic.claude-sonnet-4-6",
-    "ANTHROPIC_DEFAULT_OPUS_MODEL": "eu.anthropic.claude-sonnet-4-6",
-    "ANTHROPIC_DEFAULT_HAIKU_MODEL": "eu.anthropic.claude-haiku-4-5-20251001-v1:0"
+    "CLAUDE_CODE_MAX_OUTPUT_TOKENS": "32000"
   },
   "permissions": {
     "allow": [],

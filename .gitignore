@@ -29,6 +29,7 @@
 !.claude/
 !.claude/settings.json
 !.claude/settings.local.json.dist
+!.claude/settings.aws-bedrock-override.json.dist
 !.claude/statusline.sh
 !.claude/skills/
 !.claude/skills/**

@@ -9,7 +9,100 @@ To automatically install most prerequisites (Ubuntu and macOS):
 ```
 This installs Claude Code, aws-cli, aws-vault, Docker, jq, tmux, gh, uv, mcp-proxy, and platform-specific tools. After running, continue with the manual configuration steps below.
 
+## 🚨 Migrating from AWS Bedrock to Anthropic Enterprise
+
+> **If you received an email titled "Welcome to Anthropic Claude Enterprise Access" — switch NOW.** Company policy requires local developers to use Anthropic Enterprise instead of AWS Bedrock.
+
+### Who needs to migrate
+
+Anyone who previously configured dx-claude to use AWS Bedrock (i.e. your `.claude/settings.local.json` has `CLAUDE_CODE_USE_BEDROCK: "1"`).
+
+### Migration steps
+
+**Step 1: Clear all AWS Bedrock config**
+
+Remove any Bedrock-related entries from **three places**:
+
+1. `~/.claude/settings.json` (your global Claude settings) — remove from the `"env"` section:
+```json
+// Remove these lines:
+"CLAUDE_CODE_USE_BEDROCK": "1",
+"AWS_REGION": "...",
+"AWS_DEFAULT_REGION": "...",
+"ANTHROPIC_MODEL": "...",
+"ANTHROPIC_DEFAULT_SONNET_MODEL": "...",
+"ANTHROPIC_DEFAULT_OPUS_MODEL": "...",
+"ANTHROPIC_DEFAULT_HAIKU_MODEL": "..."
+```
+
+2. `dx-claude/.claude/settings.local.json` — same `"env"` keys as above, if present.
+
+3. `~/.bashrc` (or `~/.zshrc`) — remove any exported Bedrock env vars, e.g.:
+```bash
+# Remove lines like these if present:
+export CLAUDE_CODE_USE_BEDROCK=1
+export AWS_REGION=...
+```
+
+Restart your shell after editing `.bashrc`.
+
+**Step 2: Authenticate with Anthropic Enterprise**
+
+Choose one of these two methods:
+
+**Method A — `/logout` followed by `/login` (recommended, easiest):**
+
+> **Important:** The `/logout` and `/login` commands only appear once all AWS/Bedrock config is cleared (Step 1) and Claude is restarted. If you don't see them, double-check all three locations in Step 1, then restart Claude.
+
+```bash
+# Start Claude from dx-claude directory
+claude
+
+# Inside Claude, first log out of the AWS session, then log in with Anthropic Enterprise:
+/logout
+/login
+# /login will give you a URL and ask you to paste back a code — works great on Linux/WSL2
+```
+
+**Method B — `setup-token` (persistent, survives restarts):**
+```bash
+# Generate a 1-year OAuth token
+claude setup-token
+
+# Add it to your ~/.bashrc (or ~/.zshrc)
+export CLAUDE_CODE_OAUTH_TOKEN="<paste-token-here>"
+
+# Reload your shell
+source ~/.bashrc
+```
+
+> **Linux/WSL2 note:** `claude auth login` may appear to work but then freeze — the browser flow gets stuck waiting for a callback. Use `/login` or `setup-token` instead.
+
+**Step 3: Update your local settings**
+
+Apply the relevant changes from `.claude/settings.local.json.dist` to your existing `.claude/settings.local.json`:
+- Set `"CLAUDE_CODE_USE_BEDROCK": "0"` in the `env` section (or remove it — `0` is the default)
+- Add `"autoUpdatesChannel": "stable"` if you want automatic updates on the stable channel (or `"latest"` if you prefer cutting-edge)
+
+> **Plugin incompatibility after update?** If Claude fails to start due to incompatible plugin files, switch to the latest channel and update: set `"autoUpdatesChannel": "latest"` in `.claude/settings.local.json`, then run `claude update`. This will resolve itself once the next stable release is out.
+
+**Step 4: Verify it works**
+```bash
+claude
+# Should start without any AWS credential prompts
+```
+
+### AWS Bedrock is still used in CI
+
+CI (GitHub Actions) continues to use AWS Bedrock automatically. The `dx-claude-setup` action merges `.claude/settings.aws-bedrock-override.json.dist` on top of the local settings, which re-enables Bedrock for the CI environment. No action needed from you.
+
+---
+
 ## Setup
+
+> **Have Anthropic Enterprise access?** If you received the "Welcome to Anthropic Claude Enterprise Access" email, skip steps 2–8 (AWS/Bedrock setup) and authenticate as described in the [Migrating from AWS Bedrock to Anthropic Enterprise](#-migrating-from-aws-bedrock-to-anthropic-enterprise) section above instead.
+
+> **Still using AWS Bedrock?** If you have not received Anthropic Enterprise access yet, apply the fields from `.claude/settings.aws-bedrock-override.json.dist` into your `.claude/settings.local.json` to configure Bedrock authentication.
 
 1. Install Claude Code CLI tool using the native installer (recommended):
 ```sh
