@@ -116,6 +116,8 @@ platform-php-upgrade/upgrade-order-widen.json
 !dev-fix-pr-comments/**
 !dev-code-review/
 !dev-code-review/**
+!current-sprint-report/
+!current-sprint-report/**
 !sprint-progress-assessment/
 !sprint-progress-assessment/**
 

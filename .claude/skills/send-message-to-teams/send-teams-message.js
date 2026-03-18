@@ -213,6 +213,85 @@ function hasLink(line) {
     return /\[([^\]]+)\]\(([^)]+)\)/.test(line);
 }
 
+// Check if a line is a markdown table row (starts and ends with |)
+function isTableRow(line) {
+    const trimmed = line.trim();
+    return trimmed.startsWith('|') && trimmed.endsWith('|') && trimmed.length > 2;
+}
+
+// Check if a line is a markdown table separator (e.g. |---|---|)
+function isTableSeparator(line) {
+    return /^\|[\s\-|:]+\|$/.test(line.trim());
+}
+
+// Split a markdown table row into cell texts
+function parseTableRowCells(line) {
+    return line.trim()
+        .slice(1, -1)
+        .split('|')
+        .map(cell => cell.trim());
+}
+
+// Convert cell text containing [text](url) patterns into RichTextBlock inlines
+function cellTextToInlines(text) {
+    const inlines = [];
+    const regex = /\[([^\]]+)\]\(([^)]+)\)/g;
+    let lastIndex = 0;
+    let match;
+
+    while ((match = regex.exec(text)) !== null) {
+        if (match.index > lastIndex) {
+            inlines.push({ type: 'TextRun', text: text.slice(lastIndex, match.index) });
+        }
+        inlines.push({
+            type: 'TextRun',
+            text: match[1],
+            color: 'Accent',
+            weight: 'Bolder',
+            selectAction: { type: 'Action.OpenUrl', url: match[2] }
+        });
+        lastIndex = match.index + match[0].length;
+    }
+
+    if (lastIndex < text.length) {
+        inlines.push({ type: 'TextRun', text: text.slice(lastIndex) });
+    }
+
+    return inlines;
+}
+
+// Build an Adaptive Card Table element from collected rows (requires Adaptive Cards v1.5+)
+// Cell text may contain <br> to create multiple stacked items within a single cell.
+function buildTableElement(tableRows) {
+    if (tableRows.length === 0) return null;
+
+    const numCols = Math.max(...tableRows.map(r => r.length));
+
+    const acRows = tableRows.map((row, rowIndex) => ({
+        type: 'TableRow',
+        cells: row.map(cellText => {
+            const parts = cellText.split('<br>').map(p => p.trim()).filter(Boolean);
+            const items = parts.map(part => {
+                if (hasLink(part)) {
+                    return { type: 'RichTextBlock', inlines: cellTextToInlines(part) };
+                }
+                const block = { type: 'TextBlock', text: part, wrap: true };
+                if (rowIndex === 0) block.weight = 'Bolder';
+                return block;
+            });
+            return { type: 'TableCell', items: items.length > 0 ? items : [{ type: 'TextBlock', text: cellText, wrap: true }] };
+        })
+    }));
+
+    return {
+        type: 'Table',
+        columns: Array(numCols).fill({ width: 1 }),
+        rows: acRows,
+        showGridLines: true,
+        firstRowAsHeader: true
+    };
+}
+
 // Convert a line containing [text](url) patterns into a RichTextBlock with clickable TextRuns.
 // The link text is rendered bold + accent colour so it stands out as a hyperlink.
 function lineToRichTextBlock(line, spacing) {
@@ -257,6 +336,8 @@ function parseMessage(message) {
     let codeLines = [];
     let codeLanguage = null;
     let prevWasRichText = false;
+    let inTable = false;
+    let tableRows = [];
 
     function flushPendingText() {
         if (pendingTextLines.length === 0) return;
@@ -268,10 +349,20 @@ function parseMessage(message) {
         pendingTextLines = [];
     }
 
+    function flushTable() {
+        if (tableRows.length === 0) return;
+        const tableEl = buildTableElement(tableRows);
+        if (tableEl) elements.push(tableEl);
+        tableRows = [];
+        inTable = false;
+        prevWasRichText = false;
+    }
+
     for (const line of lines) {
         const codeBlockMatch = line.match(/^```([a-zA-Z0-9]*)/);
 
         if (codeBlockMatch) {
+            if (inTable) flushTable();
             if (inCodeBlock) {
                 // Closing code block
                 flushPendingText();
@@ -295,20 +386,33 @@ function parseMessage(message) {
             }
         } else if (inCodeBlock) {
             codeLines.push(line);
-        } else if (hasLink(line)) {
-            // Flush any accumulated plain text before this link line
-            flushPendingText();
-            // Keep consecutive link lines tight; otherwise use default spacing
-            const spacing = prevWasRichText ? 'None' : undefined;
-            elements.push(lineToRichTextBlock(line, spacing));
-            prevWasRichText = true;
+        } else if (isTableRow(line)) {
+            // Start or continue a markdown table; skip separator rows
+            if (!inTable) {
+                flushPendingText();
+                inTable = true;
+            }
+            if (!isTableSeparator(line)) {
+                tableRows.push(parseTableRowCells(line));
+            }
         } else {
-            pendingTextLines.push(line);
-            prevWasRichText = false;
+            if (inTable) flushTable();
+            if (hasLink(line)) {
+                // Flush any accumulated plain text before this link line
+                flushPendingText();
+                // Keep consecutive link lines tight; otherwise use default spacing
+                const spacing = prevWasRichText ? 'None' : undefined;
+                elements.push(lineToRichTextBlock(line, spacing));
+                prevWasRichText = true;
+            } else {
+                pendingTextLines.push(line);
+                prevWasRichText = false;
+            }
         }
     }
 
-    // Flush remaining plain text
+    // Flush any remaining table or plain text
+    if (inTable) flushTable();
     flushPendingText();
 
     // Handle unclosed code block
@@ -390,7 +494,7 @@ function buildPayload(args) {
             content: {
                 '$schema': 'http://adaptivecards.io/schemas/adaptive-card.json',
                 type: 'AdaptiveCard',
-                version: '1.4',
+                version: '1.5',
                 body: body,
                 msteams: {
                     width: 'Full',

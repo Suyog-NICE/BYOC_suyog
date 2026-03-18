@@ -71,6 +71,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### Notifications & Communication
 - **[send-message-to-teams](send-message-to-teams/SKILL.md)**: Send notifications to Microsoft Teams channels with support for @mentions, markdown formatting, and code blocks with syntax highlighting. Used for alerting developers, sharing status updates, and sending automated notifications from local environment or CI/CD pipelines.
+- **[current-sprint-report](current-sprint-report/SKILL.md)**: Fetch active sprint issues for any Jira team (filtered by `Team Name` custom field `customfield_10098`), group by status and assignee, show days-in-status and blocker flags, compute sprint progress percentage, and post a sprint status report (two Teams messages) to a Teams channel. Accepts `team_name` as a parameter (e.g. `DX-Platform-Pune`).
 - **[sprint-progress-assessment](sprint-progress-assessment/SKILL.md)**: Assess current sprint progress for a team — delta since N days, story point velocity, burndown, PR merge throughput, and projected completion. Accepts `team_name` and an optional `days_back` window (default: 1). Outputs a console summary and saves a markdown report to `sprint-reports/`.
 
 ### GitHub & Code Review

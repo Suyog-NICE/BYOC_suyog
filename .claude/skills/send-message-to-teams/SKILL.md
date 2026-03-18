@@ -44,7 +44,7 @@ The script supports three different Teams channels, each configured with its own
 
 4. **scrum** - Daily scrum standup channel
    - Environment variable: `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL`
-   - Use for: Sprint progress summaries posted by the sprint-progress-assessment skill
+   - Use for: Sprint status reports posted by the current-sprint-report skill
 
 ### Configuration
 
@@ -106,6 +106,28 @@ The script supports markdown formatting:
 # Inline code
 ./send-teams-message.sh -m "Run \`npm install\` to fix the issue"
 ```
+
+### Tables
+
+Markdown tables are automatically converted to native Adaptive Card `Table` elements with grid lines. Links inside table cells are rendered as clickable hyperlinks.
+
+```bash
+./send-teams-message.sh -t "Sprint Summary" -m "Current sprint status:
+
+| Assignee | Issue | Days |
+|---|---|---|
+| John Doe | [DE-1234](https://jira.example.com/browse/DE-1234) | 3d |
+| Jane Smith | [DE-5678](https://jira.example.com/browse/DE-5678) | 1d |
+
+All good!
+"
+```
+
+**Features:**
+- ✅ First row rendered as a bold header
+- ✅ Grid lines between cells
+- ✅ Links inside cells rendered as clickable hyperlinks
+- ✅ Column widths distributed equally
 
 ### Code Blocks
 
@@ -382,7 +404,7 @@ This allows you to notify the right person even though you can't use `@DevOps` t
 ## Notes
 
 - The script is written in **Node.js** for better string handling and JSON generation
-- Uses Teams Adaptive Cards v1.4 format
+- Uses Teams Adaptive Cards v1.5 format
 - Mentions are extracted from email addresses and formatted automatically
 - Colors should be in hex format without the `#` symbol
 - The script returns exit code 0 on success, 1 on failure
