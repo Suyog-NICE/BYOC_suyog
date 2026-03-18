@@ -38,7 +38,7 @@ For each PHP_SOURCE variant that needs a new or corrected PHP_TARGET counterpart
 
 Create a PR on `BrandEmbassy/docker` with all new/corrected image directories.
 
-Title format: `feat: add PHP PHP_TARGET Docker images`
+Title format: `JIRA_TICKET_ID feat: add PHP PHP_TARGET Docker images`
 
 ##### Step A5 — Wait for image builds
 
@@ -83,7 +83,7 @@ final static List<String> phpVersions = ['8.2', '8.4']
 
 Create a PR on `BrandEmbassy/infra-ci`.
 
-Title format: `feat: add PHP PHP_TARGET to platform-backend Jenkins matrix`
+Title format: `JIRA_TICKET_ID feat: add PHP PHP_TARGET to platform-backend Jenkins matrix`
 
 ##### Step B4 — Wait for user confirmation
 

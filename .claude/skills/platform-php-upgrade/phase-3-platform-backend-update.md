@@ -12,8 +12,8 @@ Phase 2 widened and tagged all first-party dependencies, but platform-backend's 
 
 ```bash
 cd repos/platform-backend
-git checkout -b chore/update-first-party-deps origin/master
-git push -u origin chore/update-first-party-deps
+git checkout -b JIRA_TICKET_ID-update-first-party-deps origin/master
+git push -u origin JIRA_TICKET_ID-update-first-party-deps
 ```
 
 **Step 0b — Trigger the Composer Update workflow on that branch:**
@@ -21,7 +21,7 @@ git push -u origin chore/update-first-party-deps
 ```bash
 gh workflow run "PHP Composer Update First-Party Dependencies" \
   --repo BrandEmbassy/platform-backend \
-  --ref chore/update-first-party-deps
+  --ref JIRA_TICKET_ID-update-first-party-deps
 ```
 
 Wait for the workflow to complete:
@@ -39,9 +39,9 @@ The workflow will run `composer update brandembassy/* --with-all-dependencies` a
 
 **Step 0c — Create a PR and wait for user confirmation:**
 
-Create a PR from `chore/update-first-party-deps` targeting `master`:
+Create a PR from `JIRA_TICKET_ID-update-first-party-deps` targeting `master`:
 
-Title format: `chore: update first-party dependency versions for PHP PHP_TARGET`
+Title format: `JIRA_TICKET_ID chore: update first-party dependency versions for PHP PHP_TARGET`
 
 Present the PR to the user. This is a lock-file-only change — all existing CI jobs must pass on PHP_SOURCE. **Do not proceed to Step 1 until the user confirms this PR has been merged.**
 
@@ -60,7 +60,7 @@ Create a single PR on `BrandEmbassy/platform-backend` containing only the Catego
 
 Do **not** update the `composer.json` PHP constraint in this phase — we are only preparing the code for compatibility, not declaring support for PHP_TARGET yet. That will happen in a later phase.
 
-Title format: `fix: PHP PHP_TARGET compatibility`
+Title format: `JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility`
 
 #### Step 3 — Wait for user confirmation
 

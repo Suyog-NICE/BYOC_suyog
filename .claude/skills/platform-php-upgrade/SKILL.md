@@ -1,7 +1,7 @@
 ---
 name: "Platform PHP Upgrade"
 description: "Orchestrates PHP version upgrades across platform-backend and all first-party BrandEmbassy dependencies with backwards-compatible changes, infrastructure preparation, and CI validation"
-when_to_use: "When upgrading PHP version across the DFO platform (e.g., 8.2 -> 8.4). Requires source and target PHP versions as input."
+when_to_use: "When upgrading PHP version across the DFO platform (e.g., 8.2 -> 8.4). Requires source and target PHP versions and a JIRA ticket ID as input."
 allowed-tools: "*"
 ---
 
@@ -11,14 +11,20 @@ Upgrade the PHP version of platform-backend and its ecosystem of first-party dep
 
 ## Input
 
-The user provides the upgrade path in the format `<source> -> <target>`, e.g. `8.2 -> 8.4`.
+The user provides:
+- **Upgrade path** in the format `<source> -> <target>`, e.g. `8.2 -> 8.4`
+- **JIRA ticket ID**, e.g. `DE-12345`
 
 Parse these into variables:
 - **PHP_SOURCE**: the current PHP version (e.g. `8.2`)
 - **PHP_TARGET**: the target PHP version (e.g. `8.4`)
+- **JIRA_TICKET_ID**: the JIRA ticket identifier (e.g. `DE-12345`)
 
 ## General Instructions
 
+- **Branch names** must be prefixed with JIRA_TICKET_ID, e.g. `DE-12345-php-84-compatibility`.
+- **PR titles** must be prefixed with JIRA_TICKET_ID, e.g. `DE-12345 fix: PHP 8.4 compatibility`.
+- **Commit messages** must reference JIRA_TICKET_ID.
 - The `gh` CLI may be sandboxed. If commands fail with permission/TLS errors, retry with sandbox disabled.
 
 ## Phases

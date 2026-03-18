@@ -51,7 +51,7 @@ Create a single PR on `BrandEmbassy/platform-backend` containing:
 - The `composer.json` constraint update (if needed)
 - All workflow file modifications
 
-Title format: `ci: add PHP PHP_TARGET to CI matrix`
+Title format: `JIRA_TICKET_ID ci: add PHP PHP_TARGET to CI matrix`
 
 #### Step 5 — Present summary and wait for user confirmation
 

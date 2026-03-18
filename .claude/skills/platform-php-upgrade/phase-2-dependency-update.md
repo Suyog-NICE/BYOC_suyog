@@ -52,7 +52,7 @@ If PHP_TARGET is not already included in the CI matrix, add it so that all quali
 **2d. Create the PR:**
 Create one PR per standalone package. For monorepo packages, create a single PR on `BrandEmbassy/services-monorepo` covering all monorepo-split packages.
 
-Title format: `fix: PHP PHP_TARGET compatibility`
+Title format: `JIRA_TICKET_ID fix: PHP PHP_TARGET compatibility`
 
 #### Step 3 — Wait for user confirmation before next wave
 
