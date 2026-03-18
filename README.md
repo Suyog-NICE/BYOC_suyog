@@ -116,6 +116,7 @@ exec claude --mcp-config .mcp.json .mcp.kibana.json -f SUPERVISOR.md
      - `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL` — scrum channel (daily standup summaries)
    - Find the webhook URLs in [developers-manifest/files/accounts.kdbx](https://github.com/BrandEmbassy/developers-manifest/blob/master/files/accounts.kdbx)
    - Look for entries named `dx-claude-teams-webhook-url`, `dx-claude-teams-devops-webhook-url`, `dx-claude-teams-development-webhook-url`, and `dx-claude-teams-scrum-webhook-url`
+   - **Note**: The `dx-claude-teams-scrum-webhook-url` entry in `developers-manifest/files/accounts.kdbx` is currently configured for the **DX Platform Pune** team. If you want to use the `daily-scrum-update` skill for a different team, first add a new entry in `developers-manifest/files/accounts.kdbx` with your team's scrum channel webhook URL, then set `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL` to that value.
    - At minimum, set `DX_CLAUDE_TEAMS_WEBHOOK_URL` to enable Teams notifications
 
 17. **Clone repositories** that you plan to work with to `repos` directory:
