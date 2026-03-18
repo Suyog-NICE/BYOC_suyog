@@ -71,7 +71,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### Notifications & Communication
 - **[send-message-to-teams](send-message-to-teams/SKILL.md)**: Send notifications to Microsoft Teams channels with support for @mentions, markdown formatting, and code blocks with syntax highlighting. Used for alerting developers, sharing status updates, and sending automated notifications from local environment or CI/CD pipelines.
-- **[daily-scrum-update](daily-scrum-update/SKILL.md)**: Fetch active sprint issues for any Jira team (filtered by `Team Name` custom field `customfield_10098`), group by status and assignee, show days-in-status and blocker flags, compute sprint progress percentage, and post a daily standup summary to a Teams channel. Accepts `team_name` as a parameter (e.g. `DX-Platform-Pune`). Designed to run manually or on a weekday cron at 10:00 IST.
+- **[sprint-progress-assessment](sprint-progress-assessment/SKILL.md)**: Assess current sprint progress for a team — delta since N days, story point velocity, burndown, PR merge throughput, and projected completion. Accepts `team_name` and an optional `days_back` window (default: 1). Outputs a console summary and saves a markdown report to `sprint-reports/`.
 
 ### GitHub & Code Review
 - **[dev-code-review](dev-code-review/SKILL.md)**: Adversarial two-pass code review — Pass 1 reviews adversarially (correctness, security, guidelines, design), Pass 2 validates/challenges each finding. Surviving findings are categorized MUST_FIX / SHOULD_FIX / OPTIONAL, confirmed with user, then posted as inline GitHub comments and a final verdict.
