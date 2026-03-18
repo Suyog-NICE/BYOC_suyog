@@ -39,6 +39,21 @@ Read `repos/platform-backend/composer.json` and check the `php` constraint in `r
 - If the constraint already excludes versions below PHP_MIN (e.g. already `>=8.4` when PHP_MIN is `8.4`), **warn the user** that this skill may have already been run for this version. The phases will still execute but are expected to produce no code changes — each phase will simply validate that everything is already in order and skip ahead.
 - If the constraint still allows older versions (e.g. `>=8.2`), proceed normally.
 
+## Services-monorepo: read-only splits
+
+Some `brandembassy/*` packages live inside `BrandEmbassy/services-monorepo` under `libraries/<name>` or `services/<name>`. Their individual GitHub repos (e.g. `BrandEmbassy/<name>`) are **read-only mirrors** produced by an automated split process. Changes pushed to a mirror repo will be overwritten on the next split and effectively lost.
+
+**Rule**: Never clone, branch, or push to a read-only mirror repo. All modifications for monorepo-split packages must be made in `BrandEmbassy/services-monorepo` at the appropriate subpath.
+
+To detect which packages are monorepo splits, fetch the directory listings:
+
+```bash
+gh api repos/BrandEmbassy/services-monorepo/contents/libraries --jq '.[].name'
+gh api repos/BrandEmbassy/services-monorepo/contents/services --jq '.[].name'
+```
+
+Any `brandembassy/*` package whose name matches a directory entry is a read-only split. Cache this list at the start of Phase 4 and reuse it through Phase 5.
+
 ## Phases
 
 Execute each phase in order. Read the linked file for full instructions before starting the phase.

@@ -4,10 +4,12 @@ This is a reusable workflow for tightening the PHP constraint, updating Rector, 
 
 ## Inputs
 
-- **REPO_PATH**: path to the repository (e.g. `repos/platform-backend`)
-- **REPO_NAME**: human-readable name (e.g. `platform-backend`)
+- **REPO_PATH**: path to the repository or monorepo subpath (e.g. `repos/platform-backend` or `repos/services-monorepo/libraries/<name>`)
+- **REPO_NAME**: human-readable name (e.g. `platform-backend` or `services-monorepo`)
 - **JIRA_TICKET_ID**: the JIRA ticket ID for the branch name
 - **PHP_MIN**: the new minimum PHP version
+
+**Monorepo note**: When REPO_PATH points to a subpath within `services-monorepo` (e.g. `repos/services-monorepo/libraries/foo`), the git operations (branch, commit, push, PR) target the monorepo root (`repos/services-monorepo`), while file modifications (composer.json, rector.php, CI workflows) target the subpath. Multiple monorepo-split packages from the same tier should share a single branch and PR.
 
 ## Step 1: Create feature branch
 

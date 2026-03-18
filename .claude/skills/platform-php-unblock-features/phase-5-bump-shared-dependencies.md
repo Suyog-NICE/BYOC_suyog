@@ -6,11 +6,13 @@ The packages not processed in Phase 4 are shared dependencies — they are used 
 
 ## Step 1: Identify shared packages
 
-Read the `mixed` list from `safe-to-bump.json` (produced in Phase 4, downloaded to the current working directory). Each entry includes:
+Read the `mixed` list from `safe-to-bump.json` (produced in Phase 3, downloaded to the current working directory). Each entry includes:
 - `package`: the package name
 - `repo`: the repository
 - `php_constraint`: current PHP constraint
 - `also_used_by`: list of other leaf implementors that depend on this package
+
+Using the cached monorepo directory listing (see SKILL.md § "Services-monorepo: read-only splits"), mark each package as **standalone** or **monorepo-split**. Monorepo-split packages must be modified in `BrandEmbassy/services-monorepo` — never in their read-only mirror repo.
 
 ## Step 2: Check leaf implementor readiness
 
@@ -47,7 +49,7 @@ Wait for user to decide on each group before proceeding.
 
 For shared packages where all consuming leaves are ready (no major version needed), process them tier by tier.
 
-**Packages within the same tier can be processed in parallel** using sub-agents.
+**Packages within the same tier can be processed in parallel** using sub-agents. Batch all **monorepo-split packages** from the same tier into a single PR on `services-monorepo` (see Phase 4 Step 4 for input mapping). Standalone packages each get their own PR.
 
 For each package, execute the **[Shared Workflow: Unblock a repository](workflow-unblock-repository.md)** with the standard inputs.
 
@@ -56,14 +58,12 @@ For each package, execute the **[Shared Workflow: Unblock a repository](workflow
 After completing each tier:
 1. Report all PR URLs from that tier to the user
 2. **Wait for user to confirm all desired PRs from this tier are merged**
-3. Remind the user that **a new minor/patch version tag must be created** for each merged library — without a tag, Composer won't see the changes
+3. Remind the user that **a new minor/patch version tag must be created** for each merged library — without a tag, Composer won't see the changes. For monorepo-split packages, remind the user that the monorepo split/release process must be triggered.
 4. **Wait for user to confirm tagging is done** before starting the next tier
 
 ## Step 5: Process major-version packages
 
-For packages where the user chose Option A (new major version), process them tier by tier.
-
-For each package, execute the **[Shared Workflow: Unblock a repository](workflow-unblock-repository.md)** with the standard inputs.
+For packages where the user chose Option A (new major version), process them tier by tier. Apply the same standalone vs. monorepo-split routing as in Step 4.
 
 **CRITICAL WARNING — present this clearly to the user before each PR in this group:**
 
