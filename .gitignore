@@ -23,6 +23,7 @@
 !.mcp.kibana.json.dist
 !.tmux.conf.dist
 !.env.dist
+!serena_config.yml.dist
 !start-claude.sh
 !start-supervisor.sh
 !start-supervisor-and-recover-session.sh

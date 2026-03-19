@@ -362,6 +362,24 @@ ask_auth_method() {
     fi
 }
 
+configure_serena() {
+    print_header "Serena configuration"
+
+    local serena_config="$HOME/.serena/serena_config.yml"
+
+    if [ ! -f "$serena_config" ]; then
+        print_skip "Serena config not found ($serena_config) — skipping"
+        return
+    fi
+
+    if grep -q 'web_dashboard_open_on_launch: false' "$serena_config" 2>/dev/null; then
+        print_skip "Serena web_dashboard_open_on_launch (already false)"
+    else
+        sed -i 's/web_dashboard_open_on_launch: true/web_dashboard_open_on_launch: false/' "$serena_config"
+        print_success "Set web_dashboard_open_on_launch=false in $serena_config"
+    fi
+}
+
 install_docker() {
     print_header "Docker"
     if command_exists docker; then
@@ -1002,23 +1020,37 @@ copy_dist_files() {
     repo_root="$(cd "$script_dir/../.." && pwd)"
 
     # List of dist files to copy: "source_dist_file:target_file"
+    # target_file may use $HOME/ prefix for files outside the repo root
     local dist_files=(
         ".mcp.json.dist:.mcp.json"
         ".mcp.kibana.json.dist:.mcp.kibana.json"
         ".claude/settings.local.json.dist:.claude/settings.local.json"
         ".tmux.conf.dist:.tmux.conf"
         ".env.dist:.env"
+        "serena_config.yml.dist:\$HOME/.serena/serena_config.yml"
     )
 
     for entry in "${dist_files[@]}"; do
         local src="${entry%%:*}"
         local dst="${entry##*:}"
         local src_path="$repo_root/$src"
-        local dst_path="$repo_root/$dst"
+        # Expand $HOME in destination path (safe: values are hardcoded in dist_files array)
+        local dst_path="${dst/\$HOME/$HOME}"
+        # For repo-local paths (no $HOME), prepend repo_root
+        if [[ "$dst_path" != /* ]]; then
+            dst_path="$repo_root/$dst_path"
+        fi
 
         if [ ! -f "$src_path" ]; then
             print_warning "$src not found — skipping"
             continue
+        fi
+
+        # Create parent directory if needed (e.g. ~/.serena/)
+        local dst_dir
+        dst_dir="$(dirname "$dst_path")"
+        if [ ! -d "$dst_dir" ]; then
+            mkdir -p "$dst_dir"
         fi
 
         if [ -f "$dst_path" ]; then
@@ -1063,6 +1095,38 @@ PYEOF
     done
 }
 
+configure_serena() {
+    print_header "Serena configuration"
+
+    local serena_config="$HOME/.serena/serena_config.yml"
+    local setting="web_dashboard_open_on_launch"
+
+    mkdir -p "$HOME/.serena"
+
+    if [ ! -f "$serena_config" ]; then
+        # Safety net: copy_dist_files should have created this already,
+        # but if the dist file was missing for some reason, create minimal config
+        printf "# Serena global configuration\n# Managed by dx-claude install-prerequisites.sh\n\n%s: false\n" "$setting" > "$serena_config"
+        print_installed "$serena_config created with $setting: false"
+        return
+    fi
+
+    if grep -q "^${setting}:" "$serena_config"; then
+        if grep -q "^${setting}:.*false" "$serena_config"; then
+            print_skip "serena $setting (already false)"
+        else
+            sed -i "s|^${setting}:.*|${setting}: false|" "$serena_config"
+            print_success "serena $setting patched to false"
+            INSTALLED=$((INSTALLED + 1))
+        fi
+    else
+        echo "" >> "$serena_config"
+        echo "${setting}: false" >> "$serena_config"
+        print_success "serena $setting appended (false) to $serena_config"
+        INSTALLED=$((INSTALLED + 1))
+    fi
+}
+
 # ---- Main ----
 
 echo -e "${BLUE}dx-claude Prerequisites Installer${NC}"
@@ -1097,6 +1161,7 @@ configure_git_identity
 install_unzip
 install_jq
 copy_dist_files
+configure_serena
 configure_hosts
 
 # AWS Bedrock tooling — skipped for Anthropic Enterprise users
