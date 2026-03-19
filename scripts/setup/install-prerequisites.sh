@@ -18,6 +18,9 @@ INSTALLED=0
 SKIPPED=0
 FAILED=0
 
+# Auth method: true = Anthropic Enterprise, false = AWS Bedrock
+USE_ANTHROPIC_ENTERPRISE=false
+
 # PATH fix actions to display at the end
 PENDING_ACTIONS=()
 
@@ -330,6 +333,32 @@ configure_aws_vault_prompt() {
         print_success "Added AWS_VAULT_PROMPT=zenity to $SHELL_RC"
     else
         print_skip "AWS_VAULT_PROMPT (already in $SHELL_RC)"
+    fi
+}
+
+ask_auth_method() {
+    print_header "Claude Code authentication method"
+
+    # Non-interactive: default to Bedrock (backward compatibility for scripted installs)
+    if [ ! -t 0 ]; then
+        print_info "Non-interactive mode — defaulting to AWS Bedrock"
+        USE_ANTHROPIC_ENTERPRISE=false
+        return
+    fi
+
+    echo ""
+    echo -e "  ${YELLOW}Have you received the 'Welcome to Anthropic Claude Enterprise Access' email?${NC}"
+    echo -e "  ${BLUE}y)${NC} Yes — use Anthropic Enterprise (skip AWS CLI, aws-vault, pass setup)"
+    echo -e "  ${BLUE}n)${NC} No  — use AWS Bedrock (install aws-vault, pass, etc.)"
+    echo ""
+    read -rp "  Your choice [y/N]: " enterprise_choice
+
+    if [[ "${enterprise_choice,,}" == "y" ]]; then
+        USE_ANTHROPIC_ENTERPRISE=true
+        print_success "Anthropic Enterprise selected — skipping AWS Bedrock tooling"
+    else
+        USE_ANTHROPIC_ENTERPRISE=false
+        print_info "AWS Bedrock selected — will install aws-vault and related tools"
     fi
 }
 
@@ -999,6 +1028,37 @@ copy_dist_files() {
             # Replace {{DX_CLAUDE_ROOT}} placeholder with actual absolute path
             sed -i "s|{{DX_CLAUDE_ROOT}}|$repo_root|g" "$dst_path"
             print_installed "$dst (copied from $src)"
+
+            # For Bedrock users: merge aws-bedrock-override into freshly copied settings.local.json
+            if [ "$dst" = ".claude/settings.local.json" ] && [ "$USE_ANTHROPIC_ENTERPRISE" = false ]; then
+                local override_src="$repo_root/.claude/settings.aws-bedrock-override.json.dist"
+                if [ -f "$override_src" ]; then
+                    if command_exists python3; then
+                        python3 - "$dst_path" "$override_src" <<'PYEOF'
+import json, re, sys
+
+def load_json5(path):
+    content = open(path).read()
+    content = re.sub(r'//[^\n]*', '', content)
+    content = re.sub(r',(\s*[}\]])', r'\1', content)
+    return json.loads(content)
+
+dst_path, override_src = sys.argv[1], sys.argv[2]
+base = load_json5(dst_path)
+override = load_json5(override_src)
+merged = {**base, **override}
+if 'env' in base and 'env' in override:
+    merged['env'] = {**base['env'], **override['env']}
+with open(dst_path, 'w') as f:
+    json.dump(merged, f, indent=2)
+    f.write('\n')
+PYEOF
+                        print_success "Applied Bedrock settings to $dst"
+                    else
+                        print_warning "python3 not found — manually copy fields from .claude/settings.aws-bedrock-override.json.dist into $dst"
+                    fi
+                fi
+            fi
         fi
     done
 }
@@ -1027,6 +1087,9 @@ if [ "$OS" = "linux" ]; then
     print_success "apt package index updated"
 fi
 
+# Ask which auth method to use (interactive; defaults to Bedrock in non-interactive mode)
+ask_auth_method
+
 # Run all installers in dependency order
 install_curl
 install_git
@@ -1035,14 +1098,24 @@ install_unzip
 install_jq
 copy_dist_files
 configure_hosts
-install_aws_cli
-install_aws_vault
-install_pass
-configure_aws_vault_backend
-configure_aws_vault_prompt
+
+# AWS Bedrock tooling — skipped for Anthropic Enterprise users
+if [ "$USE_ANTHROPIC_ENTERPRISE" = false ]; then
+    install_aws_cli
+    install_aws_vault
+    install_pass
+    configure_aws_vault_backend
+    configure_aws_vault_prompt
+fi
+
 install_docker
 install_tmux
-install_zenity
+
+# zenity is only needed for aws-vault MFA prompts
+if [ "$USE_ANTHROPIC_ENTERPRISE" = false ]; then
+    install_zenity
+fi
+
 install_acl
 install_wl_clipboard
 install_gh
@@ -1087,9 +1160,14 @@ if [ $FAILED -eq 0 ]; then
     echo -e "\n${GREEN}All prerequisites are installed!${NC}"
     echo -e "\n${YELLOW}⚠  Open a new terminal${NC} (or run ${BLUE}source $SHELL_RC${NC}) before continuing — tools like node, claude, and mcp-proxy won't be available in this shell."
     echo -e "\nNext steps:"
-    echo -e "  1. Configure AWS credentials:"
-    echo -e "     ${BLUE}aws-vault add nice-identity${NC}    (enter AWS access key ID, secret, and MFA ARN)"
-    echo -e "     ${BLUE}aws-vault login be-eu1${NC}         (opens browser for SSO login)"
+    if [ "$USE_ANTHROPIC_ENTERPRISE" = true ]; then
+        echo -e "  1. Authenticate: start ${BLUE}claude${NC}, then run ${BLUE}/logout${NC} followed by ${BLUE}/login${NC}"
+        echo -e "     (See README 'Migrating from AWS Bedrock to Anthropic Enterprise' section for details)"
+    else
+        echo -e "  1. Configure AWS credentials:"
+        echo -e "     ${BLUE}aws-vault add nice-identity${NC}    (enter AWS access key ID, secret, and MFA ARN)"
+        echo -e "     ${BLUE}aws-vault login be-eu1${NC}         (opens browser for SSO login)"
+    fi
     echo -e "  2. Follow the remaining manual steps in README.md (tokens, etc.)"
     echo -e "  3. Clone repositories into ${BLUE}repos/${NC} directory"
     echo -e "  4. Run ${BLUE}./scripts/install-git-hooks.sh${NC} to install safety hooks (also propagates to cloned repos)"
