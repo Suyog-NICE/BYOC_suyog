@@ -96,7 +96,7 @@ QUERY='mutation {
         components: [{ name: "DX Platform" }],
         customfield_10098: { value: "DX-Platform-Prague" },
         customfield_10055: { value: "Yes" },
-        customfield_10075: { accountId: "${JIRA_AUTOMATED_BY_ACCOUNT_ID}" },
+        customfield_10075: { accountId: "'"${JIRA_AUTOMATED_BY_ACCOUNT_ID}"'" },
         customfield_10064: "2026-03-20T10:00:00.000+0200"
       }
     }
@@ -170,9 +170,9 @@ When creating many test issues (e.g., from parameterized test cases), follow thi
 
 ## Error Handling
 
-- **Xray auth fails**: Credentials may have been rotated. Check `repos/docker-xray-publishing/services/xrayServices.js` git history for updated values and update `.env`.
+- **Xray auth fails**: Credentials may have been rotated. Retrieve the current values from the approved secret store (e.g., KeePass) and update `.env`.
 - **Xray "no valid active user" error**: The API key is tied to a deactivated user. Check that `.env` has the correct `XRAY_CLIENT_ID`.
 - **Test Type shows "Generic" instead of "Automated[Generic]"**: Must use full name `"Automated[Generic]"`, not just `"Generic"`.
-- **Custom field rejected**: Verify the field ID and value format. Use `mcp__atlassian__jira_search_fields` to look up field IDs.
+- **Custom field rejected**: Verify the field ID and value format. Use `mcp__atlassian__jira_search` to inspect existing issues and confirm the correct field IDs and formats.
 - **Link type not found**: Use exact link type name `"Test"` (case-sensitive).
 - **MCP tool fails on first call**: Wait 3 seconds and retry. First-call failures are common due to MCP server initialization.
