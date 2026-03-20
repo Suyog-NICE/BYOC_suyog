@@ -2,7 +2,7 @@
 name: "JIRA: Create Test"
 description: "Create new JIRA Test issues with proper fields, priority, epic linking, and Xray Test Type for the Digital team"
 when_to_use: "When user requests creating new JIRA Test issues to track test cases for automated or manual testing"
-allowed-tools: "mcp__atlassian__jira_create_issue_link, mcp__atlassian__jira_get_issue, mcp__atlassian__jira_search, AskUserQuestion, Bash"
+allowed-tools: "mcp__atlassian__jira_create_issue_link, mcp__atlassian__jira_get_issue, mcp__atlassian__jira_search, mcp__atlassian__jira_get_transitions, mcp__atlassian__jira_transition_issue, AskUserQuestion, Bash"
 ---
 
 # Create Test Issues in JIRA
@@ -65,6 +65,7 @@ Ask the user for:
 8. **Automated By** - defaults to `JIRA_AUTOMATED_BY_ACCOUNT_ID` from `.env`. User can override with a different email or account ID.
 9. **Automated Date** - when the test was automated (optional). User may provide natural language like "now", "yesterday 9am", "yesterday 12:30pm" -- convert to ISO 8601 datetime format for the API. Determine the user's timezone from context or ask if unclear.
 10. **Test Type** - Manual or Automated[Generic]
+11. **Test Set** - existing Test Set to assign to, or create new one (optional). Naming convention: `DFO-<Framework>-<Area>-<SubArea>`
 
 ### Step 2: Confirm Before Creating
 
@@ -139,7 +140,22 @@ mcp__atlassian__jira_create_issue_link(
 
 Link in parallel batches (up to 16 at a time) for efficiency.
 
-### Step 5: Provide Summary
+### Step 5: Transition Test to Active Status (Optional)
+
+Ask the user if they want to transition the tests to **Active** status. If yes, move each test through the workflow:
+1. **Design** → **Reviewing** (transition the issue)
+2. **Reviewing** → **Active** (transition the issue)
+
+Use `mcp__atlassian__jira_get_transitions` to find the available transition IDs, then `mcp__atlassian__jira_transition_issue` to move each test. Process in parallel for bulk operations.
+
+### Step 6: Assign to Test Set (If Applicable)
+
+Ask the user if the tests should be assigned to a **Test Set**. If yes:
+- Ask which Test Set to use, or whether to create a new one
+- **Test Set naming convention**: `DFO-<Framework>-<Area>-<SubArea>`, e.g. `DFO-Cypress-Workflow_Automation-Schedulers`
+- If no suitable Test Set exists, create one following the naming convention above
+
+### Step 7: Provide Summary
 
 Output a table mapping all created JIRA keys to their summaries so the user can reference them. Include a JQL filter query to find all created issues:
 
