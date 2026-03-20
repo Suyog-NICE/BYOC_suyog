@@ -1,0 +1,24 @@
+# Investigation: Chat WebSocket connection usage by brand and SDK
+# Aggregates WebSocket connection events to show chat usage — which brands and SDK versions are active.
+# Use this to track chat usage levels, spot regressions (--compare), or identify brand-specific problems.
+name: "chat-websocket-connections"
+description: "Chat usage: WebSocket connection counts by brand, SDK platform, and SDK version (chat-gateway-websocket-connect)"
+
+attribute_aggregation:
+  index_pattern: "logstash-lambda-*"
+  timestamp_field: "@timestamp"
+  time_range_hours: 24
+  top_n: 1000
+  query:
+    bool:
+      must:
+        - match_phrase: { ctxt_integration_type: "chat-gateway-websocket-connect" }
+        - match_phrase: { message: "Websocket connection started." }
+        - exists: { field: ctxt_brand_id }
+  attributes:
+    - name: brand_id
+      field: ctxt_brand_id
+    - name: sdk_platform
+      field: ctxt_sdk_platform
+    - name: sdk_version
+      field: ctxt_sdk_version

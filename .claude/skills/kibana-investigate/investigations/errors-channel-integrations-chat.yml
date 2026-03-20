@@ -1,0 +1,46 @@
+# Investigation: ERROR-level logs in channel-integrations-chat
+# Detects spikes in error-level log messages from the channel-integrations-chat service,
+# excluding known noisy false-positive messages.
+name: "errors-channel-integrations-chat"
+description: "ERROR-level logs in channel-integrations-chat (chat integration layer between DFO and chat channels)"
+
+spike_detection:
+  index_pattern: "logstash-channel-*"
+  query:
+    bool:
+      must:
+        - term: { log_level: "ERROR" }
+        - term: { ctxt_integration_type: "chat" }
+      must_not:
+        - match_phrase:
+            message: "Argument #1 ($data) must be of type array, string given, called in /var/www/html/vendor/brandembassy/platform-domain-types/src/Visitor/Event/VisitorEventFactory.php on line 46"
+  timestamp_field: "@timestamp"
+  histogram_interval_minutes: 15
+  time_range_hours: 24
+  min_consecutive_buckets: 1
+  segments_per_spike: 5
+  samples_per_segment: 3
+  sample_fields:
+    - log_level
+    - ctxt_service_name
+
+direct_investigation:
+  index_pattern: "logstash-*"
+  correlation_field: "ctxt_trace_id"
+  fields:
+    - "@timestamp"
+    - message
+    - log_level
+    - ctxt_service_name
+    - ctxt_trace_id
+  sort:
+    - "@timestamp": { order: "asc" }
+  max_per_group: 200
+  time_range_hours: 72
+  attributes:
+    - name: brand_id
+      fields: [brand_id, ctxt_brand_id]
+    - name: sdk_platform
+      fields: [ctxt_sdk_platform]
+    - name: sdk_version
+      fields: [ctxt_sdk_version]

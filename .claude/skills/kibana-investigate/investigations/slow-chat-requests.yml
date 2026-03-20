@@ -1,0 +1,46 @@
+# Investigation: Slow platform-backend requests from dfo-chat-integration
+# This is the equivalent of the original chat-platform-backend-slow-requests-investigation skill.
+name: "slow-chat-requests"
+description: "Slow platform-backend requests originating from dfo-chat-integration"
+
+spike_detection:
+  index_pattern: "logstash-*"
+  query:
+    bool:
+      must:
+        - bool:
+            should:
+              - match_phrase: { message: "Response 200" }
+              - match_phrase: { message: "Response 201" }
+            minimum_should_match: 1
+        - term: { ctxt_immediate_service_identifier: "dfo-chat-integration" }
+        - range: { ctxt_execution_time: { gt: 10000 } }
+      must_not:
+        - match_phrase: { message: "Guzzle" }
+  timestamp_field: "@timestamp"
+  histogram_interval_minutes: 30
+  time_range_hours: 24
+  min_consecutive_buckets: 1
+  segments_per_spike: 10
+  samples_per_segment: 5
+  sample_fields:
+    - ctxt_execution_time
+
+direct_investigation:
+  index_pattern: "logstash-*"
+  correlation_field: "request_uuid"
+  # No custom query needed — default term query on correlation_field is used
+  fields:
+    - "@timestamp"
+    - message
+  sort:
+    - "@timestamp": { order: "asc" }
+  max_per_group: 500
+  time_range_hours: 168
+  attributes:
+    - name: brand_id
+      fields: [brand_id, ctxt_brand_id]
+    - name: sdk_platform
+      fields: [ctxt_sdk_platform]
+    - name: sdk_version
+      fields: [ctxt_sdk_version]

@@ -1,0 +1,53 @@
+# Investigation: Error-level logs in lambda-chat-gateway
+# Detects error spikes from the lambda-chat-gateway service, filtered to chat gateway
+# integration types (chat window events, heartbeats, registration, streaming, WebSocket).
+name: "errors-lambda-chat-gateway"
+description: "Error-level logs in lambda-chat-gateway (serverless chat gateway handling chat-window connections, heartbeats, WebSocket lifecycle)"
+
+spike_detection:
+  index_pattern: "logstash-*"
+  query:
+    bool:
+      must:
+        - term: { tags: "lambda" }
+        - term: { log_level: "error" }
+        - terms:
+            ctxt_integration_type:
+              - "chat-gateway-chat-window-event"
+              - "chat-gateway-heartbeat"
+              - "chat-gateway-register"
+              - "chat-gateway-stream-consume"
+              - "chat-gateway-websocket-connect"
+              - "chat-gateway-websocket-disconnect"
+  timestamp_field: "@timestamp"
+  histogram_interval_minutes: 15
+  time_range_hours: 24
+  min_consecutive_buckets: 1
+  segments_per_spike: 5
+  samples_per_segment: 3
+  sample_fields:
+    - log_level
+    - ctxt_integration_type
+    - ctxt_service_name
+
+direct_investigation:
+  index_pattern: "logstash-*"
+  correlation_field: "ctxt_trace_id"
+  fields:
+    - "@timestamp"
+    - message
+    - log_level
+    - ctxt_integration_type
+    - ctxt_service_name
+    - ctxt_trace_id
+  sort:
+    - "@timestamp": { order: "asc" }
+  max_per_group: 200
+  time_range_hours: 72
+  attributes:
+    - name: brand_id
+      fields: [brand_id, ctxt_brand_id]
+    - name: sdk_platform
+      fields: [ctxt_sdk_platform]
+    - name: sdk_version
+      fields: [ctxt_sdk_version]

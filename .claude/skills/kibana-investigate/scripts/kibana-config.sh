@@ -14,7 +14,7 @@ _ENVIRONMENTS_YAML_CACHE_TTL=3600  # seconds
 _get_environments_yaml() {
     # Use cache if it exists and is fresh enough
     if [[ -f "$_ENVIRONMENTS_YAML_CACHE_FILE" ]]; then
-        local cache_age=$(( $(date +%s) - $(stat -c %Y "$_ENVIRONMENTS_YAML_CACHE_FILE" 2>/dev/null || echo 0) ))
+        local cache_age=$(( $(date +%s) - $(stat -c %Y "$_ENVIRONMENTS_YAML_CACHE_FILE" 2>/dev/null || stat -f %m "$_ENVIRONMENTS_YAML_CACHE_FILE" 2>/dev/null || echo 0) ))
         if (( cache_age < _ENVIRONMENTS_YAML_CACHE_TTL )); then
             cat "$_ENVIRONMENTS_YAML_CACHE_FILE"
             return 0
@@ -32,7 +32,9 @@ _get_environments_yaml() {
         return 1
     fi
 
-    echo "$content" > "$_ENVIRONMENTS_YAML_CACHE_FILE"
+    local tmpfile="${_ENVIRONMENTS_YAML_CACHE_FILE}.tmp.$$"
+    echo "$content" > "$tmpfile"
+    mv "$tmpfile" "$_ENVIRONMENTS_YAML_CACHE_FILE"
     echo "$content"
 }
 
@@ -121,4 +123,8 @@ get_kibana_url() {
 }
 
 # Populate maps eagerly so ALL_ENVS is available immediately after sourcing
-_load_kibana_map
+_load_kibana_map || {
+    echo "FATAL: Could not load Kibana environment map." >&2
+    echo "       Ensure gh CLI is authenticated: gh auth status" >&2
+    echo "       Ensure network access to github.com" >&2
+}

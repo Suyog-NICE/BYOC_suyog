@@ -1,0 +1,44 @@
+# Investigation: Error-level logs in livechat window (dfo-chat)
+# Detects error spikes in the live chat window frontend/backend service.
+name: "errors-livechat-window"
+description: "Error-level logs in livechat window service (dfo-chat program, the chat widget/window served to end users)"
+
+spike_detection:
+  index_pattern: "logstash-chat-*"
+  query:
+    bool:
+      must:
+        - term: { program: "dfo-chat" }
+        - term: { log_level: "error" }
+  timestamp_field: "@timestamp"
+  histogram_interval_minutes: 15
+  time_range_hours: 24
+  min_consecutive_buckets: 1
+  segments_per_spike: 5
+  samples_per_segment: 3
+  sample_fields:
+    - log_level
+    - program
+    - ctxt_service_name
+
+direct_investigation:
+  index_pattern: "logstash-*"
+  correlation_field: "ctxt_trace_id"
+  fields:
+    - "@timestamp"
+    - message
+    - log_level
+    - program
+    - ctxt_service_name
+    - ctxt_trace_id
+  sort:
+    - "@timestamp": { order: "asc" }
+  max_per_group: 200
+  time_range_hours: 72
+  attributes:
+    - name: brand_id
+      fields: [brand_id, ctxt_brand_id]
+    - name: sdk_platform
+      fields: [ctxt_sdk_platform]
+    - name: sdk_version
+      fields: [ctxt_sdk_version]

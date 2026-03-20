@@ -1,0 +1,20 @@
+name: "chat-websocket-connections-web-sdk"
+description: "Chat usage: WebSocket connection counts by brand and SDK version — sdk_platform=web only"
+
+attribute_aggregation:
+  index_pattern: "logstash-lambda-*"
+  timestamp_field: "@timestamp"
+  time_range_hours: 24
+  top_n: 1000
+  query:
+    bool:
+      must:
+        - match_phrase: { ctxt_integration_type: "chat-gateway-websocket-connect" }
+        - match_phrase: { message: "Websocket connection started." }
+        - match_phrase: { ctxt_sdk_platform: "web" }
+        - exists: { field: ctxt_brand_id }
+  attributes:
+    - name: brand_id
+      field: ctxt_brand_id
+    - name: sdk_version
+      field: ctxt_sdk_version
