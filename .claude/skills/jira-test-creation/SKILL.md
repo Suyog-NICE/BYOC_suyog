@@ -20,7 +20,8 @@ Use this skill to create JIRA issues with type **Test** via the Xray Cloud Graph
 - **Regression** (`customfield_10055`, dropdown) - Yes or No
 - **Automated By** (`customfield_10075`, user picker) - person who automated the test (optional)
 - **Automated Date** (`customfield_10064`, datetime) - when the test was automated (optional)
-- **Epic Link** (optional) Link via "Test" link type to parent epic
+- **JIRA Description** (optional) Free-text description, e.g. link to repo, spec file name, test scenario details
+- **Epic Link** (optional) Link via "Test" link type to parent epic. This only creates a traceability relationship — it does not affect the epic's workflow or block its closure
 - **Test Type** Manual | Automated[Generic] (set at creation time via Xray API)
 
 ## Summary Naming Conventions
@@ -57,15 +58,16 @@ If these are not set, inform the user and point them to `.env.dist` for setup in
 Ask the user for:
 1. **How many test issues** to create
 2. **Summary names** for each test (or a pattern to generate from)
-3. **Priority** (default P2)
-4. **Team Name** (e.g., DX-Platform-Prague, DX-Platform-Sandy, DX-Chat)
-5. **Components** (default: DX Platform)
-6. **Parent epic** to link to (optional, uses "Test" link type)
-7. **Regression** - Yes or No (default: ask user)
-8. **Automated By** - defaults to `JIRA_AUTOMATED_BY_ACCOUNT_ID` from `.env`. User can override with a different email or account ID.
-9. **Automated Date** - when the test was automated (optional). User may provide natural language like "now", "yesterday 9am", "yesterday 12:30pm" -- convert to ISO 8601 datetime format for the API. Determine the user's timezone from context or ask if unclear.
-10. **Test Type** - Manual or Automated[Generic]
-11. **Test Set** - existing Test Set to assign to, or create new one (optional). Naming convention: `DFO-<Framework>-<Area>-<SubArea>`
+3. **Description** (optional) - free text, e.g. link to repo/spec file, test scenario details
+4. **Priority** (default P2)
+5. **Team Name** (e.g., DX-Platform-Prague, DX-Platform-Sandy, DX-Chat)
+6. **Components** (default: DX Platform)
+7. **Parent epic** to link to (optional, uses "Test" link type)
+8. **Regression** - Yes or No (default: ask user)
+9. **Automated By** - defaults to `JIRA_AUTOMATED_BY_ACCOUNT_ID` from `.env`. User can override with a different email or account ID.
+10. **Automated Date** - when the test was automated (optional). User may provide natural language like "now", "yesterday 9am", "yesterday 12:30pm" -- convert to ISO 8601 datetime format for the API. Determine the user's timezone from context or ask if unclear.
+11. **Test Type** - Manual or Automated[Generic]
+12. **Test Set** - existing Test Set to assign to, or create new one (optional). Naming convention: `DFO-<Framework>-<Area>-<SubArea>`
 
 ### Step 2: Confirm Before Creating
 
@@ -119,6 +121,7 @@ echo "$RESULT" | python3 -m json.tool
 - **Dropdown fields** (Team Name, Regression): `{ value: "Option Text" }`
 - **User picker** (Automated By): `{ accountId: "..." }` -- get account ID from user email via JIRA search if needed
 - **Datetime** (Automated Date): ISO 8601 string `"YYYY-MM-DDTHH:mm:ss.SSS+ZZZZ"`. Convert user's natural language (e.g., "now", "yesterday 9am", "yesterday 12:30pm") to this format. Determine the user's timezone from context or ask if unclear.
+- **Description**: Plain text string in the `description` field. Omit if not provided by the user.
 - **Priority**: `{ name: "P2" }`
 - **Test Type**: `{ name: "Manual" }` or `{ name: "Automated[Generic]" }` -- do NOT use just `"Generic"`
 
