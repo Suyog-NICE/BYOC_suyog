@@ -148,12 +148,14 @@ Ask the user if they want to transition the tests to **Active** status. If yes, 
 
 Use `mcp__atlassian__jira_get_transitions` to find the available transition IDs, then `mcp__atlassian__jira_transition_issue` to move each test. Process in parallel for bulk operations.
 
-### Step 6: Assign to Test Set (If Applicable)
+### Step 6: Assign to Test Set (Optional)
 
 Ask the user if the tests should be assigned to a **Test Set**. If yes:
 - Ask which Test Set to use, or whether to create a new one
 - **Test Set naming convention**: `DFO-<Framework>-<Area>-<SubArea>`, e.g. `DFO-Cypress-Workflow_Automation-Schedulers`
 - If no suitable Test Set exists, create one following the naming convention above
+
+If the user declines or has no Test Set in mind, skip this step entirely.
 
 ### Step 7: Provide Summary
 
