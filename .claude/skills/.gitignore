@@ -84,6 +84,8 @@
 !dev-implement-task/**
 !jira-bug-creation/
 !jira-bug-creation/**
+!jira-test-creation/
+!jira-test-creation/**
 !lab-stability-bug-creation/
 !lab-stability-bug-creation/**
 !emergency-mi-matcher/
