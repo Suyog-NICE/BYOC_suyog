@@ -2,7 +2,7 @@
 name: "Knowledge Base Research"
 description: "Research institutional knowledge using ChromaDB, Confluence, and git history to answer documentation, architecture, and expert identification questions"
 when_to_use: "When user asks knowledge base questions like 'How does X work?', 'What is the architecture of Y?', 'Where can I find documentation about Z?', or 'Who is the expert in this area?'"
-allowed-tools: "Skill(memory-long-term-management), mcp__atlassian__confluence_search, mcp__atlassian__confluence_get_page, mcp__chroma__chroma_query_documents, Bash(git log:*), Bash(git:*)"
+allowed-tools: "Skill(memory-long-term-management), mcp__atlassian__confluence_search, mcp__atlassian__confluence_get_page, mcp__chroma__chroma_query_documents, Bash(git log:*), Bash(git:*), Bash(cxone-kb:*)"
 ---
 
 # Knowledge Base Research Skill
@@ -58,6 +58,10 @@ User asks: "How does the XYZ module work with authentication?"
 ```
 
 **Note**: This only applies if Atlassian MCP is available. If not, skip acronym lookup and proceed with research or ask user for clarification.
+
+## Tool Setup
+
+**IMPORTANT**: Before using any Bash commands (e.g. `cxone-kb`, `git log`), you MUST first load the Bash tool schema by calling `ToolSearch` with query `"select:Bash"`. This avoids parameter validation errors from using the tool before its schema is loaded.
 
 ## Available Research Tools
 
