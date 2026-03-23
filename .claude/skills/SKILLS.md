@@ -64,6 +64,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### Incident Response & Emergencies
 - **[emergency-mi-matcher](emergency-mi-matcher/SKILL.md)**: During a production emergency, search historical incidents in the KB to identify the most likely root cause and which team(s) to engage, based on patterns from past similar incidents.
+- **[trc-analysis](trc-analysis/SKILL.md)**: Parse and analyze CXone Studio TRC (contact trace) binary files to reconstruct script execution — extracts action flow, ASKCALLER_DIGITAL timeout, branch taken, variable snapshot, and rich message payload. Use when a `.TRC` artifact is attached to a support swarm or customer issue.
 
 ### Memory & Knowledge Management
 - **[memory-long-term-management](memory-long-term-management/SKILL.md)**: Use Chroma MCP to maintain Claude's long-term institutional memory, including learnings from code reviews, work history documentation, and temporary information storage with proper categorization and metadata management.

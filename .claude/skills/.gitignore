@@ -124,6 +124,8 @@ platform-php-upgrade/upgrade-order-widen.json
 !current-sprint-report/**
 !sprint-progress-assessment/
 !sprint-progress-assessment/**
+!trc-analysis/
+!trc-analysis/**
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/
