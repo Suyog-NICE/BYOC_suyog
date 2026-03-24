@@ -2,13 +2,13 @@
 
 > Update all first-party packages to be compatible with PHP_TARGET while remaining backwards-compatible with PHP_SOURCE.
 
-This phase uses the **widen-order waves** from Phase 0 (`upgrade-order-widen.json`) to process packages in the correct dependency order. Within each wave, packages can be worked on in parallel. Between waves, the user must confirm all PRs are merged and new tags released before proceeding.
+This phase uses the **widen-order waves** from Phase 0 (`organized-dependencies.json`) to process packages in the correct dependency order. Within each wave, packages can be worked on in parallel. Between waves, the user must confirm all PRs are merged and new tags released before proceeding.
 
 #### Step 0 — Load the widen-order waves
 
-Read `upgrade-order-widen.json` (downloaded in Phase 0, Step 4). The JSON contains tiers keyed as `tier_1`, `tier_2`, etc., where tier 1 contains the deepest dependencies that must be widened first.
+Read `organized-dependencies.json` (downloaded in Phase 0, Step 1). The `tiers` section contains tiers keyed as `tier_1`, `tier_2`, etc., where tier 1 contains the deepest dependencies that must be widened first. Each package in the `packages` section has its `tier` number, along with metadata like `source`, `version`, `php_constraint`, and `direct_dependency`.
 
-Cross-reference the widen-order tiers with the Phase 0 categorized lists to determine which packages in each tier are first-party standalone vs. monorepo splits vs. third-party (third-party packages can be skipped).
+Use the Phase 0 categorized lists to determine which packages in each tier are first-party standalone vs. monorepo splits vs. third-party (third-party packages can be skipped).
 
 Process each wave sequentially, starting from tier 1. For each wave, execute Steps 1 and 2 below, then wait for user confirmation (Step 3) before moving to the next wave.
 
