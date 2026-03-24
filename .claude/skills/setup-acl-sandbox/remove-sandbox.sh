@@ -45,9 +45,9 @@ if [ ! -f "$CONF_FILE" ]; then
     CONF_FILE=""
 fi
 
-# Step 1: Remove ACLs from directories
-echo "Step 1: Removing ACL permissions"
-echo "--------------------------------"
+# Step 1: Remove ACLs from directories (bidirectional)
+echo "Step 1: Removing ACL permissions (bidirectional)"
+echo "-------------------------------------------------"
 
 if [ -n "$CONF_FILE" ]; then
     # Extract directories from config (non-comment, non-empty lines)
@@ -62,19 +62,50 @@ if [ -n "$CONF_FILE" ]; then
 
             # Remove ACL for claude-code user
             setfacl -R -x u:$CLAUDE_USER "$expanded_dir" 2>/dev/null || true
-
             # Remove default ACL for claude-code user
             setfacl -R -d -x u:$CLAUDE_USER "$expanded_dir" 2>/dev/null || true
 
+            # Remove ACL for main user (added by bidirectional setup)
+            setfacl -R -x u:$MAIN_USER "$expanded_dir" 2>/dev/null || true
+            # Remove default ACL for main user
+            setfacl -R -d -x u:$MAIN_USER "$expanded_dir" 2>/dev/null || true
+
+            # Remove ACL for claude-code group
+            setfacl -R -x g:$CLAUDE_GROUP "$expanded_dir" 2>/dev/null || true
+            # Remove default ACL for claude-code group
+            setfacl -R -d -x g:$CLAUDE_GROUP "$expanded_dir" 2>/dev/null || true
+
+            # Reset other permissions to standard r-x/r-- (undo WSL2 other::rwx)
+            if grep -qi 'microsoft\|wsl' /proc/version 2>/dev/null; then
+                setfacl -R -m other::r-x "$expanded_dir" 2>/dev/null || true
+                setfacl -R -d -m other::r-x "$expanded_dir" 2>/dev/null || true
+                # Reset other on files to r-- (no execute)
+                find "$expanded_dir" -type f -exec setfacl -m other::r-- {} + 2>/dev/null || true
+            fi
+
             # Verify ownership unchanged
             owner=$(stat -c '%U:%G' "$expanded_dir")
-            echo "    ✓ ACLs removed, ownership: $owner"
+            echo "    ✓ ACLs removed (all bidirectional entries), ownership: $owner"
         else
             echo "    ⚠️  Directory not found: $dir (skipping)"
         fi
     done
 else
     echo "  ⚠️  No ACL config file, skipping directory cleanup"
+fi
+
+# Step 1.5: Handle claude-code gitconfig
+echo ""
+echo "Step 1.5: Checking $CLAUDE_USER gitconfig"
+echo "------------------------------------------"
+
+CLAUDE_GITCONFIG="/home/$CLAUDE_USER/.gitconfig"
+if [ -f "$CLAUDE_GITCONFIG" ] && [ ! -L "$CLAUDE_GITCONFIG" ]; then
+    echo "  Note: /home/$CLAUDE_USER/.gitconfig is a real file (created by setup)"
+    echo "  It will be preserved (contains safe.directory and user config)"
+    echo "  To remove it manually: rm /home/$CLAUDE_USER/.gitconfig"
+else
+    echo "  ✓ No setup-created gitconfig found"
 fi
 
 echo ""
@@ -213,9 +244,23 @@ if [ -n "$CONF_FILE" ] && [ -f "$CONF_FILE" ]; then
 
         # Check if ACL is gone
         if getfacl "$expanded_first" 2>/dev/null | grep -q "user:$CLAUDE_USER:"; then
-            echo "  ⚠️  ACL still present (removal may have failed)"
+            echo "  ⚠️  $CLAUDE_USER ACL still present (removal may have failed)"
         else
-            echo "  ✓ ACL removed"
+            echo "  ✓ $CLAUDE_USER ACL removed"
+        fi
+
+        # Check if main user default ACL is gone
+        if getfacl "$expanded_first" 2>/dev/null | grep -q "default:user:$MAIN_USER:"; then
+            echo "  ⚠️  $MAIN_USER default ACL still present"
+        else
+            echo "  ✓ $MAIN_USER default ACL removed"
+        fi
+
+        # Check if group ACL is gone
+        if getfacl "$expanded_first" 2>/dev/null | grep -q "group:$CLAUDE_GROUP:"; then
+            echo "  ⚠️  $CLAUDE_GROUP group ACL still present"
+        else
+            echo "  ✓ $CLAUDE_GROUP group ACL removed"
         fi
 
         # Check ownership unchanged
@@ -231,7 +276,7 @@ echo "✅ Cleanup Complete!"
 echo "=================================================="
 echo ""
 echo "What was done:"
-echo "  - ACLs removed from configured directories"
+echo "  - ACLs removed from configured directories (including bidirectional entries)"
 echo "  - $MAIN_USER removed from $CLAUDE_GROUP group"
 
 if id "$CLAUDE_USER" &>/dev/null; then

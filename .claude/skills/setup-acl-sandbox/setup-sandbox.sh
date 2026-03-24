@@ -24,7 +24,6 @@ CLAUDE_USER="claude-code"
 CLAUDE_GROUP="claude-code"
 MAIN_USER="${SUDO_USER:-$USER}"
 DIRS_CONFIG="./claude-permissions.conf"
-ACL_ENTRIES="./claude-acl-entries.acl"
 
 echo "=================================================="
 echo "Claude Code ACL Sandbox Setup"
@@ -61,12 +60,6 @@ if [ ! -f "$DIRS_CONFIG" ]; then
     exit 1
 fi
 
-if [ ! -f "$ACL_ENTRIES" ]; then
-    echo "❌ ACL entries file not found: $ACL_ENTRIES"
-    echo "   This file should exist with standard ACL entries."
-    exit 1
-fi
-
 # Check if config still has USERNAME placeholder
 if grep -q "/home/USERNAME/" "$DIRS_CONFIG"; then
     echo "❌ Configuration still contains 'USERNAME' placeholder"
@@ -78,7 +71,6 @@ fi
 
 echo "✓ Configuration files found"
 echo "  Directories: $DIRS_CONFIG"
-echo "  ACL entries: $ACL_ENTRIES"
 echo ""
 
 # Step 1: Create group and user
@@ -127,10 +119,72 @@ else
     echo "✓ Added to group (log out and back in to activate)"
 fi
 
-# Step 3: Apply ACLs using standard setfacl -M
+# Step 2.5: Configure gitconfig for claude-code user
 echo ""
-echo "Step 3: Applying ACL permissions"
-echo "--------------------------------"
+echo "Step 2.5: Configuring git for $CLAUDE_USER"
+echo "-------------------------------------------"
+
+CLAUDE_GITCONFIG="/home/$CLAUDE_USER/.gitconfig"
+
+# Remove symlink if present (common issue: symlink to main user's .gitconfig)
+if [ -L "$CLAUDE_GITCONFIG" ]; then
+    echo "  Removing symlink: $CLAUDE_GITCONFIG -> $(readlink "$CLAUDE_GITCONFIG")"
+    rm -f "$CLAUDE_GITCONFIG"
+fi
+
+# Create a real .gitconfig with safe.directory = * (fixes dubious ownership errors)
+echo "  Creating $CLAUDE_GITCONFIG with safe.directory = *"
+cat > "$CLAUDE_GITCONFIG" <<'GITCONFIG_EOF'
+[safe]
+	directory = *
+GITCONFIG_EOF
+
+# Copy user.name from main user's gitconfig
+MAIN_USER_NAME="$(sudo -u "$MAIN_USER" git config --global user.name 2>/dev/null || true)"
+if [ -n "$MAIN_USER_NAME" ]; then
+    sudo -u "$CLAUDE_USER" git config --global user.name "$MAIN_USER_NAME"
+    echo "  ✓ Copied user.name: $MAIN_USER_NAME"
+fi
+
+# Copy user.email from main user's gitconfig
+MAIN_USER_EMAIL="$(sudo -u "$MAIN_USER" git config --global user.email 2>/dev/null || true)"
+if [ -n "$MAIN_USER_EMAIL" ]; then
+    sudo -u "$CLAUDE_USER" git config --global user.email "$MAIN_USER_EMAIL"
+    echo "  ✓ Copied user.email: $MAIN_USER_EMAIL"
+fi
+
+# Copy credential helpers from main user's gitconfig
+# Use git config --global --get-regexp to find all credential entries
+while IFS= read -r line; do
+    if [ -n "$line" ]; then
+        key="$(echo "$line" | cut -d' ' -f1)"
+        value="$(echo "$line" | cut -d' ' -f2-)"
+        sudo -u "$CLAUDE_USER" git config --global "$key" "$value"
+        echo "  ✓ Copied $key"
+    fi
+done < <(sudo -u "$MAIN_USER" git config --global --get-regexp '^credential\.' 2>/dev/null || true)
+
+# Copy core.excludesfile if present and readable
+MAIN_EXCLUDES="$(sudo -u "$MAIN_USER" git config --global core.excludesfile 2>/dev/null || true)"
+if [ -n "$MAIN_EXCLUDES" ]; then
+    # Expand ~ to main user's home
+    MAIN_EXCLUDES="${MAIN_EXCLUDES/#\~/$EXPECTED_HOME}"
+    if [ -r "$MAIN_EXCLUDES" ]; then
+        sudo -u "$CLAUDE_USER" git config --global core.excludesfile "$MAIN_EXCLUDES"
+        echo "  ✓ Copied core.excludesfile: $MAIN_EXCLUDES"
+    else
+        echo "  ⚠️  core.excludesfile ($MAIN_EXCLUDES) not readable, skipping"
+    fi
+fi
+
+# Ensure ownership is correct
+chown "$CLAUDE_USER:$CLAUDE_GROUP" "$CLAUDE_GITCONFIG"
+echo "✓ Git configured for $CLAUDE_USER"
+
+# Step 3: Apply ACLs using dynamically generated bidirectional entries
+echo ""
+echo "Step 3: Applying ACL permissions (bidirectional)"
+echo "-------------------------------------------------"
 
 # Read directories from config (skip comments and blank lines)
 directories=$(grep -v '^#' "$DIRS_CONFIG" | grep -v '^[[:space:]]*$' || true)
@@ -163,19 +217,43 @@ if [ "$all_exist" = false ]; then
     exit 1
 fi
 
-echo ""
-echo "  Applying ACLs using setfacl -M (standard format)..."
+# Detect WSL2 — needed for other::rwx workaround below
+# WSL2's 9P protocol (used by \\wsl.localhost\ paths) does not evaluate
+# POSIX ACLs or group membership. Without other::rwx, files created by
+# claude-code appear read-only in Windows IDEs (e.g., PHPStorm).
+IS_WSL=false
+if grep -qi 'microsoft\|wsl' /proc/version 2>/dev/null; then
+    IS_WSL=true
+fi
 
-# Apply ACLs to each directory using setfacl -M
+echo ""
+echo "  Applying bidirectional ACLs..."
+
+# Apply ACLs to each directory — one setfacl call per entry for clarity
+# Each entry is applied with -R (recursive) and includes both the regular
+# and default (d:) ACL so new files inherit permissions automatically.
 failed=false
 while IFS= read -r dir; do
-    # Trim whitespace
     dir=$(echo "$dir" | xargs)
-
     echo "    Processing: $dir"
 
-    # Apply ACL entries from file using standard setfacl -M
-    if setfacl -R -M "$ACL_ENTRIES" "$dir" 2>&1; then
+    # Grant claude-code access to main user's files
+    setfacl -R -m "u:${CLAUDE_USER}:rwx,d:u:${CLAUDE_USER}:rwx" "$dir" 2>/dev/null || true
+
+    # Grant main user access to claude-code's files (bidirectional)
+    setfacl -R -m "u:${MAIN_USER}:rwx,d:u:${MAIN_USER}:rwx" "$dir" 2>/dev/null || true
+
+    # Set base group writable + claude-code group access
+    setfacl -R -m "g::rwx,d:g::rwx" "$dir" 2>/dev/null || true
+    setfacl -R -m "g:${CLAUDE_GROUP}:rwx,d:g:${CLAUDE_GROUP}:rwx" "$dir" 2>/dev/null || true
+
+    # WSL2 only: make files world-accessible so 9P / Windows IDEs can write
+    if [ "$IS_WSL" = true ]; then
+        setfacl -R -m "o::rwx,d:o::rwx" "$dir" 2>/dev/null || true
+    fi
+
+    # Verify at least the claude-code entry was applied
+    if getfacl "$dir" 2>/dev/null | grep -q "user:${CLAUDE_USER}:rwx"; then
         echo "      ✓ ACLs applied"
     else
         echo "      ❌ Failed to apply ACLs"
@@ -189,7 +267,7 @@ if [ "$failed" = true ]; then
     exit 1
 else
     echo ""
-    echo "✓ All ACLs applied successfully"
+    echo "✓ All ACLs applied successfully (bidirectional)"
 fi
 
 # Step 4: Verify
@@ -213,12 +291,18 @@ if [ -d "$first_dir" ]; then
         echo "  ACL: ⚠️  Not detected (may still work)"
     fi
 
-    # Check specific ACL entry
+    # Check specific ACL entries (bidirectional)
     if getfacl "$first_dir" 2>/dev/null | grep -q "user:$CLAUDE_USER:"; then
         perms=$(getfacl "$first_dir" 2>/dev/null | grep "user:$CLAUDE_USER:" | head -1)
-        echo "  Permissions: $perms ✓"
+        echo "  $CLAUDE_USER permissions: $perms ✓"
     else
-        echo "  Permissions: ⚠️  ACL entry not found"
+        echo "  $CLAUDE_USER permissions: ⚠️  ACL entry not found"
+    fi
+
+    if getfacl "$first_dir" 2>/dev/null | grep -q "default:user:$MAIN_USER:"; then
+        echo "  $MAIN_USER default ACL: Present ✓ (files created by $CLAUDE_USER will be accessible)"
+    else
+        echo "  $MAIN_USER default ACL: ⚠️  Not found"
     fi
 fi
 
@@ -357,5 +441,6 @@ echo ""
 echo "Verification:"
 echo "  - Your files remain owned by $MAIN_USER"
 echo "  - $CLAUDE_USER has access via ACLs (standard format)"
+echo "  - $MAIN_USER has default ACLs on $CLAUDE_USER-created files"
 echo "  - System directories remain protected"
 echo ""

@@ -36,6 +36,8 @@ Creates a `claude-code` system user with ACL-based access to only specified dire
 
 **Key Benefits:**
 - Your files stay owned by you (e.g., `1000:1000`), but `claude-code` user gets access via ACLs
+- **Bidirectional ACLs** — files created by `claude-code` are automatically accessible to your user (e.g., editable in PHPStorm)
+- **Proper gitconfig** — `claude-code` gets its own `.gitconfig` with `safe.directory = *` (no dubious ownership errors) and your git identity
 - Can run Docker containers for development work
 - Restricted to only approved directories
 
@@ -98,11 +100,12 @@ sudo -E ./setup-sandbox.sh
 The setup script will:
 1. Create the `claude-code` user and group
 2. Add you to the `claude-code` group
-3. Apply ACLs to your specified directories
-4. Verify ACL setup
-5. **Configure Claude binary ACLs** — traverse permissions, recursive ACLs, default ACLs for version inheritance, and a system-wide symlink at `/usr/local/bin/claude`
-6. Optionally configure **passwordless sudo** — so you can run `sudo -u claude-code claude` without entering a password
-7. Optionally configure **AWS credential proxy** — so `claude-code` can obtain temporary AWS session credentials via aws-vault running as your user
+3. **Configure git** for `claude-code` — creates a real `.gitconfig` with `safe.directory = *` and copies your git identity (name, email, credential helpers)
+4. **Apply bidirectional ACLs** to your specified directories — both `claude-code` can access your files AND you can access files created by `claude-code`
+5. Verify ACL setup
+6. **Configure Claude binary ACLs** — traverse permissions, recursive ACLs, default ACLs for version inheritance, and a system-wide symlink at `/usr/local/bin/claude`
+7. Optionally configure **passwordless sudo** — so you can run `sudo -u claude-code claude` without entering a password
+8. Optionally configure **AWS credential proxy** — so `claude-code` can obtain temporary AWS session credentials via aws-vault running as your user
 
 ### 3. Log Out and Back In
 
@@ -141,7 +144,7 @@ sudo -u claude-code claude --dangerously-skip-permissions
 
 ## Configuration Files
 
-The ACL setup uses two configuration files:
+The ACL setup uses one configuration file:
 
 ### claude-permissions.conf
 
@@ -155,19 +158,27 @@ Lists directories that `claude-code` should have access to (one per line):
 /home/your-username/.claude
 ```
 
-### claude-acl-entries.acl
+### ACL Entries (generated dynamically)
 
-Defines what permissions to grant (standard `setfacl -M` format):
+`setup-sandbox.sh` generates bidirectional ACL entries at runtime using your actual username:
 
 ```acl
-# Grant read/write/execute access to existing files
-user:claude-code:rwx
-
-# Grant read/write/execute access to future files (default ACL)
-default:user:claude-code:rwx
+user:claude-code:rwx              # claude-code can access your files
+default:user:claude-code:rwx      # future files inherit claude-code access
+user:YOUR_USERNAME:rwx            # you can access claude-code's files
+default:user:YOUR_USERNAME:rwx    # future files inherit your access
+group:claude-code:rwx             # group-level access
+default:group:claude-code:rwx     # future files inherit group access
+# On WSL2 only:
+other::rwx                        # needed for 9P / Windows IDEs
+default:other::rwx                # future files inherit
 ```
 
-The setup script applies `claude-acl-entries.acl` recursively to each directory listed in `claude-permissions.conf`.
+This bidirectional setup ensures:
+- Files created by `claude-code` are editable by your user (e.g., in PHPStorm)
+- Files created by your user are accessible to `claude-code`
+- Default ACLs propagate to newly created files and directories
+- On WSL2, files are writable via Windows IDEs that access `\\wsl.localhost\`
 
 ## Understanding ACLs
 
@@ -183,9 +194,20 @@ Traditional permissions:
 
 ACLs (extra layer):
   user:claude-code:rwx           <- claude-code ALSO has access
+  default:user:you:rwx           <- Future files inherit your access
+  default:user:claude-code:rwx   <- Future files inherit claude-code access
 ```
 
-**Result:** Both you AND claude-code can access files, but ownership stays yours.
+**Result:** Both you AND claude-code can access files, regardless of who created them.
+
+## Git Configuration
+
+The setup script creates a **real** `.gitconfig` for the `claude-code` user (not a symlink). This solves two problems:
+
+1. **Dubious ownership errors** — `safe.directory = *` allows git to work in repositories owned by other users
+2. **Git identity** — Copies `user.name`, `user.email`, credential helpers, and `core.excludesfile` from your gitconfig
+
+If the `.gitconfig` was previously a symlink to your config, the setup script will replace it with a real file.
 
 ## Verification
 
@@ -194,13 +216,17 @@ ACLs (extra layer):
 stat -c '%U:%G' ~/projects/dx-claude
 # Output: your-username:your-username
 
-# Check ACLs present
+# Check ACLs present (bidirectional)
 ls -la ~/projects/dx-claude
 # Look for "+" in permissions: drwxr-xr-x+
 
 # View ACL details
 getfacl ~/projects/dx-claude
-# Should show: user:claude-code:rwx
+# Should show: user:claude-code:rwx AND default:user:your-username:rwx
+
+# Check gitconfig
+ls -la /home/claude-code/.gitconfig  # Should NOT be a symlink
+sudo -u claude-code git config --global --list | grep safe.directory  # safe.directory=*
 ```
 
 Use the quick verification script:
@@ -227,10 +253,10 @@ cd skills/setup-acl-sandbox
 sudo ./setup-sandbox.sh
 ```
 
-Or apply manually:
+Or apply manually (replace USERNAME with your actual username):
 
 ```bash
-sudo setfacl -R -M claude-acl-entries.acl /path/to/new/directory
+sudo setfacl -R -m u:claude-code:rwx,d:u:claude-code:rwx,u:USERNAME:rwx,d:u:USERNAME:rwx,g:claude-code:rwx,d:g:claude-code:rwx /path/to/new/directory
 ```
 
 ### Reconfiguring Claude Binary ACLs
@@ -292,16 +318,17 @@ sudo ./remove-sandbox.sh
 
 The removal script will:
 
-1. **Remove ACLs** from all configured directories
-2. **Remove Claude binary ACLs** (including `/usr/local/bin/claude` symlink)
-3. **Remove you** from the `claude-code` group
-4. **Remove passwordless sudo** configuration
-5. **Remove AWS credential proxy** (sudoers entry)
-6. **Optionally remove** the `claude-code` user (you choose):
+1. **Remove ACLs** from all configured directories (including bidirectional entries for main user and claude-code group)
+2. **Note gitconfig** status (preserved for reference, can be removed manually)
+3. **Remove Claude binary ACLs** (including `/usr/local/bin/claude` symlink)
+4. **Remove you** from the `claude-code` group
+5. **Remove passwordless sudo** configuration
+6. **Remove AWS credential proxy** (sudoers entry)
+7. **Optionally remove** the `claude-code` user (you choose):
    - Keep user (can re-setup later)
    - Remove user only (keep home directory)
    - Remove user and home directory (complete cleanup)
-7. **Verify** ACLs are gone and ownership unchanged
+8. **Verify** ACLs are gone and ownership unchanged
 
 After removal, **log out and back in** to deactivate group membership.
 
@@ -310,11 +337,13 @@ After removal, **log out and back in** to deactivate group membership.
 To remove ACLs from a specific directory manually:
 
 ```bash
-# Remove ACL for claude-code user
+# Remove all sandbox ACLs (replace YOUR_USERNAME)
 sudo setfacl -R -x u:claude-code /path/to/directory
-
-# Remove default ACL
 sudo setfacl -R -d -x u:claude-code /path/to/directory
+sudo setfacl -R -x u:YOUR_USERNAME /path/to/directory
+sudo setfacl -R -d -x u:YOUR_USERNAME /path/to/directory
+sudo setfacl -R -x g:claude-code /path/to/directory
+sudo setfacl -R -d -x g:claude-code /path/to/directory
 
 # Verify removed
 getfacl /path/to/directory | grep claude-code
@@ -332,6 +361,34 @@ getfacl ~/projects/dx-claude
 # Reapply if missing
 cd skills/setup-acl-sandbox
 sudo ./setup-sandbox.sh
+```
+
+### Files Created by claude-code Not Editable in PHPStorm
+
+**On WSL2 (Windows IDEs via `\\wsl.localhost\`):** The setup script auto-detects WSL2 and adds `other::rwx` to ACL entries. This is necessary because WSL2's 9P protocol does not evaluate POSIX ACLs or group membership — Windows IDEs only see traditional owner/other permission bits. Without `other::rwx`, files created by `claude-code` appear read-only in PHPStorm even though ACLs grant access on the Linux side. This is safe because the ACL sandbox already restricts which directories are accessible.
+
+**On native Linux:** Rerun setup to apply bidirectional ACLs:
+
+```bash
+cd skills/setup-acl-sandbox
+sudo -E ./setup-sandbox.sh
+```
+
+The setup generates bidirectional ACL entries that ensure files created by either user are accessible to both.
+
+### Git "Dubious Ownership" Errors
+
+This means the `.gitconfig` for `claude-code` doesn't have `safe.directory = *`. Rerun setup:
+
+```bash
+cd skills/setup-acl-sandbox
+sudo -E ./setup-sandbox.sh
+```
+
+Or fix manually:
+
+```bash
+sudo -u claude-code git config --global safe.directory '*'
 ```
 
 ### Group Membership Not Working
@@ -465,8 +522,9 @@ Or it will be removed automatically during `sudo ./remove-sandbox.sh`.
 ## Why This Works
 
 1. **User Isolation** - `claude-code` is a separate user with limited access
-2. **ACL Permissions** - Only specified directories grant access
-3. **Ownership Preserved** - Your files remain yours (`1000:1000`)
-4. **Default Deny** - Everything not explicitly allowed is denied
+2. **Bidirectional ACLs** - Both users can access each other's files in configured directories
+3. **Proper Git Config** - `claude-code` has its own `.gitconfig` with `safe.directory = *`
+4. **Ownership Preserved** - Your files remain yours (`1000:1000`)
+5. **Default Deny** - Everything not explicitly allowed is denied
 
 This creates a secure perimeter where `--dangerously-skip-permissions` becomes much safer because the OS enforces restrictions, not just Claude Code.
