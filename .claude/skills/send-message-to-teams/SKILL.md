@@ -44,7 +44,6 @@ The script supports three different Teams channels, each configured with its own
 
 4. **scrum** - Daily scrum standup channel
    - Environment variable: `DX_CLAUDE_TEAMS_SCRUM_WEBHOOK_URL`
-   - Use for: Sprint status reports posted by the current-sprint-report skill
 
 ### Configuration
 
