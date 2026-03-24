@@ -17,11 +17,10 @@ If the target repository does **not** have the "PHP Upgrade Rector Proposals" wo
 ```bash
 gh run list --repo BrandEmbassy/<repo> --workflow="PHP Upgrade Rector Proposals" --limit 1
 gh run watch <run-id> --repo BrandEmbassy/<repo>
-gh run view --job=<job-id> --repo BrandEmbassy/<repo>
-gh api repos/BrandEmbassy/<repo>/actions/jobs/<job-id>/logs
+gh run download <run-id> --repo BrandEmbassy/<repo> --name rector-proposals
 ```
 
-The rector dry-run output appears in the "Run Rector (dry-run)" step. It contains:
+The downloaded file `rector-proposals/rector-output.txt` contains the full rector dry-run output:
 - Per-file diffs between `---------- begin diff ----------` and `----------- end diff -----------` markers
 - `Applied rules:` listing which rector rules triggered each change
 - A summary line: `N files would have been changed (dry-run) by Rector`
