@@ -52,7 +52,7 @@ After completing your own review, fetch and assess Copilot's inline PR comments.
 ```bash
 # Get all review comments on the PR
 gh api repos/{{REPOSITORY}}/pulls/{{PR_NUMBER}}/comments --paginate | \
-  jq '[.[] | select(.user.login == "copilot-pull-request-reviewer[bot]")]'
+  jq '[.[] | select(.user.login == "Copilot")]'
 ```
 
 If the above returns empty, also try fetching from reviews:
@@ -60,7 +60,7 @@ If the above returns empty, also try fetching from reviews:
 ```bash
 # Get Copilot's reviews
 gh api repos/{{REPOSITORY}}/pulls/{{PR_NUMBER}}/reviews --paginate | \
-  jq '[.[] | select(.user.login == "copilot-pull-request-reviewer[bot]")]'
+  jq '[.[] | select(.user.login == "Copilot")]'
 ```
 
 #### Assessment Process
