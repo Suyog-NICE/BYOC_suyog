@@ -68,3 +68,6 @@
 # Ignore these inside the keep folders
 *.venv
 scripts/setup/add-hosts.ps1
+
+# Generated sprint reports
+.claude/skills/detailed-current-sprint-report/sprint-reports/

@@ -1,0 +1,919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sprint Report</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:       #0f172a;
+      --navy-light: #1e293b;
+      --navy-mid:   #334155;
+      --slate:      #64748b;
+      --slate-light:#94a3b8;
+      --border:     #e2e8f0;
+      --bg:         #f1f5f9;
+      --white:      #ffffff;
+      --green:      #22c55e;
+      --green-bg:   #f0fdf4;
+      --green-bd:   #bbf7d0;
+      --amber:      #f59e0b;
+      --amber-bg:   #fffbeb;
+      --amber-bd:   #fde68a;
+      --red:        #ef4444;
+      --red-bg:     #fef2f2;
+      --red-bd:     #fecaca;
+      --blue:       #3b82f6;
+      --purple:     #8b5cf6;
+      --text:       #0f172a;
+      --text-muted: #64748b;
+      --radius:     10px;
+      --shadow:     0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.05);
+      --shadow-md:  0 4px 6px rgba(0,0,0,.07), 0 2px 4px rgba(0,0,0,.06);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── Header ── */
+    .header {
+      background: var(--navy);
+      color: #fff;
+      padding: 28px 40px 24px;
+    }
+    .header-inner {
+      max-width: 1400px;
+      margin: 0 auto;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .header h1 {
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.3px;
+      margin-bottom: 4px;
+    }
+    .header-meta {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-top: 6px;
+    }
+    .header-meta span {
+      font-size: 13px;
+      color: #94a3b8;
+    }
+    .header-meta .sep { color: #334155; }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+    }
+    .badge-detailed { background: #1e3a5f; color: #93c5fd; border: 1px solid #1d4ed8; }
+    .header-right { text-align: right; }
+    .header-right .label { font-size: 11px; color: #475569; text-transform: uppercase; letter-spacing: .5px; }
+    .header-right .sprint-dates { font-size: 13px; color: #cbd5e1; margin-top: 2px; }
+
+    /* ── Layout ── */
+    .container {
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 28px 40px 48px;
+    }
+
+    /* ── Section title ── */
+    .section-title {
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .6px;
+      color: var(--slate);
+      margin: 28px 0 12px;
+    }
+    .section-title:first-child { margin-top: 0; }
+
+    /* ── Cards grid ── */
+    .cards-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+    }
+    .cards-2 {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 16px;
+    }
+    .card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .5px;
+      color: var(--slate);
+      margin-bottom: 14px;
+    }
+
+    /* ── Progress card ── */
+    .progress-numbers {
+      font-size: 32px;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+      margin-bottom: 4px;
+    }
+    .progress-numbers span { font-size: 18px; font-weight: 500; color: var(--slate); }
+    .progress-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 14px;
+    }
+    .progress-bar-wrap {
+      background: #e2e8f0;
+      border-radius: 999px;
+      height: 10px;
+      overflow: hidden;
+      margin-bottom: 8px;
+    }
+    .progress-bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #3b82f6, #6366f1);
+      transition: width .6s ease;
+    }
+    .progress-pct {
+      font-size: 12px;
+      color: var(--slate);
+      display: flex;
+      justify-content: space-between;
+    }
+    .sp-row {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      gap: 16px;
+    }
+    .sp-stat { flex: 1; }
+    .sp-stat .val { font-size: 20px; font-weight: 700; }
+    .sp-stat .lbl { font-size: 11px; color: var(--slate); }
+    .sp-stat.done .val { color: var(--green); }
+    .sp-stat.remaining .val { color: var(--amber); }
+
+    /* ── Pace card ── */
+    .pace-card-on_track  { border-left: 4px solid var(--green); background: var(--green-bg); }
+    .pace-card-at_risk   { border-left: 4px solid var(--amber); background: var(--amber-bg); }
+    .pace-card-off_track { border-left: 4px solid var(--red);   background: var(--red-bg);   }
+    .pace-card-no_data   { border-left: 4px solid var(--slate-light); }
+
+    .pace-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 14px;
+    }
+    .pace-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 6px 0;
+      border-bottom: 1px solid rgba(0,0,0,.06);
+      font-size: 13px;
+    }
+    .pace-row:last-child { border-bottom: none; }
+    .pace-row .lbl { color: var(--slate); }
+    .pace-row .val { font-weight: 600; }
+    .sp-gap-row {
+      margin-top: 10px;
+      padding: 8px 10px;
+      border-radius: 6px;
+      background: rgba(0,0,0,.04);
+      font-size: 12px;
+      color: var(--slate);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .sp-gap-row .seg { white-space: nowrap; }
+    .sp-gap-row .sep { color: var(--slate-light); }
+    .sp-gap-row .gap-neg { color: var(--red);   font-weight: 700; }
+    .sp-gap-row .gap-pos { color: var(--green); font-weight: 700; }
+    .sp-gap-row .gap-zero{ color: var(--slate); font-weight: 700; }
+
+    /* ── Donut chart card ── */
+    .donut-wrap {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+    .donut-canvas-wrap { flex-shrink: 0; position: relative; width: 120px; height: 120px; }
+    .donut-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+    }
+    .donut-center .num { font-size: 22px; font-weight: 800; }
+    .donut-center .lbl { font-size: 10px; color: var(--slate); }
+    .donut-legend { flex: 1; display: flex; flex-direction: column; gap: 8px; }
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+    }
+    .legend-dot {
+      width: 10px; height: 10px;
+      border-radius: 3px;
+      flex-shrink: 0;
+    }
+    .legend-label { flex: 1; color: var(--text-muted); }
+    .legend-count { font-weight: 600; font-size: 13px; }
+
+    /* ── Delta row (detailed) ── */
+    .delta-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .delta-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 20px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+    .delta-icon { font-size: 26px; line-height: 1; }
+    .delta-val { font-size: 28px; font-weight: 800; line-height: 1; }
+    .delta-lbl { font-size: 12px; color: var(--slate); margin-top: 2px; }
+
+    /* ── PR throughput (detailed) ── */
+    .pr-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px 22px;
+      box-shadow: var(--shadow);
+    }
+    .pr-stats {
+      display: flex;
+      gap: 24px;
+      flex-wrap: wrap;
+      margin-bottom: 14px;
+    }
+    .pr-stat .val { font-size: 26px; font-weight: 800; line-height: 1; }
+    .pr-stat .lbl { font-size: 12px; color: var(--slate); margin-top: 2px; }
+    .pr-target-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .pr-target-badge.meeting { background: var(--green-bg); color: #15803d; border: 1px solid var(--green-bd); }
+    .pr-target-badge.below   { background: var(--red-bg);   color: #b91c1c; border: 1px solid var(--red-bd);   }
+
+    /* ── Table ── */
+    .table-wrap {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th {
+      background: #f8fafc;
+      padding: 10px 14px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: .4px;
+      color: var(--slate);
+      border-bottom: 1px solid var(--border);
+    }
+    tbody tr { border-bottom: 1px solid #f1f5f9; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #f8fafc; }
+    tbody td { padding: 10px 14px; vertical-align: middle; }
+    .td-name { font-weight: 600; }
+    .concerning-badge {
+      display: inline-block;
+      background: var(--red-bg);
+      color: var(--red);
+      border: 1px solid var(--red-bd);
+      border-radius: 999px;
+      padding: 1px 8px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .mini-bar-wrap { background: #e2e8f0; border-radius: 999px; height: 6px; width: 80px; overflow: hidden; display: inline-block; }
+    .mini-bar-fill { height: 100%; border-radius: 999px; background: linear-gradient(90deg, #3b82f6, #6366f1); }
+
+    /* ── Insights two-col ── */
+    .insights-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .insight-card {
+      background: var(--white);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .insight-header {
+      padding: 12px 16px;
+      font-size: 12px;
+      font-weight: 700;
+      border-bottom: 1px solid var(--border);
+      background: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .insight-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .insight-row:last-child { border-bottom: none; }
+    .insight-row.sev-critical { background: #fef2f2; }
+    .insight-row.sev-high     { background: #fffbeb; }
+    .insight-row.sev-medium   { background: #fefce8; }
+    .insight-row .issue-key {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      white-space: nowrap;
+      padding-top: 1px;
+    }
+    .insight-row .issue-key a { color: inherit; text-decoration: none; }
+    .insight-row .issue-key a:hover { text-decoration: underline; }
+    .insight-row .issue-info { flex: 1; min-width: 0; }
+    .insight-row .issue-summary { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .insight-row .issue-meta { font-size: 11px; color: var(--slate); margin-top: 2px; }
+    .insight-row .days-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .days-badge.crit { background: #fecaca; color: #991b1b; }
+    .days-badge.high { background: #fde68a; color: #92400e; }
+    .days-badge.med  { background: #fef08a; color: #713f12; }
+
+    /* Win rows */
+    .win-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 16px;
+      border-bottom: 1px solid #f1f5f9;
+      font-size: 13px;
+    }
+    .win-row:last-child { border-bottom: none; }
+    .win-row .win-key {
+      font-family: monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #16a34a;
+    }
+    .win-row .win-key a { color: inherit; text-decoration: none; }
+    .win-row .win-key a:hover { text-decoration: underline; }
+    .win-row .win-info { flex: 1; min-width: 0; }
+    .win-row .win-summary { font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .win-row .win-meta { font-size: 11px; color: var(--slate); margin-top: 2px; }
+    .win-row .win-speed {
+      font-size: 11px;
+      font-weight: 700;
+      background: var(--green-bg);
+      color: #15803d;
+      border: 1px solid var(--green-bd);
+      padding: 2px 7px;
+      border-radius: 999px;
+      flex-shrink: 0;
+    }
+    .empty-banner {
+      padding: 18px 16px;
+      text-align: center;
+      color: var(--slate);
+      font-size: 13px;
+    }
+
+    /* ── Footer ── */
+    .footer {
+      text-align: center;
+      padding: 24px 40px;
+      font-size: 12px;
+      color: var(--slate-light);
+      border-top: 1px solid var(--border);
+      background: var(--white);
+      margin-top: 16px;
+    }
+
+    /* ── Utilities ── */
+    .text-green { color: var(--green); }
+    .text-amber { color: var(--amber); }
+    .text-red   { color: var(--red);   }
+    .text-blue  { color: var(--blue);  }
+    .fw-600 { font-weight: 600; }
+
+    @media (max-width: 900px) {
+      .cards-3, .cards-2, .insights-grid, .delta-cards { grid-template-columns: 1fr; }
+      .container { padding: 20px 16px 40px; }
+      .header { padding: 20px 16px; }
+    }
+  </style>
+</head>
+<body>
+
+<script>
+window.__SPRINT_DATA__ = {{SPRINT_DATA_JSON}};
+</script>
+
+<script>
+(function () {
+  const D = window.__SPRINT_DATA__;
+  const m = D.metrics;
+
+  // ── Helpers ──────────────────────────────────────────────────────────────
+  function fmt(date) {
+    return new Date(date).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric' });
+  }
+  function fmtTs(iso) {
+    return new Date(iso).toLocaleString('en-GB', {
+      day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit'
+    });
+  }
+  function onTrackLabel(s) {
+    return { on_track:'✅ On Track', at_risk:'⚠️ At Risk', off_track:'🔴 Off Track', no_data:'➖ No Data' }[s] || s;
+  }
+  function sevClass(days) {
+    if (days >= 15) return 'sev-critical';
+    if (days >= 8)  return 'sev-high';
+    return 'sev-medium';
+  }
+  function daysBadgeClass(days) {
+    if (days >= 15) return 'days-badge crit';
+    if (days >= 8)  return 'days-badge high';
+    return 'days-badge med';
+  }
+  function jiraUrl(key) {
+    return `https://nice-ce-cxone-prod.atlassian.net/browse/${key}`;
+  }
+
+  // ── Build DOM ─────────────────────────────────────────────────────────────
+  document.addEventListener('DOMContentLoaded', function () {
+
+    // Header
+    document.title = `Sprint Report — ${D.team_name}`;
+    document.getElementById('hdr-team').textContent    = D.team_name;
+    document.getElementById('hdr-sprint').textContent  = D.sprint.name;
+    document.getElementById('hdr-gentime').textContent = fmtTs(D.generated_at);
+    document.getElementById('hdr-dates').textContent   = `${fmt(D.sprint.startDate)} → ${fmt(D.sprint.endDate)}`;
+
+    const detailedBadge = document.getElementById('hdr-detailed-badge');
+    if (D.detailed) {
+      detailedBadge.style.display = 'inline-flex';
+      detailedBadge.textContent   = `🔍 Detailed Mode | Delta: last ${D.days_back} day(s)`;
+    }
+
+    // ── Progress card ──
+    document.getElementById('prog-done').textContent  = m.completed_issues;
+    document.getElementById('prog-total').textContent = m.total_issues;
+    document.getElementById('prog-sub').textContent   = `${m.completed_sp} SP done of ${m.total_sp} SP`;
+    document.getElementById('prog-bar').style.width   = m.progress_pct + '%';
+    document.getElementById('prog-pct-left').textContent  = m.progress_pct + '% complete';
+    document.getElementById('prog-pct-right').textContent = (100 - m.progress_pct) + '% remaining';
+    document.getElementById('sp-done-val').textContent  = m.completed_sp;
+    document.getElementById('sp-rem-val').textContent   = m.remaining_sp;
+    document.getElementById('sp-total-val').textContent = m.total_sp;
+
+    // ── Pace card ──
+    const paceCard = document.getElementById('pace-card');
+    paceCard.className = `card pace-card-${m.on_track_status}`;
+    document.getElementById('pace-status').textContent          = onTrackLabel(m.on_track_status);
+    document.getElementById('pace-velocity').textContent        = m.daily_velocity_issues.toFixed(2) + ' issues/day';
+    document.getElementById('pace-velocity-sp').textContent     = m.total_sp > 0 ? m.daily_velocity_sp.toFixed(1) + ' SP/day' : '—';
+    document.getElementById('pace-ideal-sp').textContent        = m.total_sp > 0 ? m.ideal_daily_rate_sp.toFixed(1) + ' SP/day' : '—';
+    document.getElementById('pace-projected').textContent       = fmt(m.projected_finish);
+    document.getElementById('pace-days-elapsed').textContent    = m.days_elapsed + 'd elapsed';
+    document.getElementById('pace-days-remaining').textContent  = m.days_remaining + 'd remaining';
+
+    // SP gap row
+    const spGapRow = document.getElementById('sp-gap-row');
+    if (m.total_sp > 0) {
+      const gap = m.daily_velocity_sp - m.ideal_daily_rate_sp;
+      const gapStr = (gap >= 0 ? '+' : '−') + Math.abs(gap).toFixed(2) + ' SP/day';
+      const gapClass = gap < 0 ? 'gap-neg' : gap > 0 ? 'gap-pos' : 'gap-zero';
+      document.getElementById('pace-ideal-sp-inline').textContent  = m.ideal_daily_rate_sp.toFixed(2) + ' SP/day';
+      document.getElementById('pace-actual-sp-inline').textContent = m.daily_velocity_sp.toFixed(2) + ' SP/day';
+      const gapEl = document.getElementById('pace-gap-sp');
+      gapEl.textContent  = gapStr;
+      gapEl.className    = gapClass;
+    } else {
+      spGapRow.style.display = 'none';
+    }
+
+    // ── Donut chart ──
+    document.getElementById('donut-total').textContent = m.total_issues;
+    const legendEl = document.getElementById('donut-legend');
+    legendEl.innerHTML = '';
+    D.status_breakdown.forEach(s => {
+      legendEl.innerHTML += `
+        <div class="legend-item">
+          <span class="legend-dot" style="background:${s.color}"></span>
+          <span class="legend-label">${s.label}</span>
+          <span class="legend-count">${s.count}</span>
+        </div>`;
+    });
+    new Chart(document.getElementById('donutChart'), {
+      type: 'doughnut',
+      data: {
+        labels: D.status_breakdown.map(s => s.label),
+        datasets: [{
+          data: D.status_breakdown.map(s => s.count),
+          backgroundColor: D.status_breakdown.map(s => s.color),
+          borderWidth: 2,
+          borderColor: '#fff',
+          hoverBorderWidth: 3
+        }]
+      },
+      options: {
+        cutout: '68%',
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          label: ctx => ` ${ctx.label}: ${ctx.parsed} (${Math.round(ctx.parsed/m.total_issues*100)}%)`
+        }}},
+        animation: { animateScale: true }
+      }
+    });
+
+    // ── Delta cards (detailed only) ──
+    const deltaSection = document.getElementById('delta-section');
+    if (D.detailed && D.delta) {
+      deltaSection.style.display = '';
+      document.getElementById('delta-since').textContent       = fmt(D.delta.since);
+      document.getElementById('delta-completed').textContent   = `${D.delta.completed_count} stories → Done (${D.delta.completed_sp} SP)`;
+      document.getElementById('delta-completed-n').textContent = D.delta.completed_count;
+      document.getElementById('delta-transitions-n').textContent = D.delta.transitions_count;
+      document.getElementById('delta-scope-n').textContent     = D.delta.scope_added_count;
+    }
+
+    // ── PR throughput (detailed only) ──
+    const prSection = document.getElementById('pr-section');
+    if (D.detailed && D.pr_throughput) {
+      const pr = D.pr_throughput;
+      prSection.style.display = '';
+      document.getElementById('pr-total').textContent       = pr.sprint_total;
+      document.getElementById('pr-days').textContent        = pr.days_elapsed;
+      document.getElementById('pr-avg').textContent         = pr.avg_per_day.toFixed(1) + ' PRs/day';
+      document.getElementById('pr-target').textContent      = pr.target_per_day + ' PRs/day';
+      document.getElementById('pr-window-n').textContent    = pr.window_count;
+      document.getElementById('pr-window-days').textContent = D.days_back;
+      const badge = document.getElementById('pr-badge');
+      if (pr.meeting_target) {
+        badge.className = 'pr-target-badge meeting';
+        badge.textContent = '🟢 MEETING TARGET';
+      } else {
+        badge.className = 'pr-target-badge below';
+        badge.textContent = '🔴 BELOW TARGET';
+      }
+    }
+
+    // ── Assignee table ──
+    const atBody = document.getElementById('assignee-tbody');
+    const sorted = [...D.assignees].sort((a, b) => b.concerning - a.concerning);
+    sorted.forEach(a => {
+      const pct = a.issues > 0 ? Math.round(a.completed / a.issues * 100) : 0;
+      const concerningCell = a.concerning > 0
+        ? `<span class="concerning-badge">${a.concerning}</span>`
+        : `<span style="color:var(--slate)">—</span>`;
+      atBody.innerHTML += `
+        <tr>
+          <td class="td-name">${a.name}</td>
+          <td>${a.issues}</td>
+          <td>${a.sp}</td>
+          <td>${concerningCell}</td>
+          <td>${a.completed}</td>
+          <td>${a.sp_done}</td>
+          <td>
+            <span class="mini-bar-wrap">
+              <span class="mini-bar-fill" style="width:${pct}%"></span>
+            </span>
+            <span style="font-size:11px;color:var(--slate);margin-left:6px">${pct}%</span>
+          </td>
+        </tr>`;
+    });
+
+    // ── Concerning issues ──
+    const concernEl = document.getElementById('concerning-list');
+    if (D.concerning_issues.length === 0) {
+      concernEl.innerHTML = '<div class="empty-banner">🎉 No concerning issues</div>';
+    } else {
+      D.concerning_issues.forEach(i => {
+        concernEl.innerHTML += `
+          <div class="insight-row ${sevClass(i.days_in_status)}">
+            <span class="issue-key"><a href="${jiraUrl(i.key)}" target="_blank">${i.key}</a></span>
+            <div class="issue-info">
+              <div class="issue-summary">${i.summary}${i.blocked ? ' 🚧' : ''}</div>
+              <div class="issue-meta">${i.assignee} · ${i.status}</div>
+            </div>
+            <span class="${daysBadgeClass(i.days_in_status)}">${i.days_in_status}d</span>
+          </div>`;
+      });
+    }
+
+    // ── Wins ──
+    const winsEl = document.getElementById('wins-list');
+    if (D.wins.length === 0) {
+      winsEl.innerHTML = '<div class="empty-banner">No quick wins yet this sprint</div>';
+    } else {
+      D.wins.forEach(w => {
+        winsEl.innerHTML += `
+          <div class="win-row">
+            <span class="win-key"><a href="${jiraUrl(w.key)}" target="_blank">${w.key}</a></span>
+            <div class="win-info">
+              <div class="win-summary">${w.summary}</div>
+              <div class="win-meta">${w.assignee}</div>
+            </div>
+            <span class="win-speed">${w.days_to_done}d</span>
+          </div>`;
+      });
+    }
+
+    // ── Blocked issues ──
+    const blockedEl = document.getElementById('blocked-body');
+    if (D.blocked_issues.length === 0) {
+      document.getElementById('blocked-table').style.display = 'none';
+      document.getElementById('blocked-empty').style.display = '';
+    } else {
+      D.blocked_issues.forEach(b => {
+        blockedEl.innerHTML += `
+          <tr>
+            <td><a href="${jiraUrl(b.key)}" target="_blank" class="text-blue fw-600">${b.key}</a></td>
+            <td>${b.summary}</td>
+            <td>${b.assignee}</td>
+            <td><a href="${jiraUrl(b.blocker_key)}" target="_blank" class="text-blue fw-600">${b.blocker_key}</a></td>
+            <td>${b.blocker_summary}</td>
+            <td><span style="font-size:11px;font-weight:600;color:var(--amber)">${b.blocker_status}</span></td>
+          </tr>`;
+      });
+    }
+
+    // Footer
+    document.getElementById('footer-ts').textContent = fmtTs(D.generated_at);
+  });
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════ MARKUP ═══════════════════════════════════════════════ -->
+
+<div class="header">
+  <div class="header-inner">
+    <div>
+      <h1 id="hdr-team"></h1>
+      <div class="header-meta">
+        <span id="hdr-sprint"></span>
+        <span class="sep">·</span>
+        <span>Generated <span id="hdr-gentime"></span></span>
+        <span id="hdr-detailed-badge" class="badge badge-detailed" style="display:none"></span>
+      </div>
+    </div>
+    <div class="header-right">
+      <div class="label">Sprint Period</div>
+      <div class="sprint-dates" id="hdr-dates"></div>
+    </div>
+  </div>
+</div>
+
+<div class="container">
+
+  <!-- Summary Cards -->
+  <div class="section-title">Summary</div>
+  <div class="cards-3">
+
+    <!-- Progress -->
+    <div class="card">
+      <div class="card-title">Progress</div>
+      <div class="progress-numbers"><span id="prog-done"></span><span> / <span id="prog-total"></span> issues</span></div>
+      <div class="progress-sub" id="prog-sub"></div>
+      <div class="progress-bar-wrap"><div class="progress-bar-fill" id="prog-bar" style="width:0%"></div></div>
+      <div class="progress-pct"><span id="prog-pct-left"></span><span id="prog-pct-right"></span></div>
+      <div class="sp-row">
+        <div class="sp-stat done">
+          <div class="val" id="sp-done-val"></div>
+          <div class="lbl">SP Done</div>
+        </div>
+        <div class="sp-stat remaining">
+          <div class="val" id="sp-rem-val"></div>
+          <div class="lbl">SP Remaining</div>
+        </div>
+        <div class="sp-stat">
+          <div class="val" id="sp-total-val"></div>
+          <div class="lbl">SP Total</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pace & Prediction -->
+    <div class="card" id="pace-card">
+      <div class="card-title">Pace &amp; Prediction</div>
+      <div class="pace-status" id="pace-status"></div>
+      <div class="pace-row">
+        <span class="lbl">Velocity</span>
+        <span class="val" id="pace-velocity"></span>
+      </div>
+      <div class="pace-row">
+        <span class="lbl">SP Velocity</span>
+        <span class="val" id="pace-velocity-sp"></span>
+      </div>
+      <div class="pace-row">
+        <span class="lbl">Ideal SP Rate</span>
+        <span class="val" id="pace-ideal-sp"></span>
+      </div>
+      <div class="pace-row">
+        <span class="lbl">Projected Finish</span>
+        <span class="val" id="pace-projected"></span>
+      </div>
+      <div class="pace-row" style="border:none;margin-top:4px;justify-content:flex-start;gap:14px">
+        <span style="font-size:12px;color:var(--slate)" id="pace-days-elapsed"></span>
+        <span style="color:var(--slate-light)">·</span>
+        <span style="font-size:12px;color:var(--slate)" id="pace-days-remaining"></span>
+      </div>
+      <div class="sp-gap-row" id="sp-gap-row">
+        <span class="seg">Ideal: <strong id="pace-ideal-sp-inline"></strong></span>
+        <span class="sep">·</span>
+        <span class="seg">Actual: <strong id="pace-actual-sp-inline"></strong></span>
+        <span class="sep">·</span>
+        <span class="seg">Gap: <strong id="pace-gap-sp"></strong></span>
+      </div>
+    </div>
+
+    <!-- Status Breakdown -->
+    <div class="card">
+      <div class="card-title">Status Breakdown</div>
+      <div class="donut-wrap">
+        <div class="donut-canvas-wrap">
+          <canvas id="donutChart" width="120" height="120"></canvas>
+          <div class="donut-center">
+            <span class="num" id="donut-total"></span>
+            <span class="lbl">issues</span>
+          </div>
+        </div>
+        <div class="donut-legend" id="donut-legend"></div>
+      </div>
+    </div>
+
+  </div><!-- /cards-3 -->
+
+  <!-- Delta (detailed only) -->
+  <div id="delta-section" style="display:none">
+    <div class="section-title">Delta — Last <span id="delta-since"></span></div>
+    <div class="delta-cards">
+      <div class="delta-card">
+        <div class="delta-icon">✅</div>
+        <div>
+          <div class="delta-val" id="delta-completed-n"></div>
+          <div class="delta-lbl" id="delta-completed"></div>
+        </div>
+      </div>
+      <div class="delta-card">
+        <div class="delta-icon">🔄</div>
+        <div>
+          <div class="delta-val" id="delta-transitions-n"></div>
+          <div class="delta-lbl">Stories changed status</div>
+        </div>
+      </div>
+      <div class="delta-card">
+        <div class="delta-icon">➕</div>
+        <div>
+          <div class="delta-val" id="delta-scope-n"></div>
+          <div class="delta-lbl">New stories added mid-sprint</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PR Throughput (detailed only) -->
+  <div id="pr-section" style="display:none">
+    <div class="section-title">PR Throughput</div>
+    <div class="pr-card">
+      <div class="pr-stats">
+        <div class="pr-stat">
+          <div class="val" id="pr-total"></div>
+          <div class="lbl">PRs merged this sprint (<span id="pr-days"></span> days)</div>
+        </div>
+        <div class="pr-stat">
+          <div class="val" id="pr-avg"></div>
+          <div class="lbl">Daily average</div>
+        </div>
+        <div class="pr-stat">
+          <div class="val" id="pr-target"></div>
+          <div class="lbl">Target (1 PR/person/day)</div>
+        </div>
+        <div class="pr-stat">
+          <div class="val" id="pr-window-n"></div>
+          <div class="lbl">PRs in last <span id="pr-window-days"></span>d window</div>
+        </div>
+      </div>
+      <span class="pr-target-badge" id="pr-badge"></span>
+    </div>
+  </div>
+
+  <!-- Assignees -->
+  <div class="section-title">Team Breakdown</div>
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Assignee</th>
+          <th>Issues</th>
+          <th>SP</th>
+          <th>Concerning</th>
+          <th>Completed</th>
+          <th>SP Done</th>
+          <th>Progress</th>
+        </tr>
+      </thead>
+      <tbody id="assignee-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Insights -->
+  <div class="section-title">Sprint Insights</div>
+  <div class="insights-grid">
+    <div class="insight-card">
+      <div class="insight-header">
+        <span>⚠️ Concerning  <span style="font-weight:400;color:var(--slate)">(≥5 days in status)</span></span>
+      </div>
+      <div id="concerning-list"></div>
+    </div>
+    <div class="insight-card">
+      <div class="insight-header">
+        <span>🏆 Quick Wins  <span style="font-weight:400;color:var(--slate)">(In Progress → Done ≤ 5 days)</span></span>
+      </div>
+      <div id="wins-list"></div>
+    </div>
+  </div>
+
+  <!-- Blocked -->
+  <div class="section-title">Blocked Issues</div>
+  <div class="table-wrap">
+    <div id="blocked-empty" style="display:none" class="empty-banner">✅ No blocked issues</div>
+    <table id="blocked-table">
+      <thead>
+        <tr>
+          <th>Issue</th>
+          <th>Summary</th>
+          <th>Assignee</th>
+          <th>Blocker</th>
+          <th>Blocker Summary</th>
+          <th>Blocker Status</th>
+        </tr>
+      </thead>
+      <tbody id="blocked-body"></tbody>
+    </table>
+  </div>
+
+</div><!-- /container -->
+
+<div class="footer">
+  Generated by Claude · <span id="footer-ts"></span>
+</div>
+
+</body>
+</html>
