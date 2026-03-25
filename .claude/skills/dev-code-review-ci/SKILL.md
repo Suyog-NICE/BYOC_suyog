@@ -120,10 +120,34 @@ For each Copilot comment, read the referenced code and assess:
 
 Record for each comment:
 - `id` (for `in_reply_to` when posting thread reply)
+- `path` and `line` (for deduplication with own findings)
 - Assessment category + reasoning
 - Reply body text
 
 If no Copilot comments found, skip to Phase 4.
+
+### Deduplicate with Own Findings
+
+**CRITICAL**: After assessing Copilot comments, check if any of your own Phase 2 findings target the same `path:line` as a Copilot comment. If so:
+1. **Merge** your finding into the Copilot thread reply — include your severity badge, your comment, AND the Copilot assessment in one reply
+2. **Remove** that finding from the standalone inline comments list (Phase 4b)
+
+This prevents posting two separate comments on the same line — one as a Copilot thread reply and another as a standalone inline comment.
+
+Example merged reply:
+```
+**Assessment: :white_check_mark: Relevant**
+
+Copilot correctly identified the type coercion issue here.
+
+---
+
+:yellow_circle: **Should Fix** — `(string)` cast silently coerces non-string inputs
+
+The cast was added to satisfy PHPStan, but a better fix would be to validate `is_string($searchInput)` first.
+
+_— DX Claude Code Review_
+```
 
 ---
 
@@ -153,7 +177,11 @@ jq -n \
 
 ### 4b. Own Review (Inline Comments + Verdict)
 
-Post the review using the PR reviews API. Comment bodies with code blocks MUST use `--rawfile` to avoid shell escaping issues.
+Post **one single review** via the PR reviews API. The review body serves as the summary — do NOT post a separate summary comment.
+
+**IMPORTANT**: Only include inline comments for findings that were NOT already merged into Copilot thread replies (Phase 3 deduplication).
+
+Comment bodies with code blocks MUST use `--rawfile` to avoid shell escaping issues.
 
 ```bash
 # Write bodies to temp files for safe escaping
@@ -167,10 +195,15 @@ cat > /tmp/review-body.txt << 'EOF'
 **Verdict: REQUEST_CHANGES**
 
 Findings: X Must Fix · Y Should Fix · Z Optional
+Copilot Assessment: A of B comments relevant, C not relevant, D partially relevant
 
 Alignment:
 - PR title matches implementation: YES
 - PR description covers changes: YES
+
+<one-sentence overall assessment>
+
+_Autonomous adversarial review by DX Claude._
 EOF
 
 jq -n \
@@ -192,29 +225,12 @@ If no inline comments (APPROVE), omit the `comments` field:
 ```bash
 jq -n \
   --arg event "APPROVE" \
-  --arg body  "## DX Claude Code Review\n\n**Verdict: APPROVE**\n\nNo issues found. Implementation matches requirements." \
+  --rawfile body /tmp/review-body.txt \
   '{event: $event, body: $body}' \
 | gh api repos/<REPOSITORY>/pulls/<PR_NUMBER>/reviews --method POST --input -
 ```
 
-### 4c. Summary Comment
-
-Post a final PR comment summarizing the full review:
-
-```bash
-cat > /tmp/summary.txt << 'SUMMARY_EOF'
-### :robot: DX Claude Code Review — Summary
-
-**Own Review:** <VERDICT> — X Must Fix · Y Should Fix · Z Optional
-**Copilot Assessment:** A of B comments relevant, C not relevant, D partially relevant
-
-<one-sentence overall assessment>
-
-_Autonomous adversarial review by DX Claude._
-SUMMARY_EOF
-
-gh pr comment <PR_NUMBER> --repo <REPOSITORY> --body "$(cat /tmp/summary.txt)"
-```
+**Do NOT post a separate summary comment.** The review body IS the summary. Everything — verdict, finding counts, Copilot assessment stats, alignment check — goes in the review body.
 
 ---
 
