@@ -120,6 +120,8 @@ platform-php-upgrade/upgrade-order-widen.json
 !dev-fix-pr-comments/**
 !dev-code-review/
 !dev-code-review/**
+!dev-code-review-ci/
+!dev-code-review-ci/**
 !detailed-current-sprint-report/
 !detailed-current-sprint-report/**
 !trc-analysis/

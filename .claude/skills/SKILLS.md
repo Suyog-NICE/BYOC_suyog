@@ -77,6 +77,7 @@ Instructions from repository-specific skills have greater weight than global ski
 
 ### GitHub & Code Review
 - **[dev-code-review](dev-code-review/SKILL.md)**: Adversarial two-pass code review — Pass 1 reviews adversarially (correctness, security, guidelines, design), Pass 2 validates/challenges each finding. Surviving findings are categorized MUST_FIX / SHOULD_FIX / OPTIONAL, confirmed with user, then posted as inline GitHub comments and a final verdict.
+- **[dev-code-review-ci](dev-code-review-ci/SKILL.md)**: Autonomous CI variant of dev-code-review for GitHub Actions — same adversarial two-pass methodology but fully autonomous (no confirmations), includes Copilot comment assessment with thread replies, and posts everything at the end (inline review + Copilot replies + summary).
 - **[dev-fix-pr-comments](dev-fix-pr-comments/SKILL.md)**: Read unresolved PR review comments, classify each as code-fix or reply-only, present an action plan for approval, fix code inline, show diff for review, commit, and reply to all threads.
 - **[github-pr-comment-analysis](github-pr-comment-analysis/SKILL.md)**: Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage.
 - **[github-issue-comments-reading](github-issue-comments-reading/SKILL.md)**: Read and analyze GitHub issue comments using authenticated GitHub CLI API access for interactive patterns, comment monitoring, and issue analysis.
