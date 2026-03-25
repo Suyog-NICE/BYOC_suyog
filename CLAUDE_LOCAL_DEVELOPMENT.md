@@ -27,6 +27,12 @@ You work in repos directly: `dx-claude/repos/<repo-name>`
 
 If you are started by SUPERVISOR as a task worker, you will be told explicitly in your initial prompt. In that case, you must also read and follow the instructions in `CLAUDE_TASK_WORKER.md`, which contains task-directory-specific rules for worktrees, STATUS.md management, and directory navigation patterns.
 
+## Skills
+
+**BEFORE starting any implementation work**, search for relevant skills using the `Skill` tool's built-in search. Skills are available as tools and can be discovered without reading any files — use tool search with keywords derived from the task context.
+
+Skills generally encode the best practices for the given task — always prefer using an existing skill over reinventing the wheel.
+
 ## Repository Instructions
 
 When working in a repository, you may look into `<repository>/.github/instructions` directory (if it exists, you can check with `ls -la <repository>/.github/instructions || true`) to see if there are any relevant instructions that you could use. These instructions would be applicable only to the work that you do in that repository.
