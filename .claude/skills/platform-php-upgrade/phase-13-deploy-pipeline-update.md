@@ -1,12 +1,14 @@
-### Phase 6: Deploy Pipeline Update
+## Phase 13: Deploy Pipeline Update
 
 > Switch production Docker images to PHP_TARGET across all environments.
 
-**Prerequisites**: Phase 5B must be complete — `phpVersions` in `infra-ci` must already include PHP_TARGET so that Docker images tagged with the new version are being built and pushed to ECR.
+**Execution**: Run this phase in **1 subagent**. It creates the pinning PR (Step 1), then all per-environment draft PRs (Step 2), then the cleanup PR (Step 3). The orchestrator coordinates merge timing with DevOps between each environment rollout.
 
-**⚠️ IMPORTANT**: This phase produces draft PRs for `infra-ansible`. Every PR must be reviewed, merged, and deployed **in coordination with DevOps**. Do not merge any of these PRs without DevOps approval.
+**Prerequisites**: Phase 12 must be complete — `phpVersions` in `infra-ci` must already include PHP_TARGET so that Docker images tagged with the new version are being built and pushed to ECR.
 
-#### What changes
+**IMPORTANT**: This phase produces draft PRs for `infra-ansible`. Every PR must be reviewed, merged, and deployed **in coordination with DevOps**. Do not merge any of these PRs without DevOps approval.
+
+### What changes
 
 Platform-backend's production Docker image is selected by the `engager_backend_php_version` Ansible variable. It controls the image tag that ECS pulls:
 
@@ -21,7 +23,7 @@ This variable is defined as a role default in two files:
 
 Environments can override it in their `site.engager.yml` group_vars. Currently, most environments inherit the role default silently.
 
-#### Step 1 — Pin all environments explicitly
+### Step 1 — Pin all environments explicitly
 
 Before changing any version, create a **single PR** that adds `engager_backend_php_version: 'PHP_SOURCE_DASHED'` (e.g. `'8-2'`) to every environment's `site.engager.yml` that doesn't already have an explicit override. This no-op change prevents a future role default change from accidentally flipping all environments at once.
 
@@ -49,7 +51,7 @@ mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ansible",
 
 Present this PR to the user and DevOps for review. Wait for it to be merged before proceeding.
 
-#### Step 2 — Create per-environment upgrade PRs
+### Step 2 — Create per-environment upgrade PRs
 
 Create a **separate draft PR per environment** (or per rollout group if DevOps prefers), each changing `engager_backend_php_version` from the current version to the PHP_TARGET version (e.g. `'8-2'` → `'8-4'`). Use the dash-separated format that matches the Docker tag convention. For each environment, read the file via GitHub MCP, apply the version change, and create a draft PR:
 
@@ -111,14 +113,14 @@ Present the following rollout table to the user. The order follows the standard 
 - Allow sufficient soak time between lower and production environments
 - FedRAMP requires additional compliance approval beyond standard DevOps sign-off
 
-#### Step 3 — Update role defaults and clean up
+### Step 3 — Update role defaults and clean up
 
 Once **all environments** are successfully running on PHP_TARGET:
 
 1. Update the role defaults to match:
    - `roles/be_platform_backend/defaults/main/containers.yml` → `engager_backend_php_version: 'PHP_TARGET_DASHED'`
    - `roles/be_platform_backend_visitors/defaults/main/main.yml` → `engager_backend_php_version: 'PHP_TARGET_DASHED'`
-2. Remove the per-environment overrides added in Step 6A (they now match the default)
+2. Remove the per-environment overrides added in Step 1 (they now match the default)
 3. Remove the old PHP version from `phpVersions` in `infra-ci` if it hasn't been removed already
 
 Read all affected files via GitHub MCP, collect the changes, and push as a single commit:
@@ -138,4 +140,4 @@ mcp__github__create_pull_request(owner="BrandEmbassy", repo="infra-ansible",
 
 This cleanup PR is a no-op (all environments are already on the new version) but keeps the configuration clean.
 
-This phase is considered **finished** once the cleanup PR is merged and all environments are running on PHP_TARGET with clean configuration.
+**Completion:** The cleanup PR is merged and all environments are running on PHP_TARGET with clean configuration.
