@@ -7,6 +7,8 @@ allowed-tools: "Bash(cat:*),Bash(echo:*),Bash(find:*),Bash(grep:*),Bash(git diff
 
 # Dev Code Review — CI (Autonomous)
 
+> **Sync note:** The two-pass adversarial review logic (Phase 2) mirrors `dev-code-review`. If you update the review criteria, severity definitions, or challenge rules there, apply the same changes here too.
+
 Autonomous adversarial code review for GitHub Actions. Combines two-pass adversarial review with Copilot comment assessment. Posts everything at the end — no announcements, no confirmations.
 
 **This skill runs fully autonomously. NEVER use `AskUserQuestion`.**

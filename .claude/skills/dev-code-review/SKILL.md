@@ -7,6 +7,8 @@ allowed-tools: "AskUserQuestion, Bash(gh api:*), Bash(gh pr:*), Bash(jq:*), Read
 
 # Dev Code Review
 
+> **Sync note:** The two-pass adversarial review logic (Phase 2) mirrors `dev-code-review-ci`. If you update the review criteria, severity definitions, or challenge rules here, apply the same changes there too.
+
 **Adversarial two-pass review** with human confirmation before posting.
 
 ---
