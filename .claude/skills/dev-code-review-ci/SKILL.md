@@ -66,7 +66,19 @@ gh api repos/<REPOSITORY>/pulls/<PR_NUMBER>/reviews --paginate | \
      --method PUT -f message="Superseded by updated review" -f event="DISMISS"
    ```
 
-6. **Set re-review context flags**:
+6. **Read ALL comments on the PR** — for full context, not just DX Claude's:
+   ```bash
+   gh api repos/<REPOSITORY>/pulls/<PR_NUMBER>/comments --paginate | \
+     jq '[.[] | {id, user: .user.login, path, line, body, in_reply_to_id, created_at}]'
+   ```
+   Also read issue-level comments:
+   ```bash
+   gh api repos/<REPOSITORY>/issues/<PR_NUMBER>/comments --paginate | \
+     jq '[.[] | {id, user: .user.login, body, created_at}]'
+   ```
+   This gives you the full conversation context — author responses, reviewer discussions, resolved/unresolved threads. Use this to understand what has already been discussed and avoid re-raising addressed topics.
+
+7. **Set re-review context flags**:
    - `IS_RERUN=true`
    - `DELTA_COMMITS` — list of new commit SHAs
    - `DELTA_FILES` — files changed since last review
@@ -89,6 +101,18 @@ gh pr diff <PR_NUMBER> --repo <REPOSITORY>
 
 If a JIRA ticket ID is present (e.g. `DE-12345`), note it for context but do not fetch it.
 
+**Always read ALL comments on the PR** for full conversational context — reviewer discussions, author responses, resolved threads. This informs your review even on first run:
+
+```bash
+# All inline review comments (from all users)
+gh api repos/<REPOSITORY>/pulls/<PR_NUMBER>/comments --paginate | \
+  jq '[.[] | {id, user: .user.login, path, line, body, in_reply_to_id, created_at}]'
+
+# All issue-level comments (general PR discussion)
+gh api repos/<REPOSITORY>/issues/<PR_NUMBER>/comments --paginate | \
+  jq '[.[] | {id, user: .user.login, body, created_at}]'
+```
+
 Read repository guidelines (use `mcp__github__get_file_contents` if repo not checked out locally):
 - `CLAUDE.md`
 - `.github/instructions/` — read every `.md` file
@@ -101,12 +125,16 @@ Read repository guidelines (use `mcp__github__get_file_contents` if repo not che
 
 ### Review Scope (Re-review Awareness)
 
-**If `IS_RERUN=true`**: Review the full diff as normal, but **pay special attention to `DELTA_FILES`** — code that changed since the last review. When listing findings:
-- For findings on lines that existed in the previous review AND are in `PREVIOUS_FINDINGS`, mark them as `RECURRING` — the author did not address them
-- For findings on lines in `DELTA_FILES`, these are fresh issues in new code
-- For findings on unchanged lines not in `PREVIOUS_FINDINGS`, these are newly identified issues
+**If `IS_RERUN=true`**:
 
-This distinction goes into the review body (Phase 4) so the author knows what's new vs. what was already flagged.
+**CRITICAL — Do NOT repeat previous findings.** The purpose of a re-review is to catch NEW issues, not to restate what was already said. The author can still see the previous review.
+
+- **If no new commits since last review**: Post a short comment saying "No changes since last review — previous findings still apply" and STOP. Do not re-review.
+- **If there are new commits**: Review the delta diff (changes since last review). Do NOT re-review unchanged code.
+- **NEVER re-post a finding verbatim that was already in `PREVIOUS_FINDINGS`** — the author can still see the previous review.
+- **DO flag previous findings that still persist** — if a `PREVIOUS_FINDINGS` issue was in code that was modified by the new commits but the issue was NOT addressed, mention it briefly (e.g., "Previous finding on `src/Foo.php:42` still applies after changes — [original concern]"). This is important so the author knows their changes didn't resolve it.
+- **NEVER re-assess Copilot comments that already have a DX Claude reply** (Phase 3 handles this filtering).
+- Only post NEW findings for genuinely new issues, plus brief callouts for unresolved previous findings in changed code.
 
 ### Pass 1 — Adversarial Review
 
