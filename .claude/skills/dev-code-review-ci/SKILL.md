@@ -251,8 +251,6 @@ Copilot correctly identified the type coercion issue here.
 :yellow_circle: **Should Fix** — `(string)` cast silently coerces non-string inputs
 
 The cast was added to satisfy PHPStan, but a better fix would be to validate `is_string($searchInput)` first.
-
-_— DX Claude Code Review_
 ```
 
 ---
@@ -312,8 +310,6 @@ cat > /tmp/copilot-reply-N.txt << 'REPLY_EOF'
 **Assessment: :white_check_mark: Relevant** (or :x: Not relevant / :warning: Partially relevant)
 
 <reasoning — 1-3 sentences explaining why>
-
-_— DX Claude Code Review_
 REPLY_EOF
 
 jq -n \
@@ -443,4 +439,5 @@ _Please check the GitHub Actions logs for details._"
 - Pass 1 should be adversarial — surface real issues, no politeness passes
 - Pass 2 should protect the author — challenge weak or unfair comments aggressively
 - Never post INVALID findings
+- **No signatures on comments** — do not add "— DX Claude Code Review" or similar signatures to inline comments or Copilot thread replies. It's obvious who posted them from the GitHub avatar. The only footer allowed is the re-run instruction in the review body.
 - All `--rawfile` for comment bodies containing code blocks, `!`, `$`, or backslashes
