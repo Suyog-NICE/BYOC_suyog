@@ -142,14 +142,14 @@ GITCONFIG_EOF
 # Copy user.name from main user's gitconfig
 MAIN_USER_NAME="$(sudo -u "$MAIN_USER" git config --global user.name 2>/dev/null || true)"
 if [ -n "$MAIN_USER_NAME" ]; then
-    sudo -u "$CLAUDE_USER" git config --global user.name "$MAIN_USER_NAME"
+    sudo -u "$CLAUDE_USER" git -C /tmp config --global user.name "$MAIN_USER_NAME"
     echo "  ✓ Copied user.name: $MAIN_USER_NAME"
 fi
 
 # Copy user.email from main user's gitconfig
 MAIN_USER_EMAIL="$(sudo -u "$MAIN_USER" git config --global user.email 2>/dev/null || true)"
 if [ -n "$MAIN_USER_EMAIL" ]; then
-    sudo -u "$CLAUDE_USER" git config --global user.email "$MAIN_USER_EMAIL"
+    sudo -u "$CLAUDE_USER" git -C /tmp config --global user.email "$MAIN_USER_EMAIL"
     echo "  ✓ Copied user.email: $MAIN_USER_EMAIL"
 fi
 
@@ -159,7 +159,7 @@ while IFS= read -r line; do
     if [ -n "$line" ]; then
         key="$(echo "$line" | cut -d' ' -f1)"
         value="$(echo "$line" | cut -d' ' -f2-)"
-        sudo -u "$CLAUDE_USER" git config --global "$key" "$value"
+        sudo -u "$CLAUDE_USER" git -C /tmp config --global "$key" "$value"
         echo "  ✓ Copied $key"
     fi
 done < <(sudo -u "$MAIN_USER" git config --global --get-regexp '^credential\.' 2>/dev/null || true)
@@ -170,7 +170,7 @@ if [ -n "$MAIN_EXCLUDES" ]; then
     # Expand ~ to main user's home
     MAIN_EXCLUDES="${MAIN_EXCLUDES/#\~/$EXPECTED_HOME}"
     if [ -r "$MAIN_EXCLUDES" ]; then
-        sudo -u "$CLAUDE_USER" git config --global core.excludesfile "$MAIN_EXCLUDES"
+        sudo -u "$CLAUDE_USER" git -C /tmp config --global core.excludesfile "$MAIN_EXCLUDES"
         echo "  ✓ Copied core.excludesfile: $MAIN_EXCLUDES"
     else
         echo "  ⚠️  core.excludesfile ($MAIN_EXCLUDES) not readable, skipping"
@@ -180,6 +180,53 @@ fi
 # Ensure ownership is correct
 chown "$CLAUDE_USER:$CLAUDE_GROUP" "$CLAUDE_GITCONFIG"
 echo "✓ Git configured for $CLAUDE_USER"
+
+# Step 2.6: Configure gh CLI access for claude-code user
+echo ""
+echo "Step 2.6: Configuring gh CLI for $CLAUDE_USER"
+echo "----------------------------------------------"
+
+GH_CONFIG_DIR="$EXPECTED_HOME/.config/gh"
+CLAUDE_GH_SYMLINK="/home/$CLAUDE_USER/.config/gh"
+
+if [ ! -d "$GH_CONFIG_DIR" ]; then
+    echo "  ⚠️  gh CLI config not found at $GH_CONFIG_DIR — skipping"
+    echo "     Run 'gh auth login' first, then rerun this script"
+else
+    # Grant claude-code read+traverse access to gh config directory and files
+    setfacl -m "u:${CLAUDE_USER}:r-x" "$GH_CONFIG_DIR"
+    echo "  ✓ ACL set on $GH_CONFIG_DIR"
+
+    for gh_file in "$GH_CONFIG_DIR"/*.yml; do
+        [ -f "$gh_file" ] || continue
+        setfacl -m "u:${CLAUDE_USER}:r--" "$gh_file"
+        echo "  ✓ ACL set on $gh_file"
+    done
+
+    # Create /home/claude-code/.config/ if it doesn't exist
+    CLAUDE_CONFIG_DIR="/home/$CLAUDE_USER/.config"
+    if [ ! -d "$CLAUDE_CONFIG_DIR" ]; then
+        mkdir -p "$CLAUDE_CONFIG_DIR"
+        chown "$CLAUDE_USER:$CLAUDE_GROUP" "$CLAUDE_CONFIG_DIR"
+        echo "  ✓ Created $CLAUDE_CONFIG_DIR"
+    fi
+
+    # Remove existing symlink or directory if present
+    if [ -L "$CLAUDE_GH_SYMLINK" ]; then
+        rm -f "$CLAUDE_GH_SYMLINK"
+        echo "  ✓ Removed old symlink $CLAUDE_GH_SYMLINK"
+    elif [ -d "$CLAUDE_GH_SYMLINK" ]; then
+        echo "  ⚠️  $CLAUDE_GH_SYMLINK is a real directory — skipping symlink creation"
+        echo "     Remove it manually if you want gh CLI access via symlink"
+        gh_symlink_skipped=true
+    fi
+
+    if [ "${gh_symlink_skipped:-false}" = false ]; then
+        ln -s "$GH_CONFIG_DIR" "$CLAUDE_GH_SYMLINK"
+        echo "  ✓ Symlink created: $CLAUDE_GH_SYMLINK -> $GH_CONFIG_DIR"
+        echo "✓ gh CLI configured for $CLAUDE_USER"
+    fi
+fi
 
 # Step 3: Apply ACLs using dynamically generated bidirectional entries
 echo ""

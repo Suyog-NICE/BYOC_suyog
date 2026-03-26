@@ -94,9 +94,38 @@ else
     echo "  ⚠️  No ACL config file, skipping directory cleanup"
 fi
 
-# Step 1.5: Handle claude-code gitconfig
+# Step 1.5: Remove gh CLI symlink and ACLs
 echo ""
-echo "Step 1.5: Checking $CLAUDE_USER gitconfig"
+echo "Step 1.5: Removing gh CLI access for $CLAUDE_USER"
+echo "--------------------------------------------------"
+
+EXPECTED_HOME="$(eval echo ~${MAIN_USER})"
+GH_CONFIG_DIR="$EXPECTED_HOME/.config/gh"
+CLAUDE_GH_SYMLINK="/home/$CLAUDE_USER/.config/gh"
+
+# Remove symlink
+if [ -L "$CLAUDE_GH_SYMLINK" ]; then
+    rm -f "$CLAUDE_GH_SYMLINK"
+    echo "  ✓ Removed symlink $CLAUDE_GH_SYMLINK"
+else
+    echo "  ✓ No gh CLI symlink found"
+fi
+
+# Remove ACLs from gh config directory and files
+if [ -d "$GH_CONFIG_DIR" ]; then
+    setfacl -x "u:${CLAUDE_USER}" "$GH_CONFIG_DIR" 2>/dev/null || true
+    for gh_file in "$GH_CONFIG_DIR"/*.yml; do
+        [ -f "$gh_file" ] || continue
+        setfacl -x "u:${CLAUDE_USER}" "$gh_file" 2>/dev/null || true
+    done
+    echo "  ✓ Removed ACLs from $GH_CONFIG_DIR"
+else
+    echo "  ✓ gh config dir not found, skipping ACL removal"
+fi
+
+# Step 1.6: Handle claude-code gitconfig
+echo ""
+echo "Step 1.6: Checking $CLAUDE_USER gitconfig"
 echo "------------------------------------------"
 
 CLAUDE_GITCONFIG="/home/$CLAUDE_USER/.gitconfig"
@@ -277,6 +306,7 @@ echo "=================================================="
 echo ""
 echo "What was done:"
 echo "  - ACLs removed from configured directories (including bidirectional entries)"
+echo "  - gh CLI symlink and ACLs removed"
 echo "  - $MAIN_USER removed from $CLAUDE_GROUP group"
 
 if id "$CLAUDE_USER" &>/dev/null; then

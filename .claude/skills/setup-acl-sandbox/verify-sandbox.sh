@@ -135,6 +135,50 @@ fi
 
 log ""
 
+# ─── Check 2.5: gh CLI access ───
+
+log "Check 2.5: gh CLI access"
+log "------------------------"
+
+GH_CONFIG_DIR="/home/$MAIN_USER/.config/gh"
+CLAUDE_GH_SYMLINK="/home/$CLAUDE_USER/.config/gh"
+
+if [ ! -d "$GH_CONFIG_DIR" ]; then
+    warn "gh CLI config not found at $GH_CONFIG_DIR (run 'gh auth login' first)"
+else
+    # Check ACL on directory
+    if getfacl "$GH_CONFIG_DIR" 2>/dev/null | grep -q "user:${CLAUDE_USER}:r-x"; then
+        pass "ACL r-x on $GH_CONFIG_DIR"
+    else
+        fail "ACL r-x NOT set on $GH_CONFIG_DIR (claude-code cannot enter gh config dir)"
+    fi
+
+    # Check ACL on hosts.yml
+    if [ -f "$GH_CONFIG_DIR/hosts.yml" ]; then
+        if getfacl "$GH_CONFIG_DIR/hosts.yml" 2>/dev/null | grep -q "user:${CLAUDE_USER}:r--"; then
+            pass "ACL r-- on hosts.yml"
+        else
+            fail "ACL r-- NOT set on hosts.yml (claude-code cannot read gh token)"
+        fi
+    else
+        warn "hosts.yml not found — gh auth login may not have been run"
+    fi
+
+    # Check symlink
+    if [ -L "$CLAUDE_GH_SYMLINK" ]; then
+        SYMLINK_TARGET=$(readlink "$CLAUDE_GH_SYMLINK")
+        if [ "$SYMLINK_TARGET" = "$GH_CONFIG_DIR" ]; then
+            pass "Symlink $CLAUDE_GH_SYMLINK -> $GH_CONFIG_DIR"
+        else
+            fail "Symlink $CLAUDE_GH_SYMLINK points to wrong target: $SYMLINK_TARGET (expected $GH_CONFIG_DIR)"
+        fi
+    else
+        fail "Symlink $CLAUDE_GH_SYMLINK does not exist"
+    fi
+fi
+
+log ""
+
 # ─── Check 3: Bidirectional ACLs ───
 
 log "Check 3: Bidirectional ACLs"

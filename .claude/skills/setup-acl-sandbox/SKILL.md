@@ -200,6 +200,33 @@ ACLs (extra layer):
 
 **Result:** Both you AND claude-code can access files, regardless of who created them.
 
+## gh CLI Configuration
+
+The setup script (Step 2.6) automatically grants `claude-code` read access to your gh CLI config so that `gh` commands work without a separate login.
+
+**What it does:**
+1. Sets ACL `r-x` on `~/.config/gh/` so `claude-code` can enter the directory
+2. Sets ACL `r--` on `~/.config/gh/*.yml` (including `hosts.yml` with the OAuth token)
+3. Creates a symlink `/home/claude-code/.config/gh` → `~/.config/gh/`
+
+**Result:** `gh auth status` works as `claude-code` and authenticates as your GitHub account.
+
+**Prerequisite:** You must be logged in via `gh auth login` before running setup. If gh config doesn't exist yet, Step 2.6 is skipped with a warning — run setup again after logging in.
+
+**Verification:**
+```bash
+sudo -u claude-code gh auth status
+# Should show: Logged in to github.com account <your-username>
+```
+
+**Manual setup** (if you need to add gh CLI access after initial setup):
+```bash
+setfacl -m u:claude-code:r-x ~/.config/gh/
+setfacl -m u:claude-code:r-- ~/.config/gh/hosts.yml
+setfacl -m u:claude-code:r-- ~/.config/gh/config.yml
+ln -s ~/.config/gh /home/claude-code/.config/gh
+```
+
 ## Git Configuration
 
 The setup script creates a **real** `.gitconfig` for the `claude-code` user (not a symlink). This solves two problems:
