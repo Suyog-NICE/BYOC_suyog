@@ -1,5 +1,6 @@
 import axios, { AxiosError, AxiosInstance } from 'axios';
 import https from 'https';
+import { randomUUID } from 'crypto';
 import { generateJwtToken, getApiBaseUrl } from './auth';
 
 export interface KnowledgeEntry {
@@ -16,6 +17,7 @@ export interface KnowledgeEntry {
   repository?: string;
   expiresAt?: string;
   isVerified?: boolean;
+  isVerifiedUntil?: string | null;
   verifiedBy?: string;
   verifiedAt?: string;
   rejectedBy?: string;
@@ -325,13 +327,20 @@ export class KnowledgeBaseApi {
   /**
    * Verify a knowledge entry
    */
-  async verify(id: string): Promise<KnowledgeEntry> {
+  async verify(id: string, collection: string = 'learnings', isVerifiedUntil?: string): Promise<KnowledgeEntry> {
     try {
-      const response = await this.client.put<KnowledgeEntry>(
-        `/knowledge/${id}/verification`,
-        {}
+      // Use +00:00 timezone format (not Z) and no milliseconds — API requires this exact format
+      const expiryDate = new Date(Date.now() + 365 * 24 * 3600 * 1000);
+      const defaultExpiry = expiryDate.toISOString().replace(/\.\d{3}Z$/, '+00:00');
+      const response = await this.client.put<any>(
+        `/knowledge/${collection}/verification`,
+        {
+          id,
+          isVerifiedUntil: isVerifiedUntil || defaultExpiry,
+        }
       );
-      return response.data;
+      // API returns { success, id, data: { ...entry } }
+      return response.data?.data || response.data;
     } catch (error) {
       throw this.handleError(error);
     }
@@ -340,15 +349,16 @@ export class KnowledgeBaseApi {
   /**
    * Reject a knowledge entry
    */
-  async reject(id: string, reason: string): Promise<KnowledgeEntry> {
+  async reject(id: string, reason: string, collection: string = 'learnings'): Promise<KnowledgeEntry> {
     try {
-      const response = await this.client.delete<KnowledgeEntry>(
-        `/knowledge/${id}/verification`,
+      const response = await this.client.delete<any>(
+        `/knowledge/${collection}/verification`,
         {
-          data: { reason },
+          data: { id, reason },
         }
       );
-      return response.data;
+      // API returns { success, id, data: { ...entry } }
+      return response.data?.data || response.data;
     } catch (error) {
       throw this.handleError(error);
     }

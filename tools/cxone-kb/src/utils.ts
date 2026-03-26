@@ -87,7 +87,9 @@ export function displayEntry(entry: KnowledgeEntry, verbose: boolean = false): v
   }
 
   // Verification status
-  if (entry.isVerified) {
+  // Derive verified status: API returns verifiedBy and/or isVerifiedUntil, not a boolean
+  const isVerified = entry.isVerified || !!entry.verifiedBy || !!entry.isVerifiedUntil;
+  if (isVerified) {
     console.log(
       chalk.green.bold('\n✓ Verified'),
       entry.verifiedBy ? chalk.cyan(`by ${entry.verifiedBy}`) : '',
@@ -128,7 +130,8 @@ export function displayList(entries: KnowledgeEntry[], collection?: string): voi
   console.log(chalk.green.bold(`\n✓ Found ${entries.length} entries:\n`));
 
   entries.forEach((entry, index) => {
-    const status = entry.isVerified
+    const verified = entry.isVerified || !!entry.verifiedBy || !!entry.isVerifiedUntil;
+    const status = verified
       ? chalk.green('✓')
       : entry.rejectedBy
       ? chalk.red('✗')

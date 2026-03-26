@@ -246,12 +246,14 @@ program
   .command('verify')
   .description('Verify a knowledge entry')
   .argument('<id>', 'Knowledge entry ID')
+  .option('-c, --collection <name>', 'Collection name', 'learnings')
+  .option('-u, --verified-until <date>', 'Verification expiry date (ISO 8601, defaults to 1 year from now)')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
       const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
-      const result = await api.verify(id);
+      const result = await api.verify(id, options.collection, options.verifiedUntil);
 
       if (options.json) {
         displayJson(result);
@@ -273,13 +275,14 @@ program
   .command('reject')
   .description('Reject a knowledge entry')
   .argument('<id>', 'Knowledge entry ID')
+  .option('-c, --collection <name>', 'Collection name', 'learnings')
   .requiredOption('-r, --reason <text>', 'Rejection reason')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();
       const api = new KnowledgeBaseApi(parentOpts.debug, parentOpts.insecure);
-      const result = await api.reject(id, options.reason);
+      const result = await api.reject(id, options.reason, options.collection);
 
       if (options.json) {
         displayJson(result);
