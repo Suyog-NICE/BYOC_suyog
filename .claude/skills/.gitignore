@@ -126,6 +126,10 @@ platform-php-upgrade/upgrade-order-widen.json
 !detailed-current-sprint-report/**
 !trc-analysis/
 !trc-analysis/**
+!release-report/
+!release-report/**
+# Generated release reports are not tracked
+release-report/release-reports/
 
 # Repository skill symlinks (created by scripts/update-repository-skills.sh) are ignored by default
 # They follow the pattern: <repo-name>-<skill-name>/

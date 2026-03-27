@@ -1,0 +1,653 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Release Progress Report</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --navy:      #1a237e;
+      --navy-mid:  #283593;
+      --navy-lt:   #3949ab;
+      --green:     #43a047;
+      --green-lt:  #66bb6a;
+      --orange:    #fb8c00;
+      --orange-lt: #ffa726;
+      --blue:      #1e88e5;
+      --blue-lt:   #42a5f5;
+      --red:       #c62828;
+      --red-lt:    #e53935;
+      --grey:      #bdbdbd;
+      --grey-lt:   #e0e0e0;
+      --bg:        #f0f2f5;
+      --white:     #ffffff;
+      --border:    #e0e0e0;
+      --text:      #1a1d23;
+      --muted:     #666666;
+      --radius:    12px;
+      --shadow:    0 1px 4px rgba(0,0,0,.08);
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+
+    /* ── HEADER ── */
+    .header {
+      background: linear-gradient(135deg, var(--navy) 0%, var(--navy-mid) 50%, var(--navy-lt) 100%);
+      color: white;
+      padding: 32px 40px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      flex-wrap: wrap;
+      gap: 20px;
+    }
+    .header h1 { font-size: 26px; font-weight: 700; letter-spacing: -.3px; }
+    .header-sub { margin-top: 6px; opacity: .8; font-size: 13px; }
+    .release-badge {
+      background: rgba(255,255,255,.15);
+      border: 1px solid rgba(255,255,255,.3);
+      border-radius: 10px;
+      padding: 10px 20px;
+      text-align: right;
+    }
+    .release-badge .version { font-size: 34px; font-weight: 800; }
+    .release-badge .dates   { font-size: 12px; opacity: .8; margin-top: 2px; }
+    .countdown {
+      margin-top: 10px;
+      background: rgba(255,100,100,.2);
+      border: 1px solid rgba(255,100,100,.4);
+      border-radius: 6px;
+      padding: 6px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #ffcdd2;
+    }
+    .countdown.released {
+      background: rgba(100,220,100,.15);
+      border-color: rgba(100,220,100,.4);
+      color: #c8e6c9;
+    }
+
+    /* ── LAYOUT ── */
+    .container { max-width: 1400px; margin: 0 auto; padding: 28px 24px; }
+
+    .section {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .section-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-bottom: 18px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .section-title::before {
+      content: '';
+      display: inline-block;
+      width: 4px;
+      height: 18px;
+      background: var(--navy-lt);
+      border-radius: 2px;
+    }
+
+    /* ── GANTT ── */
+    .gantt-wrap { overflow-x: auto; }
+    .gantt-header { display: flex; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px; }
+    .gantt-label-col { width: 340px; min-width: 340px; font-size: 11px; color: var(--muted); font-weight: 600; }
+    .gantt-chart-col { flex: 1; }
+    .gantt-months    { display: flex; width: 100%; }
+    .gantt-month     { font-size: 11px; color: var(--muted); font-weight: 600; text-align: center; }
+
+    .gantt-row { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #f5f5f5; }
+    .gantt-row:hover { background: #fafbff; }
+
+    .gantt-epic-info { width: 340px; min-width: 340px; padding-right: 16px; }
+    .gantt-epic-key {
+      font-size: 11px; color: #5c6bc0; font-weight: 700; font-family: monospace;
+    }
+    .gantt-epic-key a { color: inherit; text-decoration: none; }
+    .gantt-epic-key a:hover { text-decoration: underline; }
+    .gantt-epic-name {
+      font-size: 12px; color: #333; margin-top: 1px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
+    }
+    .gantt-epic-assignee { font-size: 11px; color: var(--muted); margin-top: 1px; }
+    .gantt-epic-warn     { font-size: 10px; color: #e65100; font-weight: 600; margin-top: 2px; }
+
+    .gantt-bar-col { flex: 1; position: relative; height: 32px; }
+    .gantt-bg      { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; }
+    .gantt-bg-month { border-right: 1px dashed #eee; flex: none; }
+
+    /* bars */
+    .bar {
+      position: absolute;
+      top: 8px;
+      height: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 10px;
+      font-weight: 700;
+      color: white;
+      white-space: nowrap;
+      overflow: visible;
+      border-radius: 4px;
+    }
+    .bar.done-bar       { background: linear-gradient(90deg, var(--green),    var(--green-lt)); }
+    .bar.validation-bar { background: linear-gradient(90deg, var(--orange),   var(--orange-lt)); }
+    .bar.inprogress-bar { background: linear-gradient(90deg, var(--blue),     var(--blue-lt)); }
+    .bar.overdue-bar    { background: linear-gradient(90deg, var(--red),      var(--red-lt)); }
+    .bar.pending-bar    {
+      background: repeating-linear-gradient(45deg, #bdbdbd, #bdbdbd 4px, #e0e0e0 4px, #e0e0e0 8px);
+    }
+    .bar.activity-bar {
+      background: repeating-linear-gradient(45deg, #fb8c00, #fb8c00 4px, #fff3e0 4px, #fff3e0 8px);
+      border: 1px solid #fb8c00;
+    }
+
+    /* status pills */
+    .status-pill {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 1px 7px;
+      border-radius: 10px;
+      margin-left: 6px;
+      vertical-align: middle;
+      line-height: 1.7;
+    }
+    .pill-done       { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .pill-validation { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .pill-inprog     { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+    .pill-new        { background: #fce4ec; color: #c62828; border: 1px solid #ef9a9a; }
+
+    /* gantt legend */
+    .gantt-legend {
+      margin-top: 16px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .legend-item { display: flex; align-items: center; gap: 6px; }
+    .legend-swatch {
+      width: 14px;
+      height: 10px;
+      border-radius: 2px;
+      flex-shrink: 0;
+    }
+
+    /* ── ALERTS ── */
+    .alert-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    .alert-card { border-radius: 10px; padding: 18px 20px; }
+    .alert-card.red    { background: #ffebee; border-left: 4px solid var(--red-lt); }
+    .alert-card.orange { background: #fff3e0; border-left: 4px solid var(--orange); }
+    .alert-card h3 { font-size: 13px; font-weight: 700; margin-bottom: 10px; }
+    .alert-card.red    h3 { color: var(--red); }
+    .alert-card.orange h3 { color: #e65100; }
+    .alert-card ul { padding-left: 18px; margin-top: 6px; }
+    .alert-card li { font-size: 12px; color: #444; margin-bottom: 4px; line-height: 1.5; }
+    .alert-action {
+      margin-top: 10px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #333;
+      padding: 6px 10px;
+      background: rgba(0,0,0,.04);
+      border-radius: 6px;
+    }
+    .no-alerts { color: var(--muted); font-size: 13px; }
+
+    /* ── PIE CHART ── */
+    .pie-section {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+      display: flex;
+      align-items: center;
+      gap: 32px;
+      flex-wrap: wrap;
+    }
+    .pie-title {
+      font-size: 15px; font-weight: 700; color: var(--navy);
+      margin-bottom: 14px; display: flex; align-items: center; gap: 8px;
+    }
+    .pie-title::before {
+      content: ''; display: inline-block; width: 4px; height: 18px;
+      background: var(--navy-lt); border-radius: 2px;
+    }
+    .pie-legend { display: flex; flex-direction: column; gap: 10px; min-width: 180px; }
+    .pie-legend-item {
+      display: flex; align-items: center; gap: 10px;
+    }
+    .pie-legend-dot {
+      width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0;
+    }
+    .pie-legend-label { font-size: 12px; color: #555; flex: 1; }
+    .pie-legend-count { font-size: 18px; font-weight: 800; min-width: 28px; text-align: right; }
+    .pie-legend-pct   { font-size: 11px; color: #aaa; min-width: 36px; text-align: right; }
+
+    /* ── RELEASE HISTORY CHART ── */
+    .history-section {
+      background: var(--white);
+      border-radius: var(--radius);
+      padding: 20px 24px;
+      margin-bottom: 24px;
+      box-shadow: var(--shadow);
+    }
+    .history-title {
+      font-size: 15px; font-weight: 700; color: var(--navy);
+      margin-bottom: 18px; display: flex; align-items: center; gap: 8px;
+    }
+    .history-title::before {
+      content: ''; display: inline-block; width: 4px; height: 18px;
+      background: var(--navy-lt); border-radius: 2px;
+    }
+    .history-row {
+      display: flex; align-items: center; gap: 12px; margin-bottom: 12px;
+    }
+    .history-row:last-child { margin-bottom: 0; }
+    .history-label {
+      width: 46px; min-width: 46px;
+      font-size: 12px; font-weight: 700; color: var(--muted); text-align: right;
+    }
+    .history-label.current { color: var(--navy); }
+    .history-bar-track {
+      flex: 1; height: 30px; background: #f0f2f5; border-radius: 6px; overflow: hidden;
+    }
+    .history-bar-fill {
+      height: 100%; border-radius: 6px;
+      display: flex; align-items: center; padding: 0 10px;
+      min-width: 32px;
+    }
+    .history-bar-count {
+      font-size: 13px; font-weight: 800; color: white; white-space: nowrap;
+    }
+    .history-pct {
+      min-width: 54px; font-size: 11px; font-weight: 700; white-space: nowrap;
+    }
+    .history-pct.up   { color: #43a047; }
+    .history-pct.down { color: #e53935; }
+    .history-pct.same { color: var(--muted); }
+
+    /* ── FOOTER ── */
+    .footer { text-align: center; padding: 24px; color: var(--muted); font-size: 12px; }
+    .footer a { color: #5c6bc0; }
+
+    /* ── RESPONSIVE ── */
+    @media (max-width: 1100px) {
+      .alert-grid, .pred-grid { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 700px) {
+      .header { padding: 20px; }
+      .container { padding: 16px; }
+      .gantt-label-col, .gantt-epic-info { width: 180px; min-width: 180px; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- DATA INJECTION — replaced by generate.js -->
+<script>
+window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
+</script>
+
+<!-- HEADER placeholder (filled by JS) -->
+<div class="header">
+  <div class="header-left">
+    <h1 id="hdr-title">Release Progress Report</h1>
+    <p class="header-sub" id="hdr-sub"></p>
+  </div>
+  <div class="header-right">
+    <div class="release-badge">
+      <div class="version" id="hdr-version">—</div>
+      <div class="dates" id="hdr-dates"></div>
+    </div>
+    <div class="countdown" id="hdr-countdown"></div>
+  </div>
+</div>
+
+<!-- CONTAINER -->
+<div class="container">
+
+  <!-- RELEASE HISTORY -->
+  <div class="history-section">
+    <div class="history-title">Epics per Release</div>
+    <div id="history-rows"></div>
+  </div>
+
+  <!-- PIE CHART -->
+  <div class="pie-section" id="pie-section">
+    <div>
+      <div class="pie-title">Epic Status Overview</div>
+      <svg id="pie-svg" viewBox="0 0 160 160" width="160" height="160"></svg>
+    </div>
+    <div class="pie-legend" id="pie-legend"></div>
+  </div>
+
+  <!-- GANTT -->
+  <div class="section">
+    <div class="section-title">Epic Timeline — In Progress to Done</div>
+    <p id="gantt-legend-text" style="font-size:12px;color:#888;margin-bottom:14px;"></p>
+    <div class="gantt-wrap">
+      <div class="gantt-header">
+        <div class="gantt-label-col">Epic</div>
+        <div class="gantt-chart-col">
+          <div class="gantt-months" id="gantt-months"></div>
+        </div>
+      </div>
+      <div id="gantt-rows"></div>
+    </div>
+    <div class="gantt-legend" id="gantt-legend"></div>
+  </div>
+
+  <!-- ALERTS -->
+  <div class="section" id="alerts-section">
+    <div class="section-title">⚠️ Alerts &amp; Action Items</div>
+    <div id="alerts-content"></div>
+  </div>
+
+</div>
+
+<div class="footer" id="footer"></div>
+
+<script>
+(function () {
+  'use strict';
+  const D = window.__RELEASE_DATA__;
+
+  // ── helpers ────────────────────────────────────────────────────────────────
+  function esc(s) {
+    return String(s || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function fmt(dateStr) {
+    if (!dateStr) return '—';
+    const d = new Date(dateStr + 'T00:00:00Z');
+    return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  }
+
+  // ── HEADER ─────────────────────────────────────────────────────────────────
+  document.title = `Release ${D.version} Progress — ${D.team_name}`;
+  document.getElementById('hdr-title').textContent = 'Release Progress Report';
+  document.getElementById('hdr-sub').textContent =
+    `Team: ${D.team_name}  •  Generated: ${fmt(D.today)}`;
+  document.getElementById('hdr-version').textContent = D.version;
+  document.getElementById('hdr-dates').textContent =
+    `${fmt(D.release.start_date)} → ${fmt(D.release.end_date)}`;
+
+  const cd = document.getElementById('hdr-countdown');
+  if (D.release.released || D.days_remaining === 0) {
+    cd.textContent = D.release.released ? '✅ Release closed' : '⏰ Release window ended';
+    cd.classList.add('released');
+  } else {
+    cd.textContent = `⏳ ${D.days_remaining} days remaining`;
+  }
+
+  // ── GANTT ──────────────────────────────────────────────────────────────────
+  const months = D.release.months;
+
+  // Month header
+  document.getElementById('gantt-months').innerHTML = months.map(m =>
+    `<div class="gantt-month" style="width:${m.width_pct.toFixed(2)}%">${esc(m.label)}</div>`
+  ).join('');
+
+  // Background column divs (reused per row)
+  const bgHtml = months.map((m, i) =>
+    `<div class="gantt-bg-month" style="width:${m.width_pct.toFixed(2)}%;${i === months.length - 1 ? 'border-right:none;' : ''}"></div>`
+  ).join('');
+
+  // Legend text
+  document.getElementById('gantt-legend-text').innerHTML = `
+    Bars show time spent active from first <em>In Progress</em> to <em>Done</em>.
+    Epics sorted by status then start date.
+  `;
+
+  // Status pill HTML
+  function pillHtml(statusType, statusName) {
+    const map = {
+      done:        ['pill-done',       'Done ✓'],
+      validation:  ['pill-validation', 'Validation'],
+      in_progress: ['pill-inprog',     'In Progress'],
+      not_started: ['pill-new',        'Not Started'],
+    };
+    const [cls, label] = map[statusType] || ['pill-new', esc(statusName)];
+    return `<span class="status-pill ${cls}">${label}</span>`;
+  }
+
+  // Bar CSS class
+  function barClass(color) {
+    return { done: 'done-bar', overdue: 'overdue-bar', inprogress: 'inprogress-bar', validation: 'validation-bar' }[color] || 'inprogress-bar';
+  }
+
+  // Border-radius style for split bars
+  function radiusStyle(radius) {
+    return {
+      both:  'border-radius:4px;',
+      left:  'border-radius:4px 0 0 4px;',
+      right: 'border-radius:0 4px 4px 0;',
+      none:  'border-radius:0;',
+    }[radius] || 'border-radius:4px;';
+  }
+
+  // Build one gantt row
+  function ganttRowHtml(epic) {
+    const warnHtml = epic.has_story_activity
+      ? `<div class="gantt-epic-warn">⚠ Stories active — epic not moved to In Progress</div>`
+      : '';
+
+    const infoHtml = `
+      <div class="gantt-epic-info">
+        <div class="gantt-epic-key">
+          <a href="${esc(epic.jira_url)}" target="_blank">${esc(epic.key)}</a>${pillHtml(epic.status_type, epic.status)}
+        </div>
+        <div class="gantt-epic-name" title="${esc(epic.summary)}">${esc(epic.summary)}</div>
+        <div class="gantt-epic-assignee">👤 ${esc(epic.assignee)}</div>
+        ${warnHtml}
+      </div>`;
+
+    let barsHtml;
+    if (epic.gantt.bars.length === 0) {
+      // Not started
+      const barType = epic.has_story_activity ? 'activity-bar' : 'pending-bar';
+      barsHtml = `<div class="bar ${barType}" style="left:0%;width:100%;border-radius:4px;"></div>`;
+    } else {
+      barsHtml = epic.gantt.bars.map(b =>
+        `<div class="bar ${barClass(b.color)}" style="left:${b.left_pct.toFixed(2)}%;width:${b.width_pct.toFixed(2)}%;${radiusStyle(b.radius)}">${esc(b.label)}</div>`
+      ).join('');
+    }
+
+    return `
+      <div class="gantt-row">
+        ${infoHtml}
+        <div class="gantt-bar-col">
+          <div class="gantt-bg">${bgHtml}</div>
+          ${barsHtml}
+        </div>
+      </div>`;
+  }
+
+  document.getElementById('gantt-rows').innerHTML = D.epics.map(ganttRowHtml).join('');
+
+  // Legend swatches
+  document.getElementById('gantt-legend').innerHTML = `
+    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#43a047,#66bb6a)"></div>Done</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#fb8c00,#ffa726)"></div>Validation</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#1e88e5,#42a5f5)"></div>In Progress</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#c62828,#e53935)"></div>Overdue (&gt;${D.overdue_threshold}d)</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:repeating-linear-gradient(45deg,#bdbdbd,#bdbdbd 4px,#e0e0e0 4px,#e0e0e0 8px)"></div>Not Started</div>
+    <div class="legend-item"><div class="legend-swatch" style="background:repeating-linear-gradient(45deg,#fb8c00,#fb8c00 4px,#fff3e0 4px,#fff3e0 8px)"></div>Stories active, epic not updated</div>
+  `;
+
+  // ── ALERTS ─────────────────────────────────────────────────────────────────
+  if (D.alerts.length === 0) {
+    document.getElementById('alerts-content').innerHTML =
+      '<p class="no-alerts">✅ No alerts — all epics are progressing normally.</p>';
+  } else {
+    const pairs = [];
+    for (let i = 0; i < D.alerts.length; i += 2) {
+      pairs.push(D.alerts.slice(i, i + 2));
+    }
+    document.getElementById('alerts-content').innerHTML = pairs.map(pair =>
+      `<div class="alert-grid" style="margin-bottom:16px;">
+        ${pair.map(a => `
+          <div class="alert-card ${a.severity}">
+            <h3>${esc(a.title)}</h3>
+            <ul>${(a.points || []).map(p => `<li>${esc(p)}</li>`).join('')}</ul>
+            <div class="alert-action">Action: ${esc(a.action)}</div>
+          </div>`).join('')}
+      </div>`
+    ).join('');
+  }
+
+  // ── PIE CHART ──────────────────────────────────────────────────────────────
+  (function renderPie() {
+    const s = D.summary;
+    const total = s.total;
+    const segments = [
+      { label: 'Done',        count: s.done,        color: '#43a047' },
+      { label: 'Validation',  count: s.validation,  color: '#fb8c00' },
+      { label: 'In Progress', count: s.in_progress, color: '#1e88e5' },
+      { label: 'Not Started', count: s.not_started, color: '#ef5350' },
+    ];
+
+    // SVG donut using arc paths — no external deps
+    const cx = 80, cy = 80, outerR = 64, innerR = 38;
+    const NS = 'http://www.w3.org/2000/svg';
+
+    function pt(cx, cy, r, angleDeg) {
+      const rad = (angleDeg - 90) * Math.PI / 180;
+      return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
+    }
+
+    function slicePath(startDeg, endDeg) {
+      const [x1, y1] = pt(cx, cy, outerR, startDeg);
+      const [x2, y2] = pt(cx, cy, outerR, endDeg);
+      const [x3, y3] = pt(cx, cy, innerR, endDeg);
+      const [x4, y4] = pt(cx, cy, innerR, startDeg);
+      const large = endDeg - startDeg > 180 ? 1 : 0;
+      return `M${x1},${y1} A${outerR},${outerR} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${innerR},${innerR} 0 ${large} 0 ${x4},${y4} Z`;
+    }
+
+    const svg = document.getElementById('pie-svg');
+    let startDeg = 0;
+
+    // Background ring (light grey) if total is 0
+    if (total === 0) {
+      const bg = document.createElementNS(NS, 'circle');
+      bg.setAttribute('cx', cx); bg.setAttribute('cy', cy); bg.setAttribute('r', (outerR + innerR) / 2);
+      bg.setAttribute('fill', 'none'); bg.setAttribute('stroke', '#eee');
+      bg.setAttribute('stroke-width', outerR - innerR);
+      svg.appendChild(bg);
+    }
+
+    segments.forEach(seg => {
+      if (seg.count === 0 || total === 0) return;
+      const sweep = (seg.count / total) * 360;
+      const endDeg = startDeg + sweep;
+
+      const path = document.createElementNS(NS, 'path');
+      path.setAttribute('d', slicePath(startDeg, endDeg - 0.3)); // tiny gap between slices
+      path.setAttribute('fill', seg.color);
+      svg.appendChild(path);
+
+      startDeg = endDeg;
+    });
+
+    // Centre text: total count
+    const textTotal = document.createElementNS(NS, 'text');
+    textTotal.setAttribute('x', cx); textTotal.setAttribute('y', cy - 6);
+    textTotal.setAttribute('text-anchor', 'middle');
+    textTotal.setAttribute('font-size', '22'); textTotal.setAttribute('font-weight', '800');
+    textTotal.setAttribute('fill', '#1a237e');
+    textTotal.textContent = total;
+    svg.appendChild(textTotal);
+
+    const textLabel = document.createElementNS(NS, 'text');
+    textLabel.setAttribute('x', cx); textLabel.setAttribute('y', cy + 12);
+    textLabel.setAttribute('text-anchor', 'middle');
+    textLabel.setAttribute('font-size', '9'); textLabel.setAttribute('fill', '#888');
+    textLabel.textContent = 'TOTAL';
+    svg.appendChild(textLabel);
+
+    // Legend
+    document.getElementById('pie-legend').innerHTML = segments.map(seg => {
+      const pct = total > 0 ? Math.round(seg.count / total * 100) : 0;
+      return `<div class="pie-legend-item">
+        <div class="pie-legend-dot" style="background:${seg.color};"></div>
+        <div class="pie-legend-label">${seg.label}</div>
+        <div class="pie-legend-count" style="color:${seg.color};">${seg.count}</div>
+        <div class="pie-legend-pct">${pct}%</div>
+      </div>`;
+    }).join('');
+  })();
+
+  // ── RELEASE HISTORY CHART ──────────────────────────────────────────────────
+  (function renderHistory() {
+    const hist = D.release_history;
+    if (!hist || hist.length === 0) return;
+
+    const maxCount = Math.max(...hist.map(h => h.count), 1);
+
+    document.getElementById('history-rows').innerHTML = hist.map(h => {
+      const isCurrent  = h.version === D.version;
+      const barColor   = isCurrent ? 'var(--navy)' : 'var(--navy-lt)';
+      const widthPct   = Math.round(h.count / maxCount * 100);
+
+      let pctHtml = '';
+      if (h.pct_change !== null) {
+        if (h.pct_change > 0) {
+          pctHtml = `<span class="history-pct up">▲ ${h.pct_change}%</span>`;
+        } else if (h.pct_change < 0) {
+          pctHtml = `<span class="history-pct down">▼ ${Math.abs(h.pct_change)}%</span>`;
+        } else {
+          pctHtml = `<span class="history-pct same">→ 0%</span>`;
+        }
+      }
+
+      return `
+        <div class="history-row">
+          <div class="history-label${isCurrent ? ' current' : ''}">${esc(h.version)}</div>
+          <div class="history-bar-track">
+            <div class="history-bar-fill" style="width:${widthPct}%;background:${barColor};">
+              <span class="history-bar-count">${h.count}</span>
+            </div>
+          </div>
+          ${pctHtml}
+        </div>`;
+    }).join('');
+  })();
+
+  // ── FOOTER ─────────────────────────────────────────────────────────────────
+  document.getElementById('footer').innerHTML =
+    `Generated by Claude Code for <b>${esc(D.team_name)}</b> | Release ${esc(D.version)} | Report Date: ${fmt(D.today)}`;
+
+})();
+</script>
+
+</body>
+</html>

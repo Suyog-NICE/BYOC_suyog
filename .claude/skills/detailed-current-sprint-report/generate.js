@@ -453,7 +453,7 @@ async function main() {
   const sprintNumber = sprintData.sprint.number.replace(/[^a-zA-Z0-9._-]/g, '_');
   const sprintDay    = `day-${daysElapsed}`;
   const teamSlug     = teamName.replace(/[^a-zA-Z0-9-]/g, '-').toLowerCase();
-  const outDir       = path.join(__dirname, 'sprint-reports', sprintNumber, sprintDay);
+  const outDir       = path.join(process.cwd(), 'tmp', 'sprint-reports', sprintNumber, sprintDay);
   const outFile      = path.join(outDir, `${teamSlug}-sprint-report.html`);
 
   fs.mkdirSync(outDir, { recursive: true });

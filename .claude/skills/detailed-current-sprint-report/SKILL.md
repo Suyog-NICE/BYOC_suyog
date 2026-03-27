@@ -39,6 +39,13 @@ node skills/detailed-current-sprint-report/generate.js \
   [--days-back <days_back>]
 ```
 
+**Examples:**
+```bash
+node skills/detailed-current-sprint-report/generate.js --team "DX Platform Pune"
+
+node skills/detailed-current-sprint-report/generate.js --team "DX Platform Pune" --detailed --days-back 3
+```
+
 The script outputs the file path and a `computer://` link when done.
 Share that link with the user.
 
