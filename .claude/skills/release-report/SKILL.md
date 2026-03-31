@@ -24,13 +24,33 @@ Claude's role is to run the script and optionally add a brief executive summary.
 
 ---
 
-## Step 1: Ask for parameters
+## Step 1: Collect and resolve parameters
 
-Always ask for the following before proceeding:
+Extract the following from the user's message (ask only if missing):
 
 1. **Team name** — which Jira team to report on?
 2. **Release version** — which release? (e.g. `26.2`)
 3. **Overdue threshold** — days before an epic is flagged (default: 43, usually leave as-is)
+
+### Resolve team name
+
+The user may provide a natural-language or partial team name (e.g. `"Platform Pune"`, `"Channels"`).
+Before running the script, resolve it to the exact Jira `Team Name` field value by running this JQL query:
+
+```
+project = DE AND issuetype = Epic AND "Team Name" is not EMPTY
+```
+
+Collect all unique `Team Name` values from the results, then match the user's input using:
+1. **Exact match** — use as-is if it already matches
+2. **Normalized match** — strip spaces/hyphens/underscores and compare case-insensitively (e.g. `"DX Platform Pune"` → `"DX-Platform-Pune"`)
+3. **Word-subset match** — all words in the user's input appear in the candidate (e.g. `"Platform Pune"` matches `"DX-Platform-Pune"`)
+
+If exactly one candidate matches → use it.
+If multiple candidates match → ask the user to clarify.
+If no candidates match → show the full list of known teams and ask the user to pick one.
+
+**Never run the script with an unresolved or guessed team name.**
 
 ---
 
