@@ -79,6 +79,47 @@ _EXTRA_CSS = """\
 
   /* ---- Numeric alignment ---- */
   .num { text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* ---- Component sub-cards inside env cards ---- */
+  details.component-card {
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--muted);
+    border-radius: 0 6px 6px 0;
+    margin: 0.6rem 0;
+  }
+  details.component-card > summary {
+    background: var(--code-bg);
+    padding: 0.5rem 0.75rem;
+    cursor: pointer;
+    user-select: none;
+    font-weight: 500;
+    font-size: 0.92rem;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 0 5px 5px 0;
+  }
+  details.component-card[open] > summary {
+    border-radius: 0 5px 0 0;
+    border-bottom: 1px solid var(--border);
+  }
+  details.component-card > summary::-webkit-details-marker { display: none; }
+  details.component-card > summary::marker { display: none; }
+  details.component-card > summary::before {
+    content: "▶"; display: inline-block; font-size: 0.55em;
+    color: var(--muted); transition: transform 0.15s ease; flex-shrink: 0;
+  }
+  details.component-card[open] > summary::before { transform: rotate(90deg); }
+  .component-content { padding: 0.5rem 0.75rem 0.75rem; }
+  .component-content table { margin-top: 0.4rem; }
+  .component-content p { margin: 0.2rem 0; }
+
+  /* ---- Summary table status badges ---- */
+  .status-ok { color: var(--green); font-weight: 600; }
+  .status-spikes { color: var(--red); font-weight: 600; }
+  .status-error { color: var(--yellow); font-weight: 600; }
+  .root-cause-cell { max-width: 400px; font-size: 0.85em; }
 """
 
 # ---------------------------------------------------------------------------
@@ -221,6 +262,112 @@ def render_global_errors_section(errors: list) -> str:
 
 
 # ---------------------------------------------------------------------------
+# Grouping helper
+# ---------------------------------------------------------------------------
+
+def _base_env(composite_key: str) -> str:
+    """Extract the base environment name from a composite 'env / component' key."""
+    return composite_key.split(' / ')[0].strip()
+
+
+def _component_name(composite_key: str) -> str:
+    """Extract the component name from a composite 'env / component' key."""
+    parts = composite_key.split(' / ', 1)
+    return parts[1].strip() if len(parts) > 1 else ''
+
+
+def group_by_env(environments: dict) -> dict:
+    """Group flat 'env / component' entries into {base_env: [(key, component, data), ...]}."""
+    groups = {}
+    for key, data in environments.items():
+        base = _base_env(key)
+        comp = _component_name(key)
+        if base not in groups:
+            groups[base] = []
+        groups[base].append((key, comp, data))
+    return groups
+
+
+# ---------------------------------------------------------------------------
+# Environment summary table (grouped by env, then component)
+# ---------------------------------------------------------------------------
+
+def render_env_summary_table(environments: dict) -> str:
+    """Render a summary table grouped by environment and component."""
+    groups = group_by_env(environments)
+
+    headers_html = (
+        '<thead><tr>'
+        '<th class="sortable" onclick="sortTable(this)">Environment</th>'
+        '<th class="sortable" onclick="sortTable(this)">Component</th>'
+        '<th class="sortable" data-type="priority" onclick="sortTable(this)">Status</th>'
+        '<th>Error Types</th>'
+        '<th>Root Causes</th>'
+        '</tr></thead>'
+    )
+
+    rows = []
+    for base_env, entries in groups.items():
+        for i, (key, comp, data) in enumerate(entries):
+            status = data.get('status', 'unknown')
+
+            # Status cell
+            if status == 'no_spikes':
+                status_html = '<span class="status-ok">OK</span>'
+            elif status == 'spikes':
+                n_spikes = data.get('spike_count', '?')
+                n_errors = data.get('total_errors', '?')
+                status_html = f'<span class="status-spikes">{h(n_spikes)} spike(s), {h(n_errors)} errors</span>'
+            elif status == 'error':
+                status_html = '<span class="status-error">error</span>'
+            else:
+                status_html = h(status)
+
+            # Error types
+            error_labels = [e.get('label', '') for e in data.get('errors', []) if e.get('label')]
+            error_types = ', '.join(f'<code>{h(l)}</code>' for l in error_labels[:5])
+            if len(error_labels) > 5:
+                error_types += f' <span class="chip">+{len(error_labels) - 5} more</span>'
+            if not error_labels:
+                error_types = '—'
+
+            # Root cause
+            root_cause = data.get('root_cause', '—') or '—'
+            # Truncate long root causes for summary table
+            if len(root_cause) > 200:
+                root_cause = root_cause[:197] + '...'
+
+            rows.append(
+                f'<tr>'
+                f'<td><strong>{h(base_env)}</strong></td>'
+                f'<td><code>{h(comp)}</code></td>'
+                f'<td>{status_html}</td>'
+                f'<td>{error_types}</td>'
+                f'<td class="root-cause-cell">{h(root_cause)}</td>'
+                f'</tr>'
+            )
+
+    table = render_table_with_limit(headers_html, rows, limit=30)
+
+    # Chips
+    total = len(rows)
+    n_spikes = sum(1 for _, _, d in (e for entries in groups.values() for e in entries) if d.get('status') == 'spikes')
+    n_ok = sum(1 for _, _, d in (e for entries in groups.values() for e in entries) if d.get('status') == 'no_spikes')
+    chips = f'<span class="chip">{total} entries</span>'
+    if n_spikes:
+        chips += f'<span class="chip chip-high">{n_spikes} with issues</span>'
+    if n_ok:
+        chips += f'<span class="chip chip-ok">{n_ok} clean</span>'
+
+    return (
+        f'<details class="section-card" open>'
+        f'<summary>Environment Summary {chips}</summary>'
+        f'<div class="section-content">{table}</div>'
+        f'</details>\n'
+    )
+
+
+# ---------------------------------------------------------------------------
 # Per-environment cards
 # ---------------------------------------------------------------------------
 
@@ -269,86 +416,156 @@ def render_attributes_table(attributes: dict) -> str:
     )
 
 
-def env_summary_line(env_name: str, env: dict) -> str:
-    """Build the summary line for an env card header with chips."""
-    status = env.get('status', 'unknown')
-    if status == 'no_spikes':
-        return f'{h(env_name)}<span class="chip chip-ok">clean</span>'
-    if status == 'error':
-        return f'{h(env_name)}<span class="chip chip-high">error</span>'
+def component_summary_line(comp: str, data: dict) -> str:
+    """Build the summary line for a component sub-card header with chips."""
+    status = data.get('status', 'unknown')
+    comp_display = comp or 'default'
 
-    spikes = env.get('spike_count', '?')
-    errors = env.get('total_errors', '?')
-    component = env.get('component', '')
-    duration = env.get('duration', '')
+    if status == 'no_spikes':
+        return f'<code>{h(comp_display)}</code><span class="chip chip-ok">clean</span>'
+    if status == 'error':
+        return f'<code>{h(comp_display)}</code><span class="chip chip-high">error</span>'
+
+    spikes = data.get('spike_count', '?')
+    errors = data.get('total_errors', '?')
+    duration = data.get('duration', '')
 
     chips = f'<span class="chip">{spikes} spike(s)</span><span class="chip">{errors} errors</span>'
-    if component:
-        chips += f'<span class="chip">{h(component)}</span>'
     if duration:
         chips += f'<span class="chip">{h(duration)}</span>'
 
-    return f'{h(env_name)} {chips}'
+    return f'<code>{h(comp_display)}</code> {chips}'
 
 
-def render_env_card(env_name: str, env: dict) -> str:
-    status = env.get('status', 'unknown')
-    summary_line = env_summary_line(env_name, env)
+def render_component_card(comp: str, data: dict) -> str:
+    """Render a single component sub-card within an environment card."""
+    status = data.get('status', 'unknown')
+    summary_line = component_summary_line(comp, data)
 
     if status in ('no_spikes', 'error'):
-        note = env.get('error', 'No spikes detected.')
+        note = data.get('error', 'No spikes detected.')
         return (
-            f'<details class="env-card">'
+            f'<details class="component-card">'
             f'<summary>{summary_line}</summary>'
-            f'<div class="env-content"><p>{h(note)}</p></div>'
+            f'<div class="component-content"><p>{h(note)}</p></div>'
             f'</details>\n'
         )
 
+    parts = _render_component_body(data)
+    body = '\n'.join(parts)
+
+    open_attr = ' open' if status == 'spikes' else ''
+    return (
+        f'<details class="component-card"{open_attr}>'
+        f'<summary>{summary_line}</summary>'
+        f'<div class="component-content">{body}</div>'
+        f'</details>\n'
+    )
+
+
+def render_env_group_card(base_env: str, entries: list) -> str:
+    """Render an environment card containing component sub-cards.
+
+    entries is a list of (composite_key, component_name, data) tuples.
+    """
+    # Determine overall env status from components
+    has_spikes = any(d.get('status') == 'spikes' for _, _, d in entries)
+    has_errors = any(d.get('status') == 'error' for _, _, d in entries)
+    n_spike_components = sum(1 for _, _, d in entries if d.get('status') == 'spikes')
+    total_errors = sum(d.get('total_errors', 0) for _, _, d in entries if d.get('status') == 'spikes')
+
+    # Build chips for the env-level summary
+    if has_spikes:
+        chips = f'<span class="chip chip-high">{n_spike_components} component(s) with issues</span>'
+        chips += f'<span class="chip">{total_errors} total errors</span>'
+    elif has_errors:
+        chips = '<span class="chip chip-warn">investigation error</span>'
+    else:
+        chips = '<span class="chip chip-ok">all clean</span>'
+
+    # Sort components: spikes first, then clean, then errors
+    def sort_key(item):
+        status = item[2].get('status', '')
+        return {'spikes': 0, 'no_spikes': 1, 'error': 2}.get(status, 3)
+
+    sorted_entries = sorted(entries, key=sort_key)
+
+    # If only one component, render it inline (no nesting)
+    if len(sorted_entries) == 1:
+        _, comp, data = sorted_entries[0]
+        comp_display = comp or 'default'
+        status = data.get('status', 'unknown')
+
+        env_summary = f'{h(base_env)} <span class="chip">{h(comp_display)}</span> {chips}'
+
+        if status in ('no_spikes', 'error'):
+            note = data.get('error', 'No spikes detected.')
+            return (
+                f'<details class="env-card">'
+                f'<summary>{env_summary}</summary>'
+                f'<div class="env-content"><p>{h(note)}</p></div>'
+                f'</details>\n'
+            )
+
+        parts = _render_component_body(data)
+        body = '\n'.join(parts)
+        open_attr = ' open' if status == 'spikes' else ''
+        return (
+            f'<details class="env-card"{open_attr}>'
+            f'<summary>{env_summary}</summary>'
+            f'<div class="env-content">{body}</div>'
+            f'</details>\n'
+        )
+
+    # Multiple components — render sub-cards
+    env_summary = f'{h(base_env)} <span class="chip">{len(sorted_entries)} components</span> {chips}'
+
+    component_cards = ''.join(
+        render_component_card(comp, data)
+        for _, comp, data in sorted_entries
+    )
+
+    open_attr = ' open' if has_spikes else ''
+    return (
+        f'<details class="env-card"{open_attr}>'
+        f'<summary>{env_summary}</summary>'
+        f'<div class="env-content">{component_cards}</div>'
+        f'</details>\n'
+    )
+
+
+def _render_component_body(data: dict) -> list:
+    """Build the body parts list for a component's detail view."""
     parts = []
 
-    # Meta row
     meta_items = []
-    if env.get('confidence'):
-        meta_items.append(f'<strong>Confidence:</strong> {h(env["confidence"])}')
+    if data.get('confidence'):
+        meta_items.append(f'<strong>Confidence:</strong> {h(data["confidence"])}')
     if meta_items:
         parts.append(f'<p>{" &nbsp;|&nbsp; ".join(meta_items)}</p>')
 
-    # Root cause (show first — most important)
-    if env.get('root_cause'):
-        parts.append(f'<p><strong>Root cause:</strong> {h(env["root_cause"])}</p>')
+    if data.get('root_cause'):
+        parts.append(f'<p><strong>Root cause:</strong> {h(data["root_cause"])}</p>')
 
-    # Evidence
-    evidence = env.get('evidence', [])
+    evidence = data.get('evidence', [])
     if evidence:
         items = ''.join(f'<li>{h(e)}</li>' for e in evidence)
         parts.append(f'<p><strong>Evidence:</strong></p><ul>{items}</ul>')
 
-    # Errors table
-    errors = env.get('errors', [])
+    errors = data.get('errors', [])
     if errors:
         parts.append('<p><strong>Errors:</strong></p>')
         parts.append(render_errors_table(errors))
 
-    # Attributes
-    attrs_html = render_attributes_table(env.get('attributes', {}))
+    attrs_html = render_attributes_table(data.get('attributes', {}))
     if attrs_html:
         parts.append(attrs_html)
 
-    # Notes
-    notes = env.get('notes', '')
+    notes = data.get('notes', '')
     if notes:
         parts.append(f'<p><strong>Notes:</strong> {h(notes)}</p>')
 
-    body = '\n'.join(parts)
-
-    # Auto-open envs with spikes
-    open_attr = ' open' if status == 'spikes' else ''
-    return (
-        f'<details class="env-card"{open_attr}>'
-        f'<summary>{summary_line}</summary>'
-        f'<div class="env-content">{body}</div>'
-        f'</details>\n'
-    )
+    return parts
 
 
 # ---------------------------------------------------------------------------
@@ -370,34 +587,56 @@ def render_report(data: dict, title_override: str | None = None) -> str:
     # --- Stat cards (always visible) ---
     sections.append(render_stat_cards(summary))
 
+    # --- Environment summary table (grouped by env, then component) ---
+    if environments:
+        sections.append(render_env_summary_table(environments))
+
     # --- Global errors table (collapsible section, open) ---
     global_errors = summary.get('errors', [])
     sections.append(render_global_errors_section(global_errors))
 
-    # --- Per-env cards (collapsible section) ---
-    def sort_key(item):
-        status = item[1].get('status', '')
-        return {'spikes': 0, 'no_spikes': 1, 'error': 2}.get(status, 3)
+    # --- Per-env cards (grouped by base environment, collapsible section) ---
+    groups = group_by_env(environments)
 
-    sorted_envs = sorted(environments.items(), key=sort_key)
+    if groups:
+        # Sort environments: those with any spiking component first
+        def env_sort_key(item):
+            base_env, entries = item
+            has_spikes = any(d.get('status') == 'spikes' for _, _, d in entries)
+            has_errors = any(d.get('status') == 'error' for _, _, d in entries)
+            if has_spikes:
+                return 0
+            if has_errors:
+                return 2
+            return 1
 
-    if sorted_envs:
-        # Count by status for chips
-        n_spikes = sum(1 for _, e in sorted_envs if e.get('status') == 'spikes')
-        n_clean = sum(1 for _, e in sorted_envs if e.get('status') == 'no_spikes')
-        n_error = sum(1 for _, e in sorted_envs if e.get('status') == 'error')
-        chips = f'<span class="chip">{len(sorted_envs)} total</span>'
-        if n_spikes:
-            chips += f'<span class="chip chip-high">{n_spikes} with spikes</span>'
+        sorted_groups = sorted(groups.items(), key=env_sort_key)
+
+        # Count stats
+        n_envs = len(sorted_groups)
+        n_with_spikes = sum(1 for _, entries in sorted_groups
+                           if any(d.get('status') == 'spikes' for _, _, d in entries))
+        n_clean = sum(1 for _, entries in sorted_groups
+                      if all(d.get('status') == 'no_spikes' for _, _, d in entries))
+        n_error = sum(1 for _, entries in sorted_groups
+                      if any(d.get('status') == 'error' for _, _, d in entries)
+                      and not any(d.get('status') == 'spikes' for _, _, d in entries))
+
+        chips = f'<span class="chip">{n_envs} environments</span>'
+        if n_with_spikes:
+            chips += f'<span class="chip chip-high">{n_with_spikes} with issues</span>'
         if n_clean:
             chips += f'<span class="chip chip-ok">{n_clean} clean</span>'
         if n_error:
             chips += f'<span class="chip chip-warn">{n_error} errors</span>'
 
-        env_cards = ''.join(render_env_card(name, env) for name, env in sorted_envs)
+        env_cards = ''.join(
+            render_env_group_card(base_env, entries)
+            for base_env, entries in sorted_groups
+        )
         sections.append(
             f'<details class="section-card" open>'
-            f'<summary>Per-Environment Analysis {chips}</summary>'
+            f'<summary>Per-Environment Details {chips}</summary>'
             f'<div class="section-content">{env_cards}</div>'
             f'</details>\n'
         )
