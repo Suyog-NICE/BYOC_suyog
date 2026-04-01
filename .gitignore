@@ -71,3 +71,5 @@ scripts/setup/add-hosts.ps1
 
 # Generated sprint reports
 .claude/skills/detailed-current-sprint-report/sprint-reports/
+# Helpcenter fetched pages (downloaded, not committed)
+.claude/skills/emergency-mi-kb-sync/helpcenter/fetched/

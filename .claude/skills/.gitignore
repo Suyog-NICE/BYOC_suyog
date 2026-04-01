@@ -90,6 +90,10 @@
 !lab-stability-bug-creation/**
 !emergency-mi-matcher/
 !emergency-mi-matcher/**
+!emergency-mi-kb-sync/
+!emergency-mi-kb-sync/**
+# Fetched helpcenter pages are downloaded on-demand, not committed
+emergency-mi-kb-sync/helpcenter/fetched/
 !setup-acl-sandbox/
 !setup-acl-sandbox/**
 # User-specific config (generated from .conf.dist during setup)

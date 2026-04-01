@@ -1,122 +1,126 @@
 ---
 name: "Emergency MI Matcher"
-description: "During an emergency, search historical incidents in KB to identify likely root cause and which team should resolve it"
-when_to_use: "When a production emergency or major incident (MI) occurs and you need to quickly identify root cause and the right team to engage based on past similar incidents"
-allowed-tools: "Bash(cxone-kb:*), AskUserQuestion, Skill(use-cxone-knowledge-base)"
+description: "During an emergency, correlate live deployment data and historical incidents to identify likely root cause, affected services, and which team should resolve it"
+when_to_use: "When a production emergency or major incident (MI) occurs and you need to quickly identify root cause and the right team to engage"
+allowed-tools: "Bash(cxone-kb:*), Read, AskUserQuestion, Skill(use-cxone-knowledge-base), mcp__jenkins__query_items, mcp__jenkins__get_build, mcp__jenkins__get_build_parameters, mcp__jenkins__get_running_builds, WebFetch"
 ---
 
 # Emergency MI Matcher
 
-## Purpose
+Correlates live Jenkins deployment data with historical incident KB records to quickly identify the root cause of a production emergency and the right team to engage.
 
-During a live emergency, quickly find similar past incidents from the knowledge base to:
-- **Identify the most likely root cause** based on historical patterns
-- **Identify which team(s) to engage** and who resolved similar issues before
-- **Surface key remediation actions** that worked in the past
+**Use this skill when:** A P1/P2 production incident is reported and you need rapid triage — especially when symptoms match a recent deployment or a recurring failure pattern.
 
-All historical incidents are stored in the KB `work_history` collection.
+---
 
-## When to Use This Skill
+### 1. Gather Context
 
-- Production emergency is occurring and root cause is unknown
-- You need to know which team to page first
-- You want to cross-reference symptoms against known past incidents
+Ask for: **symptoms**, **affected service**, **environment/region**, **priority** (P1-P4), **business impact**.
 
-## Core Workflow
+### 2. Check Recent Deployments (Jenkins)
 
-### Step 1: Gather Emergency Context
+```
+mcp__jenkins__query_items(fullname_pattern="deploy*<service-name>*")
+mcp__jenkins__get_build(fullname="<job>")            # within 6h?
+mcp__jenkins__get_build_parameters(fullname="<job>") # version, branch
+mcp__jenkins__get_running_builds()                   # anything running?
+```
 
-Use `AskUserQuestion` to collect:
-- **Symptoms**: What is happening? (e.g. "agents can't log in", "no messages delivered", "high error rate on chat")
-- **Affected service/component**: (e.g. chat, voice, MAX, platform, routing)
-- **Priority/severity** if known (P1–P4)
-- **Business impact**: which customers or BUs are affected
+Job patterns: `deploy*platform-backend*`, `deploy*channel-integration*`, `deploy*chat*`, `deploy*routing*`, `deploy*acd*`, `deploy*voice*`
 
-### Step 2: Multi-Query KB Search
+### 3. Check Service Dependencies
 
-Run 2–3 semantic searches targeting different angles of the problem.
-Use short, descriptive keyword phrases for best semantic matching:
+Read `SERVICE_DEPENDENCIES.md` — find upstream services and check their deployments too.
+
+### 4. Search KB
+
+**Historical incidents** — 2-3 searches from different angles, extract `Suspected Root Cause:`, `Team Resources Engaged`, `Remediation:`, `Caused by change:`:
 
 ```bash
-# Search by primary symptom
-cxone-kb list -c work_history -s "<symptom description>" -l 10 -j
-
-# Search by affected service
-cxone-kb list -c work_history -s "<service name> failure" -l 10 -j
-
-# Search by impact type if applicable
-cxone-kb list -c work_history -s "<impact e.g. agents unable to login>" -l 10 -j
+cxone-kb list -c work_history -s "<symptom>" -l 10 -j
+cxone-kb list -c work_history -s "<service> failure" -l 10 -j
+cxone-kb list -c work_history -s "<impact>" -l 10 -j
 ```
 
-**Tips for good search queries:**
-- Use plain language describing the failure, not jargon
-- Try both specific ("MAX login failure") and general ("unable to log in") queries
-- Include service names: `chat`, `voice`, `platform`, `routing`, `ACD`, `MAX`, `WFM`
+Also try `-cat <category>` or `-d <domain>` filters. For helpcenter docs (config requirements, known limitations):
 
-### Step 3: Analyze Results
-
-From the returned incidents, extract and aggregate:
-
-**Root Causes** — look for `Suspected Root Cause:` field in each incident:
-- List all unique root causes found
-- Count how many incidents share each root cause
-- Rank by frequency
-
-**Teams** — look for `Team Resources Engaged` field:
-- Which teams were engaged and actually resolved similar issues
-- Note the Tech Lead role if visible
-
-**Remediations** — look for `Remediation:` field:
-- What actions were taken that fixed it
-- Any rollbacks, restarts, or carrier-side actions
-
-### Step 4: Present Findings
-
-Output a structured summary:
-
-```
-## Emergency Analysis: [Short symptom description]
-
-### Most Likely Root Causes (ranked by historical frequency)
-1. [Root cause] — seen in N similar incidents
-2. [Root cause] — seen in N similar incidents
-
-### Recommended Teams to Engage
-- **[Team name]** — resolved [N] similar incidents (e.g. Voice Operations, DevOps, Platform)
-
-### Top Matching Past Incidents
-| Case | Date | Priority | Summary | Root Cause |
-|------|------|----------|---------|------------|
-| 12345 | 2025-04-01 | P2 | ... | ... |
-
-### Key Remediation Actions from Past Incidents
-- [Action 1]
-- [Action 2]
+```bash
+cxone-kb list -c work_history -s "[helpcenter] <symptom or service>" -l 5 -j
 ```
 
-## Common Teams Reference
+If empty, use `WebFetch` to fetch pages listed in `emergency-mi-kb-sync/helpcenter/PAGES.md`.
 
-Based on historical incidents, common teams engaged:
-- **Voice Operations** — voice/phone line issues, carrier problems
-- **DevOps / Platform** — infrastructure, deployments, database issues
-- **R&D / Development** — application bugs, code-level fixes
-- **Customer Carrier** — BYOC (Bring Your Own Carrier) issues
+**Example searches by emergency type:**
 
-## Example Searches for Common Emergency Types
-
-| Emergency Type | Suggested KB Query |
+| Emergency type | Suggested search queries |
 |---|---|
-| Agents can't log in | `"unable to login MAX agent"` |
-| No calls / phone lines down | `"phone lines no calls received"` |
-| Chat not working | `"chat messages not delivered"` |
-| High error rate | `"platform errors high error rate"` |
-| Routing issues | `"contacts not routed agents skilled"` |
-| Performance degradation | `"slow response timeout platform"` |
+| Chat messages not delivered | `"chat message delivery failure"`, `"channel-integration-chat"`, `"lambda-chat-gateway timeout"` |
+| Agents can't log in / 401 errors | `"authentication failure"`, `"platform-backend 401"`, `"token validation"` |
+| Routing not working | `"routing-integration failure"`, `"case not assigned"`, `"queue overflow"` |
+| High latency / timeouts | `"response time degradation"`, `"OpenSearch slow"`, `"Valkey connection"` |
+| Webhooks not firing | `"webhook delivery failure"`, `"outbound webhook"`, `"channel callback"` |
+| Digital channels down | `"digital channel outage"`, `"entity-management"`, `"channel configuration"` |
 
-## Best Practices
+### 5. Score Each Candidate Root Cause (0-100)
 
-- **Run multiple queries** — one query may miss key incidents; vary wording
-- **Prioritize recent matches** — check incident dates, older root causes may be fixed
-- **Cross-reference teams** — if multiple teams appear, list all with context
-- **Note unresolved causes** — if `Suspected Root Cause` says "under investigation", flag it
-- **Check priority** — P1 incidents may have more detailed root cause analysis
+> **Note:** Point values are heuristic — calibrate based on your team's experience over time.
+
+| Signal | Points |
+|---|---|
+| Deployment to affected service in last 6h | +40 |
+| Deployment to upstream dependency in last 6h | +25 |
+| KB match has "Caused by change: Yes" AND deployment found | +15 |
+| Top-3 KB semantic match | +20 |
+| KB match at position 4-10 | +10 |
+| Each additional KB incident with same root cause | +5 (max +15) |
+| KB match < 3 months old | +10 |
+| KB match has exact same symptom + same service | +10 |
+| KB match > 1 year old | -10 |
+
+70-100 = **HIGH** (act now) · 40-69 = **MEDIUM** (verify first) · 15-39 = **LOW** · 0-14 = UNLIKELY
+
+### 6. Present Findings
+
+```
+## Emergency Analysis: [symptom]
+
+Deployment: [FOUND/NONE] — [service] v[X.Y.Z] at [time] → [Rollback recommended / none]
+Upstream:   [services that could be root cause]
+Downstream: [cascade risk]
+
+### Root Causes
+1. [90/100 HIGH] Bad deploy of platform-backend v3.45.2 — case 12345 (2025-04)
+   → Rollback to v3.45.1
+2. [35/100 LOW] OpenSearch capacity
+   → Check metrics if rollback doesn't help
+
+### Teams to Engage
+- [Team] — resolved N similar incidents
+```
+
+**Common Teams Reference:**
+
+| Team | Slack | Responsibilities |
+|---|---|---|
+| `dx_platform` | #dx-platform | platform-backend, core APIs, routing, users |
+| `dx_chat` | #dx-chat | channel-integration-chat, lambda-chat-gateway, chat-window |
+| `dx_channels` | #dx-channels | Non-chat channel integrations (email, social, WA) |
+| `dx_devops` | #dx-devops | AWS infra, deployments, RDS, Valkey, OpenSearch |
+| `dx_mobile_sdk` | #dx-mobile-sdk | Mobile SDK issues |
+
+### 7. After Resolution
+
+Store the incident in KB — use the `/emergency-mi-kb-sync` skill for template and upload instructions.
+
+---
+
+## Example: End-to-End Scenario
+
+**Situation:** "Agents report chat messages not appearing since ~14:00. Affecting EU1 PROD."
+
+1. **Gather:** symptom=messages not appearing, service=chat, region=EU1, priority=P1
+2. **Jenkins check:** `mcp__jenkins__query_items(fullname_pattern="deploy*channel-integration-chat*")` → finds `channel-integration-chat v2.11.4` deployed at 13:47
+3. **Upstream check:** `SERVICE_DEPENDENCIES.md` → lambda-chat-gateway is upstream; check its last deploy → none in 24h
+4. **KB search:** `cxone-kb list -c work_history -s "chat message delivery failure" -l 10 -j` → finds incident from 2025-02 with same symptom, root cause: bad deploy of channel-integration-chat, remediation: rollback
+5. **Score:** deploy found +40, KB match top-3 +20, "Caused by change: Yes" +15, same symptom +10 = **85/100 HIGH**
+6. **Output:** Recommend rollback of channel-integration-chat to v2.11.3, engage `dx_chat` team

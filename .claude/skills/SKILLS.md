@@ -63,7 +63,8 @@ Instructions from repository-specific skills have greater weight than global ski
 - **[ssh-tunnel-management](ssh-tunnel-management/SKILL.md)**: Establish, verify, and manage SSH tunnels to Digital environments for accessing internal services. Includes environment connection map (bastion IPs, ports), tunnel establishment commands, EU1 legacy access pattern (SSH remote exec), port conflict resolution, and troubleshooting guide.
 
 ### Incident Response & Emergencies
-- **[emergency-mi-matcher](emergency-mi-matcher/SKILL.md)**: During a production emergency, search historical incidents in the KB to identify the most likely root cause and which team(s) to engage, based on patterns from past similar incidents.
+- **[emergency-mi-matcher](emergency-mi-matcher/SKILL.md)**: During an emergency, correlate live deployment data and historical incidents to identify likely root cause, affected services, and which team should resolve it. Includes Jenkins deployment correlation, confidence scoring (0-100), service dependency map, and structured incident schema.
+- **[emergency-mi-kb-sync](emergency-mi-kb-sync/SKILL.md)**: Maintain the incident KB — upload resolved incidents and NICE CXone Help Center pages so the emergency-mi-matcher has accurate historical data to work with. Use after resolving an incident or when refreshing Help Center content.
 - **[trc-analysis](trc-analysis/SKILL.md)**: Parse and analyze CXone Studio TRC (contact trace) binary files to reconstruct script execution — extracts action flow, ASKCALLER_DIGITAL timeout, branch taken, variable snapshot, and rich message payload. Use when a `.TRC` artifact is attached to a support swarm or customer issue.
 
 ### Memory & Knowledge Management
