@@ -70,6 +70,15 @@ command_exists() {
     command -v "$1" >/dev/null 2>&1
 }
 
+# Portable in-place sed (BSD sed on macOS requires -i '')
+sed_inplace() {
+    if [ "$OS" = "macos" ]; then
+        sed -i '' "$@"
+    else
+        sed -i "$@"
+    fi
+}
+
 # Detect OS
 detect_os() {
     case "$(uname -s)" in
@@ -375,7 +384,7 @@ configure_serena() {
     if grep -q 'web_dashboard_open_on_launch: false' "$serena_config" 2>/dev/null; then
         print_skip "Serena web_dashboard_open_on_launch (already false)"
     else
-        sed -i 's/web_dashboard_open_on_launch: true/web_dashboard_open_on_launch: false/' "$serena_config"
+        sed_inplace 's/web_dashboard_open_on_launch: true/web_dashboard_open_on_launch: false/' "$serena_config"
         print_success "Set web_dashboard_open_on_launch=false in $serena_config"
     fi
 }
@@ -1058,7 +1067,7 @@ copy_dist_files() {
         else
             cp "$src_path" "$dst_path"
             # Replace {{DX_CLAUDE_ROOT}} placeholder with actual absolute path
-            sed -i "s|{{DX_CLAUDE_ROOT}}|$repo_root|g" "$dst_path"
+            sed_inplace "s|{{DX_CLAUDE_ROOT}}|$repo_root|g" "$dst_path"
             print_installed "$dst (copied from $src)"
 
             # For Bedrock users: merge aws-bedrock-override into freshly copied settings.local.json
@@ -1115,7 +1124,7 @@ configure_serena() {
         if grep -q "^${setting}:.*false" "$serena_config"; then
             print_skip "serena $setting (already false)"
         else
-            sed -i "s|^${setting}:.*|${setting}: false|" "$serena_config"
+            sed_inplace "s|^${setting}:.*|${setting}: false|" "$serena_config"
             print_success "serena $setting patched to false"
             INSTALLED=$((INSTALLED + 1))
         fi
