@@ -1,13 +1,17 @@
 ---
 name: "Release Report"
-description: "Generate a visual HTML release report for a Jira team. Shows epic-level Gantt timeline,
-  overdue alerts, pie chart of epic status distribution, release history bar chart, predictions
-  for open epics, and completion summary. Uses 4-pattern epic discovery (Target Release on epic,
-  Target Release on parent capability, empty Target Release filtered by capability name, team
-  capability window) to find all relevant epics across all Jira hierarchy patterns. Versioned
-  snapshots saved under tmp/release-reports/<version>/<YYYY-MM-DD>/. Works for current and past
-  releases. Use this skill any time someone asks for a release report, release status, release
-  health, how epics are tracking, or release overview."
+description: "Generate a visual HTML release report for a Jira team. Fetches epics via a single
+  JQL (Target Release + Team Name + changelog), stories, bugs (by fix version), and the release
+  schedule from the Confluence PMO page. Produces a self-contained HTML snapshot with: pie charts
+  for epic and bug status, a Release Overview panel (Release Plan with commitment types, scope at
+  IP week, scope added post-IP, and a Planning Health sub-section showing scope creep % and
+  commitment deviation %; Release Progress with completion %, bugs, and risk signals), sprint
+  progression cards, mid-release replanning table, commitment type deviation table, release scope
+  creep table, epic details table (status, days in dev/validation, target sprint, commitment type),
+  bug detail tables, and alerts. Release history bar chart shows story points for the last 3
+  releases. Versioned snapshots saved under tmp/release-reports/<version>/<YYYY-MM-DD>/. Works for
+  current and past releases. Use this skill any time someone asks for a release report, release
+  status, release health, how epics are tracking, or release overview."
 when_to_use: "When generating a release report for any Jira team and release version"
 allowed-tools: "Bash(node skills/release-report/generate.js:*)"
 ---
@@ -88,10 +92,9 @@ Keep it brief — the HTML report has full detail.
 
 - The report is versioned by date: each run creates a snapshot under
   `tmp/release-reports/<version>/<YYYY-MM-DD>/`
-- For **past releases**, the report shows the final state with `days_remaining = 0`
-  and no countdown. The Gantt is a historical record.
-- Epic discovery uses 4 JQL patterns to find all relevant epics:
-  - **Pattern A**: Epic has `"Target Release" = <version>` and `Team = <team>`
-  - **Pattern B**: Parent Capability has `"Target Release" = <version>` → child Epics with `Team = <team>` (epics explicitly tagged to a different version are excluded)
-  - **Pattern C**: Team epics with `"Target Release" is EMPTY`, filtered client-side by parent capability name containing the version string — handles NFR capabilities that omit the Target Release field
-  - **Pattern D**: Team capabilities → child Epics filtered by In Progress date within release window ± 60 days — catches any remaining epics not found by A/B/C
+- For **past releases**, the report shows the final state with `days_remaining = 0` and no countdown.
+- **Epic discovery** uses a single JQL:
+  `project = DE AND issuetype = Epic AND "Target Release[Dropdown]" = "<version>" AND "Team Name[Dropdown]" = "<team>" AND status != Removed`
+- **Release schedule** (IP week end date and sprint dates) is fetched from the Confluence PMO page
+  (page ID `15103062`) and used for scope creep detection and sprint progression cards.
+- **Planning Health** thresholds: 0% = green, 1–20% = orange, >20% = red.

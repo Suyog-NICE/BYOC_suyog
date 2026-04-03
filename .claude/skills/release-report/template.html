@@ -8,9 +8,9 @@
     *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
     :root {
-      --navy:      #1a237e;
-      --navy-mid:  #283593;
-      --navy-lt:   #3949ab;
+      --navy:      #37474f;
+      --navy-mid:  #455a64;
+      --navy-lt:   #546e7a;
       --green:     #43a047;
       --green-lt:  #66bb6a;
       --orange:    #fb8c00;
@@ -104,60 +104,46 @@
       border-radius: 2px;
     }
 
-    /* ── GANTT ── */
-    .gantt-wrap { overflow-x: auto; }
-    .gantt-header { display: flex; border-bottom: 1px solid var(--border); padding-bottom: 8px; margin-bottom: 4px; }
-    .gantt-label-col { width: 340px; min-width: 340px; font-size: 11px; color: var(--muted); font-weight: 600; }
-    .gantt-chart-col { flex: 1; }
-    .gantt-months    { display: flex; width: 100%; }
-    .gantt-month     { font-size: 11px; color: var(--muted); font-weight: 600; text-align: center; }
-
-    .gantt-row { display: flex; align-items: center; padding: 6px 0; border-bottom: 1px solid #f5f5f5; }
-    .gantt-row:hover { background: #fafbff; }
-
-    .gantt-epic-info { width: 340px; min-width: 340px; padding-right: 16px; }
-    .gantt-epic-key {
-      font-size: 11px; color: #5c6bc0; font-weight: 700; font-family: monospace;
+    /* ── EPIC DETAILS TABLE ── */
+    .epic-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    .epic-table thead tr { background: #eceff1; }
+    .epic-table th {
+      text-align: left; padding: 10px 12px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em;
+      color: #546e7a; border-bottom: 2px solid #b0bec5; white-space: nowrap; text-transform: uppercase;
     }
-    .gantt-epic-key a { color: inherit; text-decoration: none; }
-    .gantt-epic-key a:hover { text-decoration: underline; }
-    .gantt-epic-name {
-      font-size: 12px; color: #333; margin-top: 1px;
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 300px;
+    .epic-table td { padding: 10px 12px; border-bottom: 1px solid #eeeff8; vertical-align: top; }
+    .epic-table tbody tr:hover td { background: #f5f6ff; }
+    .epic-key { font-size: 11px; color: #607d8b; font-weight: 700; font-family: monospace; }
+    .epic-key a { color: inherit; text-decoration: none; }
+    .epic-key a:hover { text-decoration: underline; }
+    .epic-summary { font-size: 12px; color: #222; margin-top: 3px; line-height: 1.4; max-width: 280px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .epic-assignee { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .epic-warn { font-size: 10px; color: #e65100; font-weight: 600; margin-top: 3px; }
+    .epic-sprint-deviated {
+      display: inline-block; margin-top: 4px; font-size: 10px; font-weight: 700;
+      color: #e65100; background: #fff8e1; border: 1px solid #ffcc02;
+      border-radius: 4px; padding: 1px 6px;
     }
-    .gantt-epic-assignee { font-size: 11px; color: var(--muted); margin-top: 1px; }
-    .gantt-epic-warn     { font-size: 10px; color: #e65100; font-weight: 600; margin-top: 2px; }
-
-    .gantt-bar-col { flex: 1; position: relative; height: 32px; }
-    .gantt-bg      { position: absolute; top: 0; left: 0; right: 0; bottom: 0; display: flex; }
-    .gantt-bg-month { border-right: 1px dashed #eee; flex: none; }
-
-    /* bars */
-    .bar {
-      position: absolute;
-      top: 8px;
-      height: 16px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 700;
-      color: white;
-      white-space: nowrap;
-      overflow: visible;
-      border-radius: 4px;
+    .days-val { font-weight: 700; color: #37474f; }
+    .days-overlong { font-weight: 700; color: #bf360c; }
+    .days-na { color: #ccc; }
+    .days-breakdown { margin-top: 4px; display: flex; gap: 6px; flex-wrap: wrap; }
+    .days-breakdown-item { font-size: 10px; color: #555; background: #eceff1; border-radius: 4px; padding: 1px 5px; }
+    .days-breakdown-warn { background: #fbe9e7; color: #bf360c; font-weight: 700; }
+    .sprint-cell { font-size: 11px; color: #333; }
+    .sprint-deviated {
+      background: #fff8e1; border-radius: 6px; padding: 3px 7px;
+      border-left: 3px solid #f9a825; display: inline-block;
     }
-    .bar.done-bar       { background: linear-gradient(90deg, var(--green),    var(--green-lt)); }
-    .bar.validation-bar { background: linear-gradient(90deg, var(--orange),   var(--orange-lt)); }
-    .bar.inprogress-bar { background: linear-gradient(90deg, var(--blue),     var(--blue-lt)); }
-    .bar.overdue-bar    { background: linear-gradient(90deg, var(--red),      var(--red-lt)); }
-    .bar.pending-bar    {
-      background: repeating-linear-gradient(45deg, #bdbdbd, #bdbdbd 4px, #e0e0e0 4px, #e0e0e0 8px);
+    .sprint-original { font-size: 10px; color: #888; margin-top: 3px; text-decoration: line-through; }
+    .commit-badge {
+      display: inline-block; font-size: 10px; font-weight: 700;
+      padding: 2px 8px; border-radius: 10px;
     }
-    .bar.activity-bar {
-      background: repeating-linear-gradient(45deg, #fb8c00, #fb8c00 4px, #fff3e0 4px, #fff3e0 8px);
-      border: 1px solid #fb8c00;
-    }
+    .commit-committed    { background: #e8f5e9; color: #2e7d32; border: 1px solid #a5d6a7; }
+    .commit-stretch      { background: #fff3e0; color: #e65100; border: 1px solid #ffcc80; }
+    .commit-aspirational { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
+    .commit-other        { background: #f3e5f5; color: #6a1b9a; border: 1px solid #ce93d8; }
 
     /* status pills */
     .status-pill {
@@ -175,18 +161,6 @@
     .pill-inprog     { background: #e3f2fd; color: #1565c0; border: 1px solid #90caf9; }
     .pill-new        { background: #fce4ec; color: #c62828; border: 1px solid #ef9a9a; }
 
-    /* gantt legend */
-    .gantt-legend {
-      margin-top: 16px;
-      padding-top: 12px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 20px;
-      flex-wrap: wrap;
-      font-size: 12px;
-      color: var(--muted);
-    }
     .legend-item { display: flex; align-items: center; gap: 6px; }
     .legend-swatch {
       width: 14px;
@@ -246,6 +220,9 @@
     .pie-legend-label { font-size: 12px; color: #555; flex: 1; }
     .pie-legend-count { font-size: 18px; font-weight: 800; min-width: 28px; text-align: right; }
     .pie-legend-pct   { font-size: 11px; color: #aaa; min-width: 36px; text-align: right; }
+    .pie-divider {
+      width: 1px; background: var(--border); align-self: stretch; margin: 0 8px;
+    }
 
     /* ── RELEASE HISTORY CHART ── */
     .history-section {
@@ -290,9 +267,177 @@
     .history-pct.down { color: #e53935; }
     .history-pct.same { color: var(--muted); }
 
+    /* ── SPRINT PROGRESSION ── */
+    .sprint-prog-grid { display: flex; gap: 16px; flex-wrap: wrap; margin-top: 8px; }
+    .sprint-prog-card {
+      flex: 1; min-width: 160px; max-width: 220px;
+      border: 1px solid #e0e4f5; border-radius: 10px;
+      padding: 14px 16px; background: #fafbff;
+      position: relative;
+    }
+    .sprint-prog-card.sp-future { background: #f9f9f9; border-color: #eee; opacity: 0.7; }
+    .sprint-prog-card .sp-name { font-size: 11px; font-weight: 700; color: #607d8b; font-family: monospace; margin-bottom: 6px; }
+    .sprint-prog-card .sp-end  { font-size: 10px; color: var(--muted); margin-bottom: 10px; }
+    .sprint-prog-card .sp-pct  { font-size: 28px; font-weight: 800; color: #37474f; line-height: 1; }
+    .sprint-prog-card .sp-sub  { font-size: 11px; color: #555; margin-top: 4px; }
+    .sprint-prog-bar-wrap { height: 6px; background: #eceff1; border-radius: 3px; margin-top: 10px; }
+    .sprint-prog-bar { height: 6px; border-radius: 3px; background: #607d8b; transition: width 0.3s; }
+    .sprint-prog-card.sp-future .sp-pct { color: #aaa; }
+    .sprint-prog-card.sp-future .sprint-prog-bar { background: #ccc; }
+
+    /* ── REPLANNING TABLE ── */
+    .replan-summary {
+      font-size: 12px; color: #555; margin-bottom: 16px; line-height: 1.6;
+    }
+    .replan-badge {
+      display: inline-block;
+      font-size: 13px; font-weight: 800;
+      background: #fff3e0; color: #e65100;
+      border: 1px solid #ffcc80;
+      border-radius: 20px;
+      padding: 2px 12px;
+      margin-right: 8px;
+      vertical-align: middle;
+    }
+    .replan-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .replan-table th {
+      text-align: left; padding: 8px 10px;
+      background: #f5f6fa; color: var(--muted);
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      border-bottom: 2px solid var(--border);
+    }
+    .replan-table td {
+      padding: 10px 10px; border-bottom: 1px solid #f0f0f0;
+      vertical-align: top;
+    }
+    .replan-table tr:hover td { background: #fafbff; }
+    .replan-table .epic-link {
+      color: #607d8b; font-weight: 700; font-family: monospace;
+      text-decoration: none; font-size: 11px;
+    }
+    .replan-table .epic-link:hover { text-decoration: underline; }
+    .replan-table .sprint-from { color: var(--muted); }
+    .replan-table .sprint-to   { color: #546e7a; font-weight: 600; }
+    .replan-table .change-date { white-space: nowrap; }
+    .replan-arrow { color: #aaa; margin: 0 4px; }
+
+    /* ── BUG TABLES ── */
+    .bug-tables { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+    @media (max-width: 900px) { .bug-tables { grid-template-columns: 1fr; } }
+    .bug-subtable-title {
+      font-size: 13px; font-weight: 700; color: var(--navy);
+      margin-bottom: 12px; display: flex; align-items: center; gap: 8px;
+    }
+    .bug-table {
+      width: 100%; border-collapse: collapse; font-size: 12px;
+    }
+    .bug-table th {
+      text-align: left; padding: 8px 10px;
+      background: #f5f6fa; color: var(--muted);
+      font-size: 11px; font-weight: 700; text-transform: uppercase;
+      border-bottom: 2px solid var(--border);
+    }
+    .bug-table td { padding: 9px 10px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+    .bug-table tr:hover td { background: #fafbff; }
+    .bug-table .bug-key {
+      color: #607d8b; font-weight: 700; font-family: monospace;
+      text-decoration: none; font-size: 11px; white-space: nowrap;
+    }
+    .bug-table .bug-key:hover { text-decoration: underline; }
+    .bug-table .bug-summary {
+      max-width: 200px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bug-table .bug-days {
+      white-space: nowrap; text-align: center; font-weight: 600; color: #607d8b;
+    }
+    .bug-table .bug-days-na { color: var(--muted); text-align: center; }
+    .bug-empty { font-size: 12px; color: var(--muted); padding: 12px 0; }
+
+    /* ── RELEASE OVERVIEW ── */
+    .overview-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+    @media (max-width: 860px) { .overview-grid { grid-template-columns: 1fr; } }
+    .overview-panel {
+      border: 1px solid var(--border); border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .overview-panel-header {
+      padding: 10px 16px; font-size: 12px; font-weight: 700;
+      text-transform: uppercase; letter-spacing: .05em; color: #fff;
+    }
+    .overview-panel-header.plan  { background: #455a64; }
+    .overview-panel-header.prog  { background: #2e7d32; }
+    .overview-panel-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+
+    /* metric rows */
+    .ov-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .ov-label { font-size: 12px; color: var(--muted); }
+    .ov-value { font-size: 13px; font-weight: 600; color: var(--text); text-align: right; }
+
+    /* commitment type pills row */
+    .ov-ct-row { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ov-ct-pill {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 700;
+    }
+    .ov-ct-committed { background: #eceff1; color: #546e7a; }
+    .ov-ct-stretch    { background: #e8f5e9; color: #2e7d32; }
+    .ov-ct-other      { background: #f5f5f5; color: #616161; }
+
+    /* big completion % */
+    .ov-completion-wrap { display: flex; align-items: center; gap: 14px; }
+    .ov-completion-pct  { font-size: 36px; font-weight: 800; line-height: 1; color: #37474f; }
+    .ov-completion-sub  { font-size: 12px; color: var(--muted); }
+
+    /* progress bars */
+    .ov-bar-wrap { height: 8px; background: #eceff1; border-radius: 4px; margin-top: 4px; }
+    .ov-bar      { height: 8px; border-radius: 4px; }
+    .ov-bar-done    { background: var(--green); }
+    .ov-bar-days    { background: #607d8b; }
+    .ov-bar-danger  { background: var(--red-lt); }
+
+    /* sprint mini-bars */
+    .ov-sprints { display: flex; gap: 8px; align-items: flex-end; height: 48px; }
+    .ov-sprint-col { display: flex; flex-direction: column; align-items: center; gap: 3px; flex: 1; }
+    .ov-sprint-bar-wrap { width: 100%; flex: 1; display: flex; flex-direction: column; justify-content: flex-end; }
+    .ov-sprint-bar { width: 100%; border-radius: 3px 3px 0 0; min-height: 2px; }
+    .ov-sprint-bar.past   { background: #607d8b; }
+    .ov-sprint-bar.future { background: #e0e0e0; }
+    .ov-sprint-label { font-size: 9px; color: var(--muted); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+
+    /* risk signals */
+    .ov-risks { display: flex; flex-wrap: wrap; gap: 6px; }
+    .ov-risk-chip {
+      display: inline-flex; align-items: center; gap: 4px;
+      padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600;
+    }
+    .ov-risk-ok     { background: #e8f5e9; color: #2e7d32; }
+    .ov-risk-warn   { background: #fff3e0; color: #e65100; }
+    .ov-risk-bad    { background: #fce4ec; color: #c62828; }
+
+    /* ── OVERVIEW PANEL SUB-SECTION ── */
+    .ov-subsection {
+      border-top: 1px solid var(--border);
+      margin-top: 4px;
+      padding-top: 14px;
+    }
+    .ov-subsection-title {
+      font-size: 10px; font-weight: 700; text-transform: uppercase;
+      letter-spacing: .06em; color: var(--muted); margin-bottom: 10px;
+    }
+    .ov-stat-row { display: flex; gap: 10px; }
+    .ov-stat-tile {
+      flex: 1; border-radius: 8px; padding: 10px 12px;
+      background: #f7f8fc; border: 1px solid #eceff1;
+    }
+    .ov-stat-pct  { font-size: 22px; font-weight: 800; line-height: 1; }
+    .ov-stat-sub  { font-size: 11px; color: var(--muted); margin-top: 3px; }
+    .ov-stat-label { font-size: 11px; font-weight: 600; color: #555; margin-bottom: 6px; }
+
     /* ── FOOTER ── */
     .footer { text-align: center; padding: 24px; color: var(--muted); font-size: 12px; }
-    .footer a { color: #5c6bc0; }
+    .footer a { color: #607d8b; }
 
     /* ── RESPONSIVE ── */
     @media (max-width: 1100px) {
@@ -301,7 +446,7 @@
     @media (max-width: 700px) {
       .header { padding: 20px; }
       .container { padding: 16px; }
-      .gantt-label-col, .gantt-epic-info { width: 180px; min-width: 180px; }
+      .epic-table th, .epic-table td { padding: 6px 6px; }
     }
   </style>
 </head>
@@ -336,29 +481,89 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
     <div id="history-rows"></div>
   </div>
 
-  <!-- PIE CHART -->
+  <!-- PIE CHARTS -->
   <div class="pie-section" id="pie-section">
     <div>
-      <div class="pie-title">Epic Status Overview</div>
+      <div class="pie-title" id="epic-pie-title"></div>
       <svg id="pie-svg" viewBox="0 0 160 160" width="160" height="160"></svg>
     </div>
     <div class="pie-legend" id="pie-legend"></div>
+    <div class="pie-divider"></div>
+    <div>
+      <div class="pie-title">🐛 Regression Bugs</div>
+      <svg id="bug-regression-svg" viewBox="0 0 160 160" width="160" height="160"></svg>
+    </div>
+    <div class="pie-legend" id="bug-regression-legend"></div>
+    <div class="pie-divider"></div>
+    <div>
+      <div class="pie-title">🔧 Internal Bugs</div>
+      <svg id="bug-internal-svg" viewBox="0 0 160 160" width="160" height="160"></svg>
+    </div>
+    <div class="pie-legend" id="bug-internal-legend"></div>
   </div>
 
-  <!-- GANTT -->
+  <!-- RELEASE OVERVIEW -->
+  <div class="section" id="release-overview-section">
+    <div class="section-title">🗺️ Release Overview</div>
+    <div class="overview-grid" id="release-overview-grid"></div>
+  </div>
+
+  <!-- SPRINT PROGRESSION -->
+  <div class="section" id="sprint-progression-section">
+    <div class="section-title">📈 Release Progression by Sprint</div>
+    <div id="sprint-progression-content"></div>
+  </div>
+
+  <!-- MID-RELEASE REPLANNING -->
+  <div class="section" id="replanning-section">
+    <div class="section-title">🔄 Mid-Release Replanning</div>
+    <div id="replanning-content"></div>
+  </div>
+
+  <!-- COMMITMENT TYPE DEVIATION -->
+  <div class="section" id="commitment-deviation-section">
+    <div class="section-title">📋 Commitment Type Deviation</div>
+    <div id="commitment-deviation-content"></div>
+  </div>
+
+  <!-- SCOPE CREEP -->
+  <div class="section" id="scope-creep-section">
+    <div class="section-title">🔍 Release Scope Creep</div>
+    <div id="scope-creep-content"></div>
+  </div>
+
+  <!-- EPIC DETAILS TABLE -->
   <div class="section">
-    <div class="section-title">Epic Timeline — In Progress to Done</div>
-    <p id="gantt-legend-text" style="font-size:12px;color:#888;margin-bottom:14px;"></p>
-    <div class="gantt-wrap">
-      <div class="gantt-header">
-        <div class="gantt-label-col">Epic</div>
-        <div class="gantt-chart-col">
-          <div class="gantt-months" id="gantt-months"></div>
-        </div>
-      </div>
-      <div id="gantt-rows"></div>
+    <div class="section-title">Epic Details</div>
+    <div style="overflow-x:auto;">
+      <table class="epic-table" id="epic-details-table">
+        <thead>
+          <tr>
+            <th>Epic</th>
+            <th>Start Date</th>
+            <th>Total Days</th>
+            <th>Target Sprint</th>
+            <th>Commitment Type</th>
+          </tr>
+        </thead>
+        <tbody id="epic-details-rows"></tbody>
+      </table>
     </div>
-    <div class="gantt-legend" id="gantt-legend"></div>
+  </div>
+
+  <!-- BUG DETAIL TABLES -->
+  <div class="section" id="bug-tables-section">
+    <div class="section-title">🐛 Bug Detail</div>
+    <div class="bug-tables">
+      <div>
+        <div class="bug-subtable-title">🐛 Regression Bugs</div>
+        <div id="bug-regression-table"></div>
+      </div>
+      <div>
+        <div class="bug-subtable-title">🔧 Internal Bugs (Non-Regression)</div>
+        <div id="bug-internal-table"></div>
+      </div>
+    </div>
   </div>
 
   <!-- ALERTS -->
@@ -408,26 +613,8 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
     cd.textContent = `⏳ ${D.days_remaining} days remaining`;
   }
 
-  // ── GANTT ──────────────────────────────────────────────────────────────────
-  const months = D.release.months;
+  // ── EPIC DETAILS TABLE ─────────────────────────────────────────────────────
 
-  // Month header
-  document.getElementById('gantt-months').innerHTML = months.map(m =>
-    `<div class="gantt-month" style="width:${m.width_pct.toFixed(2)}%">${esc(m.label)}</div>`
-  ).join('');
-
-  // Background column divs (reused per row)
-  const bgHtml = months.map((m, i) =>
-    `<div class="gantt-bg-month" style="width:${m.width_pct.toFixed(2)}%;${i === months.length - 1 ? 'border-right:none;' : ''}"></div>`
-  ).join('');
-
-  // Legend text
-  document.getElementById('gantt-legend-text').innerHTML = `
-    Bars show time spent active from first <em>In Progress</em> to <em>Done</em>.
-    Epics sorted by status then start date.
-  `;
-
-  // Status pill HTML
   function pillHtml(statusType, statusName) {
     const map = {
       done:        ['pill-done',       'Done ✓'],
@@ -439,69 +626,65 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
     return `<span class="status-pill ${cls}">${label}</span>`;
   }
 
-  // Bar CSS class
-  function barClass(color) {
-    return { done: 'done-bar', overdue: 'overdue-bar', inprogress: 'inprogress-bar', validation: 'validation-bar' }[color] || 'inprogress-bar';
+  function commitBadge(ct) {
+    if (!ct) return `<span class="days-na">—</span>`;
+    const key = ct.toLowerCase();
+    const cls = key.includes('commit') ? 'commit-committed'
+              : key.includes('stretch') ? 'commit-stretch'
+              : key.includes('aspir') ? 'commit-aspirational'
+              : 'commit-other';
+    return `<span class="commit-badge ${cls}">${esc(ct)}</span>`;
   }
 
-  // Border-radius style for split bars
-  function radiusStyle(radius) {
-    return {
-      both:  'border-radius:4px;',
-      left:  'border-radius:4px 0 0 4px;',
-      right: 'border-radius:0 4px 4px 0;',
-      none:  'border-radius:0;',
-    }[radius] || 'border-radius:4px;';
+  function totalDaysCell(epic) {
+    const total = epic.days_active || null;
+    const ip    = epic.days_in_progress;
+    const val   = epic.days_in_validation;
+    const ipOver = ip != null && ip >= 30;
+    if (total == null && ip == null) return `<span class="days-na">—</span>`;
+    const totalStr = total != null
+      ? `<span class="${ipOver ? 'days-overlong' : 'days-val'}">${total}d</span>`
+      : `<span class="days-na">—</span>`;
+    const parts = [];
+    if (ip != null) parts.push(`<span class="days-breakdown-item ${ipOver ? 'days-breakdown-warn' : ''}">IP: ${ip}d</span>`);
+    if (val != null) parts.push(`<span class="days-breakdown-item">Val: ${val}d</span>`);
+    return `<div>${totalStr}</div>${parts.length ? `<div class="days-breakdown">${parts.join('')}</div>` : ''}`;
   }
 
-  // Build one gantt row
-  function ganttRowHtml(epic) {
+  document.getElementById('epic-details-rows').innerHTML = D.epics.map(epic => {
     const warnHtml = epic.has_story_activity
-      ? `<div class="gantt-epic-warn">⚠ Stories active — epic not moved to In Progress</div>`
+      ? `<div class="epic-warn">⚠ Stories active — epic not moved to In Progress</div>`
       : '';
-
-    const infoHtml = `
-      <div class="gantt-epic-info">
-        <div class="gantt-epic-key">
-          <a href="${esc(epic.jira_url)}" target="_blank">${esc(epic.key)}</a>${pillHtml(epic.status_type, epic.status)}
-        </div>
-        <div class="gantt-epic-name" title="${esc(epic.summary)}">${esc(epic.summary)}</div>
-        <div class="gantt-epic-assignee">👤 ${esc(epic.assignee)}</div>
-        ${warnHtml}
-      </div>`;
-
-    let barsHtml;
-    if (epic.gantt.bars.length === 0) {
-      // Not started
-      const barType = epic.has_story_activity ? 'activity-bar' : 'pending-bar';
-      barsHtml = `<div class="bar ${barType}" style="left:0%;width:100%;border-radius:4px;"></div>`;
+    // Target Sprint cell
+    let sprintHtml;
+    if (!epic.target_sprint) {
+      sprintHtml = `<span class="days-na">—</span>`;
+    } else if (epic.sprint_deviated && epic.target_sprint_original && epic.target_sprint_original !== epic.target_sprint) {
+      sprintHtml = `<span class="sprint-cell"><span class="sprint-deviated">⚠ ${esc(epic.target_sprint)}</span><div class="sprint-original">${esc(epic.target_sprint_original)}</div></span>`;
     } else {
-      barsHtml = epic.gantt.bars.map(b =>
-        `<div class="bar ${barClass(b.color)}" style="left:${b.left_pct.toFixed(2)}%;width:${b.width_pct.toFixed(2)}%;${radiusStyle(b.radius)}">${esc(b.label)}</div>`
-      ).join('');
+      sprintHtml = `<span class="sprint-cell">${esc(epic.target_sprint)}</span>`;
     }
 
-    return `
-      <div class="gantt-row">
-        ${infoHtml}
-        <div class="gantt-bar-col">
-          <div class="gantt-bg">${bgHtml}</div>
-          ${barsHtml}
-        </div>
-      </div>`;
+    return `<tr>
+      <td>
+        <div class="epic-key"><a href="${esc(epic.jira_url)}" target="_blank">${esc(epic.key)}</a>${pillHtml(epic.status_type, epic.status)}</div>
+        <div class="epic-summary">${esc(epic.summary)}</div>
+        <div class="epic-assignee">👤 ${esc(epic.assignee)}</div>
+        ${warnHtml}
+      </td>
+      <td>${epic.in_progress_date ? fmtDate(epic.in_progress_date) : '<span class="days-na">—</span>'}</td>
+      <td>${totalDaysCell(epic)}</td>
+      <td>${sprintHtml}</td>
+      <td>${commitBadge(epic.commitment_type)}</td>
+    </tr>`;
+  }).join('');
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    const [y, m, d] = iso.split('-');
+    const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+    return `${d} ${months[+m - 1]} ${y}`;
   }
-
-  document.getElementById('gantt-rows').innerHTML = D.epics.map(ganttRowHtml).join('');
-
-  // Legend swatches
-  document.getElementById('gantt-legend').innerHTML = `
-    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#43a047,#66bb6a)"></div>Done</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#fb8c00,#ffa726)"></div>Validation</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#1e88e5,#42a5f5)"></div>In Progress</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:linear-gradient(90deg,#c62828,#e53935)"></div>Overdue (&gt;${D.overdue_threshold}d)</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:repeating-linear-gradient(45deg,#bdbdbd,#bdbdbd 4px,#e0e0e0 4px,#e0e0e0 8px)"></div>Not Started</div>
-    <div class="legend-item"><div class="legend-swatch" style="background:repeating-linear-gradient(45deg,#fb8c00,#fb8c00 4px,#fff3e0 4px,#fff3e0 8px)"></div>Stories active, epic not updated</div>
-  `;
 
   // ── ALERTS ─────────────────────────────────────────────────────────────────
   if (D.alerts.length === 0) {
@@ -524,78 +707,65 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
     ).join('');
   }
 
-  // ── PIE CHART ──────────────────────────────────────────────────────────────
-  (function renderPie() {
-    const s = D.summary;
-    const total = s.total;
-    const segments = [
-      { label: 'Done',        count: s.done,        color: '#43a047' },
-      { label: 'Validation',  count: s.validation,  color: '#fb8c00' },
-      { label: 'In Progress', count: s.in_progress, color: '#1e88e5' },
-      { label: 'Not Started', count: s.not_started, color: '#ef5350' },
-    ];
-
-    // SVG donut using arc paths — no external deps
+  // ── PIE CHART (shared renderer) ────────────────────────────────────────────
+  function renderDonut(svgId, legendId, segments, centerLabel) {
+    const total  = segments.reduce((s, seg) => s + seg.count, 0);
     const cx = 80, cy = 80, outerR = 64, innerR = 38;
     const NS = 'http://www.w3.org/2000/svg';
 
-    function pt(cx, cy, r, angleDeg) {
+    function pt(r, angleDeg) {
       const rad = (angleDeg - 90) * Math.PI / 180;
       return [cx + r * Math.cos(rad), cy + r * Math.sin(rad)];
     }
-
     function slicePath(startDeg, endDeg) {
-      const [x1, y1] = pt(cx, cy, outerR, startDeg);
-      const [x2, y2] = pt(cx, cy, outerR, endDeg);
-      const [x3, y3] = pt(cx, cy, innerR, endDeg);
-      const [x4, y4] = pt(cx, cy, innerR, startDeg);
+      const [x1, y1] = pt(outerR, startDeg);
+      const [x2, y2] = pt(outerR, endDeg);
+      const [x3, y3] = pt(innerR, endDeg);
+      const [x4, y4] = pt(innerR, startDeg);
       const large = endDeg - startDeg > 180 ? 1 : 0;
       return `M${x1},${y1} A${outerR},${outerR} 0 ${large} 1 ${x2},${y2} L${x3},${y3} A${innerR},${innerR} 0 ${large} 0 ${x4},${y4} Z`;
     }
 
-    const svg = document.getElementById('pie-svg');
-    let startDeg = 0;
-
-    // Background ring (light grey) if total is 0
+    const svg = document.getElementById(svgId);
     if (total === 0) {
       const bg = document.createElementNS(NS, 'circle');
-      bg.setAttribute('cx', cx); bg.setAttribute('cy', cy); bg.setAttribute('r', (outerR + innerR) / 2);
+      bg.setAttribute('cx', cx); bg.setAttribute('cy', cy);
+      bg.setAttribute('r', (outerR + innerR) / 2);
       bg.setAttribute('fill', 'none'); bg.setAttribute('stroke', '#eee');
       bg.setAttribute('stroke-width', outerR - innerR);
       svg.appendChild(bg);
     }
 
+    let startDeg = 0;
     segments.forEach(seg => {
       if (seg.count === 0 || total === 0) return;
-      const sweep = (seg.count / total) * 360;
-      const endDeg = startDeg + sweep;
-
+      const endDeg = startDeg + (seg.count / total) * 360;
       const path = document.createElementNS(NS, 'path');
-      path.setAttribute('d', slicePath(startDeg, endDeg - 0.3)); // tiny gap between slices
+      path.setAttribute('d', slicePath(startDeg, endDeg - 0.3));
       path.setAttribute('fill', seg.color);
       svg.appendChild(path);
-
       startDeg = endDeg;
     });
 
-    // Centre text: total count
-    const textTotal = document.createElementNS(NS, 'text');
-    textTotal.setAttribute('x', cx); textTotal.setAttribute('y', cy - 6);
-    textTotal.setAttribute('text-anchor', 'middle');
-    textTotal.setAttribute('font-size', '22'); textTotal.setAttribute('font-weight', '800');
-    textTotal.setAttribute('fill', '#1a237e');
-    textTotal.textContent = total;
-    svg.appendChild(textTotal);
+    const tTotal = document.createElementNS(NS, 'text');
+    tTotal.setAttribute('x', cx); tTotal.setAttribute('y', cy);
+    tTotal.setAttribute('text-anchor', 'middle');
+    tTotal.setAttribute('dominant-baseline', 'central');
+    tTotal.setAttribute('font-size', '22'); tTotal.setAttribute('font-weight', '800');
+    tTotal.setAttribute('fill', '#37474f');
+    tTotal.textContent = total;
+    svg.appendChild(tTotal);
 
-    const textLabel = document.createElementNS(NS, 'text');
-    textLabel.setAttribute('x', cx); textLabel.setAttribute('y', cy + 12);
-    textLabel.setAttribute('text-anchor', 'middle');
-    textLabel.setAttribute('font-size', '9'); textLabel.setAttribute('fill', '#888');
-    textLabel.textContent = 'TOTAL';
-    svg.appendChild(textLabel);
+    if (centerLabel) {
+      const tLabel = document.createElementNS(NS, 'text');
+      tLabel.setAttribute('x', cx); tLabel.setAttribute('y', cy + 12);
+      tLabel.setAttribute('text-anchor', 'middle');
+      tLabel.setAttribute('font-size', '9'); tLabel.setAttribute('fill', '#888');
+      tLabel.textContent = centerLabel;
+      svg.appendChild(tLabel);
+    }
 
-    // Legend
-    document.getElementById('pie-legend').innerHTML = segments.map(seg => {
+    document.getElementById(legendId).innerHTML = segments.map(seg => {
       const pct = total > 0 ? Math.round(seg.count / total * 100) : 0;
       return `<div class="pie-legend-item">
         <div class="pie-legend-dot" style="background:${seg.color};"></div>
@@ -604,6 +774,40 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
         <div class="pie-legend-pct">${pct}%</div>
       </div>`;
     }).join('');
+  }
+
+  // Epic status pie
+  (function () {
+    document.getElementById('epic-pie-title').textContent = 'Epics';
+    const s = D.summary;
+    renderDonut('pie-svg', 'pie-legend', [
+      { label: 'Done',        count: s.done,        color: '#43a047' },
+      { label: 'Validation',  count: s.validation,  color: '#fb8c00' },
+      { label: 'In Progress', count: s.in_progress, color: '#1e88e5' },
+      { label: 'Not Started', count: s.not_started, color: '#ef5350' },
+    ]);
+  })();
+
+  // Regression bugs pie
+  (function () {
+    const b = D.bug_regression || {};
+    renderDonut('bug-regression-svg', 'bug-regression-legend', [
+      { label: 'Done',        count: b.done        || 0, color: '#43a047' },
+      { label: 'Validation',  count: b.validation  || 0, color: '#fb8c00' },
+      { label: 'In Progress', count: b.in_progress || 0, color: '#1e88e5' },
+      { label: 'Not Started', count: b.not_started || 0, color: '#ef5350' },
+    ]);
+  })();
+
+  // Internal (non-regression) bugs pie
+  (function () {
+    const b = D.bug_non_regression || {};
+    renderDonut('bug-internal-svg', 'bug-internal-legend', [
+      { label: 'Done',        count: b.done        || 0, color: '#43a047' },
+      { label: 'Validation',  count: b.validation  || 0, color: '#fb8c00' },
+      { label: 'In Progress', count: b.in_progress || 0, color: '#1e88e5' },
+      { label: 'Not Started', count: b.not_started || 0, color: '#ef5350' },
+    ]);
   })();
 
   // ── RELEASE HISTORY CHART ──────────────────────────────────────────────────
@@ -611,12 +815,15 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
     const hist = D.release_history;
     if (!hist || hist.length === 0) return;
 
-    const maxCount = Math.max(...hist.map(h => h.count), 1);
+    const maxSP = Math.max(...hist.map(h => h.story_points || 0), 1);
 
     document.getElementById('history-rows').innerHTML = hist.map(h => {
-      const isCurrent  = h.version === D.version;
-      const barColor   = isCurrent ? 'var(--navy)' : 'var(--navy-lt)';
-      const widthPct   = Math.round(h.count / maxCount * 100);
+      const isCurrent = h.version === D.version;
+      const barColor  = isCurrent ? 'var(--navy)' : 'var(--navy-lt)';
+      const sp        = h.story_points || 0;
+      const widthPct  = Math.round(sp / maxSP * 100);
+      const spLabel   = (h.sp_partial ? '~' : '') + sp + ' SPs';
+      const epicLabel = h.count + ' Epic' + (h.count !== 1 ? 's' : '');
 
       let pctHtml = '';
       if (h.pct_change !== null) {
@@ -634,12 +841,350 @@ window.__RELEASE_DATA__ = {{RELEASE_DATA_JSON}};
           <div class="history-label${isCurrent ? ' current' : ''}">${esc(h.version)}</div>
           <div class="history-bar-track">
             <div class="history-bar-fill" style="width:${widthPct}%;background:${barColor};">
-              <span class="history-bar-count">${h.count}</span>
+              <span class="history-bar-count">${spLabel}</span>
             </div>
           </div>
+          <a href="${esc(h.jira_url)}" target="_blank" style="font-size:11px;color:var(--muted);white-space:nowrap;margin-left:6px;text-decoration:none;" onmouseover="this.style.textDecoration='underline'" onmouseout="this.style.textDecoration='none'">${epicLabel}</a>
           ${pctHtml}
         </div>`;
     }).join('');
+  })();
+
+  // ── SPRINT PROGRESSION ─────────────────────────────────────────────────────
+  (function renderSprintProgression() {
+    const sprints = D.sprint_progression;
+    const el      = document.getElementById('sprint-progression-content');
+    if (!sprints || sprints.length === 0) {
+      el.innerHTML = `<p class="no-alerts">Sprint schedule not available for release ${esc(D.version)}.</p>`;
+      return;
+    }
+
+    const cards = sprints.map(s => {
+      const isFuture = !s.is_past;
+      return `<div class="sprint-prog-card${isFuture ? ' sp-future' : ''}">
+        <div class="sp-name">${esc(s.name)}</div>
+        <div class="sp-end">Ended ${fmt(s.end)}</div>
+        <div class="sp-pct">${s.pct}%</div>
+        <div class="sp-sub">${s.done} of ${s.total} epics done</div>
+        <div class="sprint-prog-bar-wrap">
+          <div class="sprint-prog-bar" style="width:${s.pct}%"></div>
+        </div>
+      </div>`;
+    }).join('');
+
+    el.innerHTML = `<div class="sprint-prog-grid">${cards}</div>`;
+  })();
+
+  // ── REPLANNING ─────────────────────────────────────────────────────────────
+  (function renderReplanning() {
+    const items   = D.replanning || [];
+    const cutoff  = D.sprint_cutoff;
+    const el      = document.getElementById('replanning-content');
+
+    if (items.length === 0) {
+      el.innerHTML = `<p class="no-alerts">✅ No target sprint changes detected after the first 2 sprints (cutoff: ${fmt(cutoff)}).</p>`;
+      return;
+    }
+
+    const totalChanges = items.reduce((sum, i) => sum + i.changes.length, 0);
+
+    let html = `<p class="replan-summary">
+      <span class="replan-badge">${items.length} epic${items.length > 1 ? 's' : ''}</span>
+      had their target sprint changed after the first 2 sprints
+      (cutoff: <strong>${fmt(cutoff)}</strong>) — ${totalChanges} change${totalChanges > 1 ? 's' : ''} total.
+      This may indicate scope creep, delays, or planning that occurred mid-release.
+    </p>`;
+
+    html += `<table class="replan-table">
+      <thead>
+        <tr>
+          <th>Epic</th>
+          <th>Summary</th>
+          <th>Assignee</th>
+          <th>Change Date</th>
+          <th>From Sprint</th>
+          <th>To Sprint</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.flatMap(item =>
+          item.changes.map(change => `
+            <tr>
+              <td><a href="${esc(item.jira_url)}" target="_blank" class="epic-link">${esc(item.key)}</a></td>
+              <td>${esc(item.summary)}</td>
+              <td>${esc(item.assignee)}</td>
+              <td class="change-date">${fmt(change.date)}</td>
+              <td class="sprint-from">${change.from ? esc(change.from) : '<span style="color:#aaa">—</span>'}</td>
+              <td class="sprint-to">${esc(change.to || '—')}</td>
+            </tr>`)
+        ).join('')}
+      </tbody>
+    </table>`;
+
+    el.innerHTML = html;
+  })();
+
+  // ── COMMITMENT TYPE DEVIATION ──────────────────────────────────────────────
+  (function renderCommitmentDeviation() {
+    const items = D.commitment_deviations || [];
+    const total = (D.epics || []).length;
+    const el    = document.getElementById('commitment-deviation-content');
+
+    if (items.length === 0) {
+      el.innerHTML = `<p class="no-alerts">✅ No epics were moved away from <strong>Committed</strong> during this release.</p>`;
+      return;
+    }
+
+    const pct = Math.round((items.length / total) * 100);
+    let html = `<p class="replan-summary">
+      <span class="replan-badge" style="background:#fce4ec;color:#c62828">${items.length} of ${total} (${pct}%)</span>
+      epic${items.length > 1 ? 's' : ''} were originally <strong>Committed</strong> but had their commitment type changed during this release.
+    </p>`;
+
+    html += `<table class="replan-table">
+      <thead>
+        <tr>
+          <th>Epic</th>
+          <th>Summary</th>
+          <th>Assignee</th>
+          <th>Original</th>
+          <th>Current</th>
+          <th>Last Changed</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(item => `
+          <tr>
+            <td><a href="${esc(item.jira_url)}" target="_blank" class="epic-link">${esc(item.key)}</a></td>
+            <td>${esc(item.summary)}</td>
+            <td>${esc(item.assignee)}</td>
+            <td>${item.ct_original ? commitBadge(item.ct_original) : '<span style="color:#aaa">—</span>'}</td>
+            <td>${item.ct_current  ? commitBadge(item.ct_current)  : '<span style="color:#aaa">—</span>'}</td>
+            <td class="change-date">${fmt(item.ct_changed)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+    el.innerHTML = html;
+  })();
+
+  // ── SCOPE CREEP ────────────────────────────────────────────────────────────
+  (function renderScopeCreep() {
+    const sc    = D.scope_creep || { items: [], ip_week_end: null };
+    const items = sc.items || [];
+    const total = (D.epics || []).length;
+    const el    = document.getElementById('scope-creep-content');
+
+    if (!sc.ip_week_end) {
+      el.innerHTML = `<p class="no-alerts">⚠ IP week dates not available for release ${D.version}.</p>`;
+      return;
+    }
+
+    if (items.length === 0) {
+      el.innerHTML = `<p class="no-alerts">✅ No epics were added to this release after IP week (ended ${fmt(sc.ip_week_end)}).</p>`;
+      return;
+    }
+
+    const pct = Math.round((items.length / total) * 100);
+    let html = `<p class="replan-summary">
+      <span class="replan-badge" style="background:#eceff1;color:#455a64">${items.length} of ${total} (${pct}%)</span>
+      epic${items.length > 1 ? 's' : ''} were added to release <strong>${esc(D.version)}</strong>
+      after IP week ended (<strong>${fmt(sc.ip_week_end)}</strong>), indicating post-planning scope additions.
+    </p>`;
+
+    html += `<table class="replan-table">
+      <thead>
+        <tr>
+          <th>Epic</th>
+          <th>Summary</th>
+          <th>Assignee</th>
+          <th>Added On</th>
+          <th>Commitment Type</th>
+        </tr>
+      </thead>
+      <tbody>
+        ${items.map(item => `
+          <tr>
+            <td><a href="${esc(item.jira_url)}" target="_blank" class="epic-link">${esc(item.key)}</a></td>
+            <td>${esc(item.summary)}</td>
+            <td>${esc(item.assignee)}</td>
+            <td class="change-date">${fmt(item.added_date)}</td>
+            <td>${commitBadge(item.commitment_type)}</td>
+          </tr>`).join('')}
+      </tbody>
+    </table>`;
+
+    el.innerHTML = html;
+  })();
+
+  // ── BUG DETAIL TABLES ──────────────────────────────────────────────────────
+  (function renderBugTables() {
+    const STATUS_COLOR = { done: '#43a047', validation: '#fb8c00', in_progress: '#1e88e5', not_started: '#ef5350' };
+    const STATUS_LABEL = { done: 'Done', validation: 'Validation', in_progress: 'In Progress', not_started: 'Not Started' };
+
+    function buildTable(bugs) {
+      if (bugs.length === 0) {
+        return '<p class="bug-empty">No bugs in this category.</p>';
+      }
+      return `<table class="bug-table">
+        <thead><tr>
+          <th>Key</th><th>Summary</th><th>Assignee</th><th>Status</th><th style="text-align:center;">Total Days</th>
+        </tr></thead>
+        <tbody>${bugs.map(b => {
+          const color = STATUS_COLOR[b.status_type] || '#aaa';
+          const label = STATUS_LABEL[b.status_type] || b.status;
+          const daysCell = b.total_days != null
+            ? `<td class="bug-days">${b.days_ongoing ? '~' : ''}${b.total_days}d</td>`
+            : `<td class="bug-days-na">—</td>`;
+          return `<tr>
+            <td><a href="${esc(b.jira_url)}" target="_blank" class="bug-key">${esc(b.key)}</a></td>
+            <td><div class="bug-summary" title="${esc(b.summary)}">${esc(b.summary)}</div></td>
+            <td>${esc(b.assignee)}</td>
+            <td><span style="color:${color};font-weight:700;">${esc(label)}</span></td>
+            ${daysCell}
+          </tr>`;
+        }).join('')}</tbody>
+      </table>`;
+    }
+
+    const bugs      = D.bug_list || [];
+    const regression = bugs.filter(b => b.regression);
+    const internal   = bugs.filter(b => !b.regression);
+
+    document.getElementById('bug-regression-table').innerHTML = buildTable(regression);
+    document.getElementById('bug-internal-table').innerHTML   = buildTable(internal);
+  })();
+
+  // ── RELEASE OVERVIEW ──────────────────────────────────────────────────────
+  (function renderReleaseOverview() {
+    const s   = D.summary;
+    const rel = D.release;
+    const epics = D.epics || [];
+
+    // ── derived values ──
+    const totalDays    = Math.round((new Date(rel.end_date) - new Date(rel.start_date)) / 86400000);
+    const donePct      = s.total > 0 ? Math.round((s.done / s.total) * 100) : 0;
+    const donePctBar   = Math.min(100, donePct);
+
+    // commitment type breakdown
+    const ctCount = {};
+    for (const e of epics) {
+      const ct = (e.commitment_type || 'Unknown').trim();
+      ctCount[ct] = (ctCount[ct] || 0) + 1;
+    }
+    const ctPills = Object.entries(ctCount)
+      .sort((a, b) => b[1] - a[1])
+      .map(([ct, n]) => {
+        const key = ct.toLowerCase();
+        const cls = key.includes('commit') ? 'ov-ct-committed'
+                  : key.includes('stretch') ? 'ov-ct-stretch'
+                  : 'ov-ct-other';
+        return `<span class="ov-ct-pill ${cls}">${esc(ct)} <strong>${n}</strong></span>`;
+      }).join('');
+
+    // scope: original (before creep) vs current
+    const creepCount    = (D.scope_creep && D.scope_creep.items) ? D.scope_creep.items.length : 0;
+    const originalScope = s.total - creepCount;
+
+    // bug totals
+    const bugReg = D.bug_regression || {};
+    const bugInt = D.bug_non_regression || {};
+    const bugsTotal  = (bugReg.total || 0) + (bugInt.total || 0);
+    const bugsDone   = (bugReg.done  || 0) + (bugInt.done  || 0);
+    const bugsOpen   = bugsTotal - bugsDone;
+
+    // risk chips
+    function chip(label, value, good, warn) {
+      const cls = value === 0 ? 'ov-risk-ok' : value <= warn ? 'ov-risk-warn' : 'ov-risk-bad';
+      return `<span class="ov-risk-chip ${cls}">${label}: <strong>${value}</strong></span>`;
+    }
+    const riskChips = [
+      chip('Overdue', s.overdue || 0, 0, 1),
+      chip('Replanning', (D.replanning || []).length, 0, 1),
+      chip('CT Deviations', (D.commitment_deviations || []).length, 0, 1),
+      chip('Scope Creep', creepCount, 0, 1),
+      chip('Open Bugs', bugsOpen, 0, 2),
+    ].join('');
+
+    // pre-computed counts used in Release Plan rows
+    const ctDevCount       = (D.commitment_deviations || []).length;
+    const creepPct         = s.total > 0 ? Math.round(creepCount  / s.total * 100) : 0;
+    const ctDevPct         = s.total > 0 ? Math.round(ctDevCount  / s.total * 100) : 0;
+    function pctColor(pct) {
+      return pct === 0 ? 'var(--green)' : pct <= 20 ? '#e65100' : 'var(--red-lt)';
+    }
+
+    // bar colour based on absolute completion
+    const barDoneColor = donePct >= 75 ? 'var(--green)'
+                       : donePct >= 40 ? 'var(--orange)'
+                       : 'var(--red-lt)';
+
+    // ── LEFT PANEL: Release Plan ──
+    const planHtml = `
+      <div class="overview-panel">
+        <div class="overview-panel-header plan">📋 Release Plan</div>
+        <div class="overview-panel-body">
+          <div>
+            <div class="ov-label" style="margin-bottom:6px;">Commitment types</div>
+            <div class="ov-ct-row">${ctPills || '<span style="font-size:12px;color:var(--muted)">—</span>'}</div>
+          </div>
+          <div class="ov-row">
+            <span class="ov-label">Scope at IP week</span>
+            <span class="ov-value">${originalScope} epic${originalScope !== 1 ? 's' : ''}</span>
+          </div>
+          <div class="ov-row">
+            <span class="ov-label">Scope added after IP week</span>
+            <span class="ov-value" style="color:${creepCount > 0 ? '#e65100' : 'var(--green)'}">
+              ${creepCount > 0 ? `+${creepCount} epic${creepCount !== 1 ? 's' : ''}` : 'None'}
+            </span>
+          </div>
+          <div class="ov-row">
+            <span class="ov-label">Total scope</span>
+            <span class="ov-value">${s.total} epic${s.total !== 1 ? 's' : ''}</span>
+          </div>
+          <div class="ov-subsection">
+            <div class="ov-subsection-title">Planning Health</div>
+            <div class="ov-stat-row">
+              <div class="ov-stat-tile">
+                <div class="ov-stat-label">Scope Creep</div>
+                <div class="ov-stat-pct" style="color:${pctColor(creepPct)}">${s.total === 0 ? '—' : `${creepPct}%`}</div>
+                <div class="ov-stat-sub">${s.total === 0 ? '' : `${creepCount} epic${creepCount !== 1 ? 's' : ''} added post-IP`}</div>
+              </div>
+              <div class="ov-stat-tile">
+                <div class="ov-stat-label">CT Deviations</div>
+                <div class="ov-stat-pct" style="color:${pctColor(ctDevPct)}">${s.total === 0 ? '—' : `${ctDevPct}%`}</div>
+                <div class="ov-stat-sub">${s.total === 0 ? '' : `${ctDevCount} epic${ctDevCount !== 1 ? 's' : ''} changed type`}</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>`;
+
+    // ── RIGHT PANEL: Release Progress ──
+    const progHtml = `
+      <div class="overview-panel">
+        <div class="overview-panel-header prog">📈 Release Progress</div>
+        <div class="overview-panel-body">
+          <div class="ov-completion-wrap">
+            <div class="ov-completion-pct" style="color:${barDoneColor}">${donePct}%</div>
+            <div>
+              <div style="font-size:13px;font-weight:600;">${s.done} of ${s.total} epics done</div>
+              <div class="ov-completion-sub">${s.in_progress} in progress · ${s.validation} in validation · ${s.not_started} not started</div>
+            </div>
+          </div>
+          <div class="ov-bar-wrap"><div class="ov-bar" style="background:${barDoneColor};width:${donePctBar}%"></div></div>
+          <div class="ov-row">
+            <span class="ov-label">Bugs</span>
+            <span class="ov-value">${bugsOpen} open · ${bugsDone} closed (${bugsTotal} total)</span>
+          </div>
+          <div>
+            <div class="ov-label" style="margin-bottom:6px;">Risk signals</div>
+            <div class="ov-risks">${riskChips}</div>
+          </div>
+        </div>
+      </div>`;
+
+    document.getElementById('release-overview-grid').innerHTML = planHtml + progHtml;
   })();
 
   // ── FOOTER ─────────────────────────────────────────────────────────────────

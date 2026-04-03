@@ -3,7 +3,7 @@
  * Release Progress Report Generator
  *
  * Fetches Jira epics (3 discovery patterns), changelogs, and story counts.
- * Computes Gantt bar positions, overdue flags, alerts, and predictions.
+ * Computes Gantt bar positions, overdue flags, and alerts.
  * Injects everything into template.html as a single JSON blob and writes a
  * versioned, self-contained HTML snapshot.
  *
@@ -47,7 +47,7 @@ function getArg(name) {
 
 const teamName    = getArg('--team');
 const versionStr  = getArg('--version');
-const overdueDays = parseInt(getArg('--overdue-days') || '43', 10);
+const overdueDays = parseInt(getArg('--overdue-days') || '30', 10);
 const projectKey  = 'DE';
 
 if (!teamName || !versionStr) {
@@ -143,61 +143,31 @@ async function fetchVersionInfo() {
 
 // ─── Release history — epic counts for previous N versions ───────────────────
 
+function epicJql(verName) {
+  return `project = ${projectKey} AND issuetype = Epic`
+       + ` AND "Target Release[Dropdown]" = "${verName}"`
+       + ` AND "Team Name[Dropdown]" = "${teamName}"`
+       + ` AND status != Removed`;
+}
+
+function epicJiraUrl(verName) {
+  return `${JIRA_BASE}/issues/?jql=${encodeURIComponent(epicJql(verName))}`;
+}
+
 async function fetchEpicCountForVersion(verName) {
-  const SIMPLE_FIELDS = 'summary,status,customfield_11595,parent';
+  const epics = await searchJira(epicJql(verName), 'summary,status,customfield_10038');
 
-  // Patterns A, B-step-1 (caps), and C are independent — run in parallel
-  const [a, caps, cRaw] = await Promise.all([
-    // Pattern A: direct Target Release
-    searchJira(
-      `project = ${projectKey} AND issuetype = Epic AND "Target Release" = "${verName}" AND "Team Name" = "${teamName}" AND status != "Removed"`,
-      SIMPLE_FIELDS
-    ),
-    // Pattern B step 1: find capabilities with Target Release
-    searchJira(
-      `project = ${projectKey} AND issuetype = Capability AND "Target Release" = "${verName}"`,
-      'summary'
-    ),
-    // Pattern C: team epics with no Target Release
-    searchJira(
-      `project = ${projectKey} AND issuetype = Epic AND "Team Name" = "${teamName}" AND "Target Release" is EMPTY`,
-      SIMPLE_FIELDS
-    ),
-  ]);
-
-  // Pattern B step 2: get child epics under found capabilities (depends on step 1)
-  let b = [];
-  if (caps.length > 0) {
-    const capKeys = caps.map(c => c.key).join(',');
-    const raw = await searchJira(
-      `project = ${projectKey} AND issuetype = Epic AND parent in (${capKeys}) AND "Team Name" = "${teamName}" AND status != "Removed"`,
-      SIMPLE_FIELDS
-    );
-    b = raw.filter(e => {
-      const tr = (e.fields.customfield_11595 || {}).value;
-      return !tr || tr === verName;
-    });
+  const count     = epics.length;
+  let   spTotal   = 0;
+  let   spPartial = false;
+  for (const e of epics) {
+    const sp = e.fields.customfield_10038;
+    if (sp != null) spTotal += sp;
+    else spPartial = true;
   }
 
-  // Pattern C filter: parent cap name contains version string
-  const c = cRaw.filter(e => {
-    const capName = (((e.fields || {}).parent || {}).fields || {}).summary || '';
-    return capName.toLowerCase().includes(verName.toLowerCase());
-  });
-
-  // Deduplicate + exclude Removed/Cancelled
-  const seen = new Map();
-  for (const epic of [...a, ...b, ...c]) {
-    if (!seen.has(epic.key)) seen.set(epic.key, epic);
-  }
-  const EXCLUDED = new Set(['removed', 'cancelled']);
-  const count = Array.from(seen.values()).filter(e => {
-    const status = ((e.fields.status && e.fields.status.name) || '').toLowerCase();
-    return !EXCLUDED.has(status);
-  }).length;
-
-  console.log(`    ${verName}: ${a.length}A + ${b.length}B + ${c.length}C = ${count} unique`);
-  return count;
+  console.log(`    ${verName}: ${count} epics`);
+  return { count, story_points: spTotal, sp_partial: spPartial };
 }
 
 async function fetchPrevReleaseHistory(allVersions) {
@@ -217,125 +187,18 @@ async function fetchPrevReleaseHistory(allVersions) {
   const prev = sorted.slice(Math.max(0, currentIdx - 3), currentIdx);
   console.log(`\nFetching release history for: ${prev.map(v => v.name).join(', ')}…`);
 
-  const counts = await Promise.all(prev.map(v => fetchEpicCountForVersion(v.name)));
-  return prev.map((v, i) => ({ version: v.name, count: counts[i] }));
+  const results = await Promise.all(prev.map(v => fetchEpicCountForVersion(v.name)));
+  return prev.map((v, i) => ({ version: v.name, ...results[i] }));
 }
 
-// ─── Epic discovery — 3 patterns ─────────────────────────────────────────────
+// ─── Epic discovery ───────────────────────────────────────────────────────────
 
-const EPIC_FIELDS = 'summary,status,assignee,parent,customfield_11595';
+const EPIC_FIELDS = 'summary,status,assignee,customfield_10038,customfield_10094,customfield_12697';
 
-async function fetchEpicsPatternA() {
-  // Epics with Target Release set directly on the epic
-  const jql = `project = ${projectKey} AND issuetype = Epic`
-            + ` AND "Target Release" = "${versionStr}"`
-            + ` AND "Team Name" = "${teamName}"`
-            + ` AND status != "Removed"`;
-  const epics = await searchJira(jql, EPIC_FIELDS, 'changelog');
-  console.log(`  Pattern A (direct Target Release): ${epics.length} epics`);
+async function fetchAllEpics() {
+  const epics = await searchJira(epicJql(versionStr), EPIC_FIELDS, 'changelog');
+  console.log(`  Epics found: ${epics.length}`);
   return epics;
-}
-
-async function fetchEpicsPatternB() {
-  // Find capabilities with Target Release set, then get their team's child epics
-  const capJql = `project = ${projectKey} AND issuetype = Capability`
-               + ` AND "Target Release" = "${versionStr}"`;
-  const caps   = await searchJira(capJql, 'summary');
-  if (caps.length === 0) {
-    console.log('  Pattern B (via capability Target Release): 0 capabilities found');
-    return [];
-  }
-
-  const capKeys = caps.map(c => c.key).join(',');
-  const jql     = `project = ${projectKey} AND issuetype = Epic`
-                + ` AND parent in (${capKeys})`
-                + ` AND "Team Name" = "${teamName}"`
-                + ` AND status != "Removed"`;
-  const raw   = await searchJira(jql, EPIC_FIELDS, 'changelog');
-  // Exclude epics explicitly tagged to a DIFFERENT version (e.g. 26.1 epic under a 26.2 cap)
-  const epics = raw.filter(e => {
-    const tr = (e.fields.customfield_11595 || {}).value;
-    return !tr || tr === versionStr;
-  });
-  console.log(`  Pattern B (${caps.length} capabilities → team epics): ${epics.length} epics`);
-  return epics;
-}
-
-async function fetchEpicsPatternC() {
-  // Find team epics that have NO Target Release set (Pattern A already covers those that do).
-  // Filter to only those whose parent capability name contains the version string — this
-  // catches NFR / misc capabilities like "NFR – Platform 26.2 (invest 20% of capacity)"
-  // that omit the Target Release field in Jira but are clearly scoped to this release.
-  const jql   = `project = ${projectKey} AND issuetype = Epic`
-              + ` AND "Team Name" = "${teamName}"`
-              + ` AND "Target Release" is EMPTY`
-              + ` AND status != "Removed"`;
-  const epics = await searchJira(jql, EPIC_FIELDS, 'changelog');
-
-  const inVersion = epics.filter(e => {
-    const capName = (((e.fields || {}).parent || {}).fields || {}).summary || '';
-    return capName.toLowerCase().includes(versionStr.toLowerCase());
-  });
-
-  console.log(`  Pattern C (team epics, no fixVersion): ${epics.length} raw → ${inVersion.length} with version-named cap`);
-  return inVersion;
-}
-
-async function fetchEpicsPatternD(releaseStart, releaseEnd) {
-  // Capabilities with Team Name set to this team (no fixVersion, no version in name).
-  // Include child epics only if they were In Progress during the release window.
-  // Catches any remaining epics not found by A/B/C.
-  const capJql = `project = ${projectKey} AND issuetype = Capability`
-               + ` AND "Team Name" = "${teamName}"`;
-  const caps   = await searchJira(capJql, 'summary');
-  if (caps.length === 0) return [];
-
-  const capKeys = caps.map(c => c.key).join(',');
-  const jql     = `project = ${projectKey} AND issuetype = Epic`
-                + ` AND parent in (${capKeys})`
-                + ` AND "Team Name" = "${teamName}"`
-                + ` AND status != "Removed"`;
-  const epics   = await searchJira(jql, EPIC_FIELDS, 'changelog');
-
-  const winStart = new Date(releaseStart.getTime() - 60 * 86400000);
-  const winEnd   = new Date(releaseEnd.getTime()   + 60 * 86400000);
-
-  const inWindow = epics.filter(epic => {
-    // Exclude epics explicitly tagged to a different version
-    const tr = (epic.fields.customfield_11595 || {}).value;
-    if (tr && tr !== versionStr) return false;
-    const { inProgressDate } = extractDates(epic);
-    return inProgressDate && inProgressDate >= winStart && inProgressDate <= winEnd;
-  });
-
-  console.log(`  Pattern D (team caps, ${caps.length} caps): ${epics.length} raw → ${inWindow.length} within release window`);
-  return inWindow;
-}
-
-async function fetchAllEpics(releaseStart, releaseEnd) {
-  const [a, b, c, d] = await Promise.all([
-    fetchEpicsPatternA(),
-    fetchEpicsPatternB(),
-    fetchEpicsPatternC(),
-    fetchEpicsPatternD(releaseStart, releaseEnd),
-  ]);
-
-  // Deduplicate by key — first occurrence wins (keeps changelog already fetched)
-  const seen = new Map();
-  for (const epic of [...a, ...b, ...c, ...d]) {
-    if (!seen.has(epic.key)) seen.set(epic.key, epic);
-  }
-
-  // Exclude epics with "Removed" or "Cancelled" status — these were explicitly
-  // dropped from the release and should not appear in the report.
-  const EXCLUDED_STATUSES = new Set(['removed', 'cancelled']);
-  const unique = Array.from(seen.values()).filter(e => {
-    const statusName = (e.fields.status && e.fields.status.name || '').toLowerCase();
-    return !EXCLUDED_STATUSES.has(statusName);
-  });
-
-  console.log(`  Total unique epics found: ${unique.length}`);
-  return unique;
 }
 
 // ─── Story fetch ──────────────────────────────────────────────────────────────
@@ -343,7 +206,7 @@ async function fetchAllEpics(releaseStart, releaseEnd) {
 async function fetchStoriesForEpics(epicKeys) {
   if (epicKeys.length === 0) return [];
   const keysStr = epicKeys.join(',');
-  const fields  = 'summary,status,assignee,customfield_10038,customfield_10014,parent';
+  const fields  = 'summary,status,assignee,issuetype,customfield_10038,customfield_10014,parent';
 
   // Try classic Epic Link field first (works on most Jira Cloud classic projects)
   try {
@@ -377,6 +240,226 @@ const STATUS_MAP = Object.fromEntries([
 
 function classifyStatus(name) {
   return STATUS_MAP[(name || '').toLowerCase().trim()] ?? 'not_started';
+}
+
+// ─── Sprint replanning analysis ───────────────────────────────────────────────
+
+const IP_WEEK_DAYS    = 7;
+const SPRINT_DAYS     = 21;
+const SPRINTS_BUFFER  = 2; // flag changes after this many sprints
+
+function computeSprintCutoff(releaseStart) {
+  const days = IP_WEEK_DAYS + SPRINT_DAYS * SPRINTS_BUFFER;
+  return new Date(releaseStart.getTime() + days * 86400000);
+}
+
+function extractSprintChanges(epic, cutoffDate) {
+  const histories = (epic.changelog && epic.changelog.histories) || [];
+  const changes = [];
+  for (const h of histories) {
+    const item = h.items.find(i => i.field === 'Target Sprint');
+    if (!item) continue;
+    const date = new Date(h.created);
+    if (date > cutoffDate) {
+      changes.push({
+        date: date.toISOString().slice(0, 10),
+        from: item.fromString || null,
+        to:   item.toString  || null,
+      });
+    }
+  }
+  return changes.sort((a, b) => a.date.localeCompare(b.date));
+}
+
+// ─── Release schedule: fetched at runtime from Confluence PMO page ────────────
+
+const CONFLUENCE_PMO_PAGE_ID = '15103062';
+
+/** Convert PMO date string like "7-Jan-26" → "2026-01-07" */
+function parsePmoDate(str) {
+  const MONTHS = {
+    Jan:'01', Feb:'02', Mar:'03', Apr:'04', May:'05', Jun:'06',
+    Jul:'07', Aug:'08', Sep:'09', Oct:'10', Nov:'11', Dec:'12',
+  };
+  const m = str.trim().match(/^(\d{1,2})-([A-Za-z]{3})-(\d{2})$/);
+  if (!m) return null;
+  return `20${m[3]}-${MONTHS[m[2]] || '00'}-${m[1].padStart(2, '0')}`;
+}
+
+/**
+ * Fetch the Release PMO Confluence page and extract the IP week end date
+ * and sprint schedule for the requested release version.
+ * Returns { ipWeekEnd: 'YYYY-MM-DD' | null, sprints: [{name, start, end}] }
+ */
+async function fetchReleaseSchedule(versionStr) {
+  const url = `${JIRA_BASE}/wiki/rest/api/content/${CONFLUENCE_PMO_PAGE_ID}?expand=body.view`;
+  let data;
+  try {
+    data = await httpsGet(url);
+  } catch (e) {
+    console.warn(`  ⚠ Could not fetch Confluence PMO page: ${e.message}`);
+    return { ipWeekEnd: null, sprints: [] };
+  }
+
+  const html = ((data.body || {}).view || {}).value || '';
+  const stripTags = s =>
+    s.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+
+  // Parse all table rows into arrays of cell text
+  const rows = [];
+  const rowRe = /<tr[^>]*>([\s\S]*?)<\/tr>/gi;
+  let rowMatch;
+  while ((rowMatch = rowRe.exec(html)) !== null) {
+    const cells = [];
+    const cellRe = /<t[dh][^>]*>([\s\S]*?)<\/t[dh]>/gi;
+    let cellMatch;
+    while ((cellMatch = cellRe.exec(rowMatch[1])) !== null) cells.push(stripTags(cellMatch[1]));
+    if (cells.length >= 5) rows.push(cells);
+  }
+
+  // Walk rows: find IP week row for the version, then collect sprint rows that follow
+  // Expected columns (0-based): 0=start, 1=end, 2=sprint#, 3=targetRelease, 4=sprintName
+  let ipWeekEnd = null;
+  const sprints = [];
+  let capturing = false;
+
+  for (const cells of rows) {
+    const [startCell, endCell, sprintNumCell, targetRelCell, sprintNameCell] = cells;
+    const sprintNameUpper = (sprintNameCell || '').toUpperCase();
+    const targetRel = targetRelCell || '';
+
+    if (targetRel.includes(versionStr) && sprintNameUpper.includes('IP')) {
+      // This is the IP week row for our version
+      ipWeekEnd = parsePmoDate(endCell);
+      capturing = true;
+      continue;
+    }
+
+    if (!capturing) continue;
+
+    // Stop if we hit an IP row for a different version
+    if (sprintNameUpper.includes('IP') && !targetRel.includes(versionStr)) break;
+
+    // Collect numbered sprint rows
+    if (/^\d+$/.test((sprintNumCell || '').trim())) {
+      const s = parsePmoDate(startCell);
+      const e = parsePmoDate(endCell);
+      if (s && e) {
+        // Use the sprint name up to any trailing " Jira..." link text
+        const name = (sprintNameCell || '').split(/\s+Jira/)[0].trim();
+        sprints.push({ name, start: s, end: e });
+      }
+    }
+  }
+
+  if (!ipWeekEnd) {
+    console.warn(`  ⚠ Could not find IP week for version ${versionStr} in Confluence PMO page`);
+  }
+  console.log(`   Release schedule fetched from Confluence: IP week ends ${ipWeekEnd || 'unknown'}, ${sprints.length} sprint(s) found`);
+  return { ipWeekEnd, sprints };
+}
+
+function buildScopeCreep(rawEpics, versionStr, ipWeekEnd) {
+  const ipEndStr = ipWeekEnd;
+  if (!ipEndStr) return { items: [], ip_week_end: null };
+
+  const ipEndDate = new Date(ipEndStr + 'T23:59:59Z');
+  const result = [];
+
+  for (const epic of rawEpics) {
+    const histories = (epic.changelog && epic.changelog.histories) || [];
+    // Find the first changelog entry where Target Release (or Fix Version) was set to this version
+    const firstSet = histories
+      .filter(h => h.items.some(i =>
+        i.field === 'Target Release' &&
+        (i.toString || '').includes(versionStr)
+      ))
+      .sort((a, b) => new Date(a.created) - new Date(b.created))[0];
+
+    if (!firstSet) continue; // never recorded in changelog — was set at creation or before range
+    const setDate = new Date(firstSet.created);
+    if (setDate <= ipEndDate) continue; // set during or before IP week — planned
+
+    result.push({
+      key:      epic.key,
+      summary:  epic.fields.summary,
+      assignee: epic.fields.assignee ? epic.fields.assignee.displayName : 'Unassigned',
+      jira_url: `${JIRA_BASE}/browse/${epic.key}`,
+      added_date: firstSet.created.slice(0, 10),
+      commitment_type: (epic.fields.customfield_10094 || {}).value || null,
+    });
+  }
+
+  return { items: result, ip_week_end: ipEndStr };
+}
+
+function buildSprintProgression(epicData, sprints, today) {
+  if (!sprints || sprints.length === 0) return null;
+
+  const total = epicData.length;
+  if (total === 0) return null;
+
+  // Precompute done timestamps once instead of inside each sprint iteration
+  const todayTime  = today.getTime();
+  const doneTimes  = epicData
+    .filter(e => e.done_date)
+    .map(e => new Date(e.done_date + 'T23:59:59Z').getTime());
+
+  return sprints.map(sprint => {
+    const sprintEndTime = new Date(sprint.end + 'T23:59:59Z').getTime();
+    const isPast        = sprintEndTime <= todayTime;
+    const doneByEnd     = doneTimes.filter(t => t <= sprintEndTime).length;
+    const pct = Math.round((doneByEnd / total) * 100);
+    return {
+      name:      sprint.name,
+      end:       sprint.end,
+      done:      doneByEnd,
+      total,
+      pct,
+      is_past:   isPast,
+    };
+  });
+}
+
+function buildCommitmentDeviations(rawEpics) {
+  const result = [];
+  for (const epic of rawEpics) {
+    const histories = (epic.changelog && epic.changelog.histories) || [];
+    const changes = histories
+      .filter(h => h.items.some(i => i.field === 'Commitment Type'))
+      .sort((a, b) => new Date(a.created) - new Date(b.created));
+    if (changes.length === 0) continue;
+    const firstChange = changes[0].items.find(i => i.field === 'Commitment Type');
+    const lastChange  = changes[changes.length - 1].items.find(i => i.field === 'Commitment Type');
+    const originalType = firstChange.fromString || null;
+    if (!originalType || originalType.toLowerCase() !== 'committed') continue;
+    result.push({
+      key:         epic.key,
+      summary:     epic.fields.summary,
+      assignee:    epic.fields.assignee ? epic.fields.assignee.displayName : 'Unassigned',
+      jira_url:    `${JIRA_BASE}/browse/${epic.key}`,
+      ct_original: originalType,
+      ct_current:  (epic.fields.customfield_10094 || {}).value || lastChange.toString || null,
+      ct_changed:  changes[changes.length - 1].created.slice(0, 10),
+    });
+  }
+  return result;
+}
+
+function buildReplanning(rawEpics, cutoffDate) {
+  const result = [];
+  for (const epic of rawEpics) {
+    const changes = extractSprintChanges(epic, cutoffDate);
+    if (changes.length === 0) continue;
+    result.push({
+      key:      epic.key,
+      summary:  epic.fields.summary,
+      assignee: epic.fields.assignee ? epic.fields.assignee.displayName : 'Unassigned',
+      jira_url: `${JIRA_BASE}/browse/${epic.key}`,
+      changes,
+    });
+  }
+  return result;
 }
 
 // ─── Changelog analysis ───────────────────────────────────────────────────────
@@ -500,7 +583,7 @@ function computeGanttBars(dates, epicStatus, releaseStart, totalDays, today) {
 
 // ─── Per-epic computation ─────────────────────────────────────────────────────
 
-function computeEpicData(epic, allStories, releaseStart, releaseEnd, today, totalDays) {
+function computeEpicData(epic, allStories, releaseStart, releaseEnd, today, totalDays, cutoffDate) {
   const dates      = extractDates(epic);
   const epicStatus = classifyStatus(epic.fields.status.name);
   const gantt      = computeGanttBars(dates, epicStatus, releaseStart, totalDays, today);
@@ -521,24 +604,51 @@ function computeEpicData(epic, allStories, releaseStart, releaseEnd, today, tota
     ? Math.round(((dates.doneDate || today) - dates.inProgressDate) / 86400000)
     : 0;
 
+  // Days spent in each phase
+  const ipEnd = dates.validationDate || dates.doneDate || today;
+  const daysInProgress = dates.inProgressDate
+    ? Math.round((ipEnd - dates.inProgressDate) / 86400000)
+    : null;
+  const daysInValidation = dates.validationDate
+    ? Math.round(((dates.doneDate || today) - dates.validationDate) / 86400000)
+    : null;
+
   // Flag: epic is "New" but stories are actively being worked
   const hasStoryActivity = epicStatus === 'not_started'
     && (storyStats.in_progress + storyStats.done + storyStats.validation) > 0;
 
+  // Target Sprint: current value from field; original from changelog (first fromString)
+  const targetSprintCurrent  = (epic.fields.customfield_12697 || {}).value || null;
+  const allSprintChanges     = (epic.changelog && epic.changelog.histories || [])
+    .filter(h => h.items.some(i => i.field === 'Target Sprint'))
+    .sort((a, b) => new Date(a.created) - new Date(b.created));
+  const targetSprintOriginal = allSprintChanges.length > 0
+    ? (allSprintChanges[0].items.find(i => i.field === 'Target Sprint').fromString || targetSprintCurrent)
+    : targetSprintCurrent;
+  const sprintDeviated = cutoffDate
+    ? allSprintChanges.some(h => new Date(h.created) > cutoffDate)
+    : false;
+
   return {
-    key:              epic.key,
-    summary:          epic.fields.summary,
-    assignee:         epic.fields.assignee ? epic.fields.assignee.displayName : 'Unassigned',
-    status:           epic.fields.status.name,
-    status_type:      epicStatus,
-    in_progress_date: dates.inProgressDate ? dates.inProgressDate.toISOString().slice(0, 10) : null,
-    validation_date:  dates.validationDate  ? dates.validationDate.toISOString().slice(0, 10)  : null,
-    done_date:        dates.doneDate        ? dates.doneDate.toISOString().slice(0, 10)        : null,
-    days_active:      daysActive,
-    is_overdue:       gantt.is_overdue,
-    has_story_activity: hasStoryActivity,
-    jira_url:         `${JIRA_BASE}/browse/${epic.key}`,
-    stories:          storyStats,
+    key:                   epic.key,
+    summary:               epic.fields.summary,
+    assignee:              epic.fields.assignee ? epic.fields.assignee.displayName : 'Unassigned',
+    status:                epic.fields.status.name,
+    status_type:           epicStatus,
+    in_progress_date:      dates.inProgressDate ? dates.inProgressDate.toISOString().slice(0, 10) : null,
+    validation_date:       dates.validationDate  ? dates.validationDate.toISOString().slice(0, 10)  : null,
+    done_date:             dates.doneDate        ? dates.doneDate.toISOString().slice(0, 10)        : null,
+    days_active:           daysActive,
+    days_in_progress:      daysInProgress,
+    days_in_validation:    daysInValidation,
+    commitment_type:       (epic.fields.customfield_10094 || {}).value || null,
+    target_sprint:         targetSprintCurrent,
+    target_sprint_original: targetSprintOriginal,
+    sprint_deviated:       sprintDeviated,
+    is_overdue:            gantt.is_overdue,
+    has_story_activity:    hasStoryActivity,
+    jira_url:              `${JIRA_BASE}/browse/${epic.key}`,
+    stories:               storyStats,
     gantt,
   };
 }
@@ -554,6 +664,58 @@ function buildSummary(epicData) {
   return s;
 }
 
+// ─── Bug fetch & summary ──────────────────────────────────────────────────────
+
+const BUG_FIELDS = 'summary,status,assignee,customfield_10055,created,resolutiondate'; // customfield_10055 = Regression
+
+async function fetchBugs() {
+  const jql = `project = ${projectKey} AND issuetype = Bug`
+            + ` AND fixVersion = "${versionStr}"`
+            + ` AND "Team Name[Dropdown]" = "${teamName}"`;
+  const bugs = await searchJira(jql, BUG_FIELDS);
+  console.log(`  Bugs (fix version + team): ${bugs.length}`);
+  return bugs;
+}
+
+function buildBugList(bugs, today) {
+  return bugs.map(b => {
+    const createdDate    = b.fields.created ? new Date(b.fields.created) : null;
+    const resolvedDate   = b.fields.resolutiondate ? new Date(b.fields.resolutiondate) : null;
+    const statusType     = classifyStatus(b.fields.status.name);
+    let totalDays        = null;
+    if (createdDate) {
+      const endDate = resolvedDate || (statusType === 'in_progress' ? today : null);
+      if (endDate) totalDays = Math.max(1, Math.round((endDate - createdDate) / 86400000));
+    }
+    return {
+      key:         b.key,
+      summary:     b.fields.summary,
+      status:      b.fields.status.name,
+      status_type: classifyStatus(b.fields.status.name),
+      assignee:    b.fields.assignee ? b.fields.assignee.displayName : 'Unassigned',
+      regression:  (b.fields.customfield_10055 || {}).value === 'Yes',
+      jira_url:    `${JIRA_BASE}/browse/${b.key}`,
+      created_date:  createdDate ? createdDate.toISOString().slice(0, 10) : null,
+      total_days:    totalDays,
+      days_ongoing:  totalDays != null && !resolvedDate,
+    };
+  });
+}
+
+// Accepts the processed bug list from buildBugList (not raw Jira issues)
+function buildBugSummaries(bugList) {
+  const regression     = { total: 0, done: 0, validation: 0, in_progress: 0, not_started: 0 };
+  const non_regression = { total: 0, done: 0, validation: 0, in_progress: 0, not_started: 0 };
+
+  for (const b of bugList) {
+    const bucket = b.regression ? regression : non_regression;
+    bucket.total++;
+    bucket[b.status_type]++;
+  }
+
+  return { regression, non_regression };
+}
+
 // ─── Alerts ───────────────────────────────────────────────────────────────────
 
 function buildAlerts(epicData, today, releaseEnd) {
@@ -561,40 +723,6 @@ function buildAlerts(epicData, today, releaseEnd) {
   const alerts   = [];
 
   for (const e of epicData) {
-    // Open epic exceeded overdue threshold
-    if (e.is_overdue && e.status_type !== 'done') {
-      alerts.push({
-        severity: 'red',
-        title:    `🔴 ${e.key} — Exceeded ${overdueDays}-Day Threshold (${e.days_active}d active)`,
-        key:      e.key,
-        summary:  e.summary,
-        assignee: e.assignee,
-        points: [
-          `${e.summary} — Assignee: ${e.assignee}`,
-          `Active for ${e.days_active} days (threshold: ${overdueDays}d). Current status: ${e.status}.`,
-          `${daysLeft} days remain in release.`,
-        ],
-        action: `Investigate blockers immediately. Assess whether the epic will close before release end.`,
-      });
-    }
-
-    // Done epic that took too long (historical note)
-    if (e.is_overdue && e.status_type === 'done') {
-      alerts.push({
-        severity: 'orange',
-        title:    `🔶 ${e.key} — Done but Exceeded ${overdueDays} Days (${e.days_active}d)`,
-        key:      e.key,
-        summary:  e.summary,
-        assignee: e.assignee,
-        points: [
-          `${e.summary} — Assignee: ${e.assignee}`,
-          `Completed after ${e.days_active} days — exceeded the ${overdueDays}-day threshold.`,
-          `Epic is now Done (closed ${e.done_date}).`,
-        ],
-        action: `Review complexity for future planning. Consider breaking similar work into smaller epics.`,
-      });
-    }
-
     // Not started with little time left
     if (e.status_type === 'not_started' && !e.has_story_activity && daysLeft < 20 && daysLeft > 0) {
       alerts.push({
@@ -631,65 +759,6 @@ function buildAlerts(epicData, today, releaseEnd) {
   }
 
   return alerts;
-}
-
-// ─── Predictions ─────────────────────────────────────────────────────────────
-
-function buildPredictions(epicData, today, releaseEnd) {
-  const daysLeft  = Math.max(0, Math.round((releaseEnd - today) / 86400000));
-  const openEpics = epicData.filter(e => e.status_type !== 'done');
-  const preds     = [];
-
-  for (const e of openEpics) {
-    const { total, done, in_progress, validation, not_started } = e.stories;
-    const remaining  = total - done;
-    const activeDays = Math.max(1, e.days_active);
-    const velocity   = done > 0 ? (done / activeDays) : 0; // stories/day
-
-    let estimate, color;
-
-    if (e.status_type === 'validation') {
-      const urgency = daysLeft < 7 ? 'red' : 'orange';
-      estimate = `Dev complete — awaiting QA sign-off. Must close before release end.`;
-      color    = urgency;
-    } else if (total === 0) {
-      estimate = `No stories linked to this epic — cannot predict.`;
-      color    = 'orange';
-    } else if (remaining === 0) {
-      estimate = `All ${total} stories done — epic closure in Jira pending.`;
-      color    = 'green';
-    } else if (velocity === 0) {
-      estimate = `No completed stories yet. ${remaining} remaining — no velocity data.`;
-      color    = 'red';
-    } else {
-      const daysNeeded = Math.ceil(remaining / velocity);
-      if (daysNeeded <= daysLeft) {
-        estimate = `~${daysNeeded} more days at current pace (${velocity.toFixed(2)} stories/day) → on track.`;
-        color    = 'green';
-      } else if (daysNeeded <= daysLeft + 5) {
-        estimate = `~${daysNeeded} days needed, ${daysLeft} remain → tight margin, may slip.`;
-        color    = 'orange';
-      } else {
-        estimate = `~${daysNeeded} days needed but only ${daysLeft} remain → high risk of missing release.`;
-        color    = 'red';
-      }
-    }
-
-    preds.push({
-      key:          e.key,
-      summary:      e.summary,
-      status_type:  e.status_type,
-      is_overdue:   e.is_overdue,
-      days_active:  e.days_active,
-      stories:      e.stories,
-      velocity_day: Math.round(velocity * 100) / 100,
-      days_left:    daysLeft,
-      estimate,
-      color,
-    });
-  }
-
-  return preds;
 }
 
 // ─── Month breakdown ──────────────────────────────────────────────────────────
@@ -756,11 +825,12 @@ async function main() {
   console.log(`   Dates: ${versionInfo.startDate} → ${versionInfo.releaseDate} (${totalDays} days)`);
   console.log(`   Today: ${today.toISOString().slice(0, 10)} — Day ${daysElapsed}/${totalDays}, ${daysLeft} remaining\n`);
 
-  // 2. Epics + release history in parallel
-  console.log('Fetching epics and release history…');
-  const [rawEpics, prevHistory] = await Promise.all([
-    fetchAllEpics(releaseStart, releaseEnd),
+  // 2. Epics + release history + bugs in parallel
+  console.log('Fetching epics, release history, and bugs…');
+  const [rawEpics, prevHistory, bugs] = await Promise.all([
+    fetchAllEpics(),
     fetchPrevReleaseHistory(allVersions),
+    fetchBugs(),
   ]);
 
   if (rawEpics.length === 0) {
@@ -775,26 +845,47 @@ async function main() {
 
   // 4. Compute per-epic data
   console.log('\nComputing metrics…');
+  const sprintCutoff = computeSprintCutoff(releaseStart);
+  console.log(`   Sprint cutoff (after first ${SPRINTS_BUFFER} sprints): ${sprintCutoff.toISOString().slice(0, 10)}`);
+
   const epicDataRaw = rawEpics.map(e =>
-    computeEpicData(e, stories, releaseStart, releaseEnd, today, totalDays)
+    computeEpicData(e, stories, releaseStart, releaseEnd, today, totalDays, sprintCutoff)
   );
   const epicData = sortEpics(epicDataRaw);
 
   // 5. Aggregate sections
-  const summary     = buildSummary(epicData);
-  const alerts      = buildAlerts(epicData, today, releaseEnd);
-  const predictions = buildPredictions(epicData, today, releaseEnd);
+  const summary      = buildSummary(epicData);
+  const bugList      = buildBugList(bugs, today);
+  const bugSummaries = buildBugSummaries(bugList);
+  const alerts       = buildAlerts(epicData, today, releaseEnd);
+  const replanning            = buildReplanning(rawEpics, sprintCutoff);
+  console.log(`   Mid-release replanning: ${replanning.length} epic(s) with sprint changes after cutoff`);
+  const commitmentDeviations  = buildCommitmentDeviations(rawEpics);
+  console.log(`   Commitment deviations: ${commitmentDeviations.length} epic(s) with commitment type changes`);
+  const releaseSchedule       = await fetchReleaseSchedule(versionStr);
+  const scopeCreep            = buildScopeCreep(rawEpics, versionStr, releaseSchedule.ipWeekEnd);
+  console.log(`   Scope creep: ${scopeCreep.items.length} epic(s) added after IP week (${scopeCreep.ip_week_end || 'unknown'})`);
+  const sprintProgression     = buildSprintProgression(epicData, releaseSchedule.sprints, today);
   const months      = computeMonthBreakdown(releaseStart, releaseEnd);
 
-  // 5b. Assemble release history with pct_change
+  // 5b. Assemble release history with pct_change (based on story points)
+  let curSP = 0, curSPPartial = false;
+  for (const e of rawEpics) {
+    const sp = e.fields.customfield_10038;
+    if (sp != null) curSP += sp;
+    else curSPPartial = true;
+  }
+
   const releaseHistory = [
     ...prevHistory,
-    { version: versionStr, count: epicData.length },
+    { version: versionStr, count: epicData.length, story_points: curSP, sp_partial: curSPPartial,
+      jira_url: epicJiraUrl(versionStr) },
   ].map((entry, i, arr) => {
+    if (!entry.jira_url) entry.jira_url = epicJiraUrl(entry.version);
     const prev = arr[i - 1];
-    const pctChange = (i === 0 || !prev || prev.count === 0)
+    const pctChange = (i === 0 || !prev || prev.story_points === 0)
       ? null
-      : Math.round((entry.count - prev.count) / prev.count * 100);
+      : Math.round((entry.story_points - prev.story_points) / prev.story_points * 100);
     return { ...entry, pct_change: pctChange };
   });
 
@@ -817,10 +908,17 @@ async function main() {
     days_remaining:    daysLeft,
     overdue_threshold: overdueDays,
     summary,
+    bug_regression:     bugSummaries.regression,
+    bug_non_regression: bugSummaries.non_regression,
+    bug_list:           bugList,
     epics:           epicData,
     alerts,
-    predictions,
     release_history: releaseHistory,
+    replanning,
+    commitment_deviations: commitmentDeviations,
+    scope_creep:         scopeCreep,
+    sprint_progression:  sprintProgression,
+    sprint_cutoff:       sprintCutoff.toISOString().slice(0, 10),
   };
 
   // 7. Render template
@@ -844,7 +942,7 @@ async function main() {
   console.log(`\n✅ Release report generated`);
   console.log(`   Version:  ${versionStr}  |  Team: ${teamName}`);
   console.log(`   Epics:    ${epicData.length} total  (${summary.done} done, ${summary.validation} validation, ${summary.in_progress} in-progress, ${summary.not_started} not-started)`);
-  console.log(`   Alerts:   ${alerts.length}  |  Predictions: ${predictions.length}`);
+  console.log(`   Alerts:   ${alerts.length}`);
   console.log(`\n📊 Open Report: computer://${outFile}`);
   console.log(`   Path: ${outFile}`);
 }
