@@ -321,9 +321,10 @@ Use the `memory-long-term-management` skill for comprehensive guidance on storin
 
 ## Key Memory Collections
 1. **`learnings`** - Validated, reusable knowledge (technical solutions, team preferences)
-2. **`code_reviews`** - Collection of code review insights and best practices
+2. **`work_history`** - Diary of completed work and challenges for future reference
 3. **`temporary_information`** - Time-sensitive data with expiration (release plans, incidents, procedures)
-4. **`work_history`** - Diary of completed work and challenges for future reference
+4. **`dx_alerts`** - DX Alert history / analysis
+5. **`dx_major_incidents`** - DX major incident records and post-mortems
 
 ## When to Use Memory System
 - **Code review insights**: Store validated best practices and lessons learned

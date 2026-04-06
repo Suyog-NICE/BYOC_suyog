@@ -127,7 +127,7 @@ cxone-kb put \
 
 ```bash
 cxone-kb list \
-  -c, --collection <name>      # learnings, work_history, temporary_information
+  -c, --collection <name>      # learnings, work_history, temporary_information, dx_alerts, dx_major_incidents
   -s, --search <query>          # Semantic search query
   -l, --limit <number>          # Max results (default: 50, max: 100)
   -o, --offset <number>         # Pagination offset (default: 0)
@@ -145,7 +145,7 @@ cxone-kb list \
 
 ```bash
 cxone-kb put \
-  -c, --collection <name>       # Required: learnings, work_history, temporary_information
+  -c, --collection <name>       # Required: learnings, work_history, temporary_information, dx_alerts, dx_major_incidents
   -desc, --description <text>   # Required: Short description
   -cont, --content <text>       # Required: Full markdown content
   -i, --id <id>                 # Optional: Entry ID (for updates)
@@ -171,7 +171,7 @@ The tool validates fields **before** submitting to the API. When validation fail
   Valid teams: dx, platform, channels, devops, qa
 
   Invalid collection: "bad-collection"
-  Valid collections: learnings, work_history, temporary_information
+  Valid collections: learnings, work_history, temporary_information, dx_alerts, dx_major_incidents
 
 Tip: Run cxone-kb fields to see all valid values.
 Or use --no-validate to skip validation (not recommended).

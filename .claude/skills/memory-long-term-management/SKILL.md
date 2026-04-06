@@ -625,6 +625,8 @@ Collections in the dx-knowledge-base are managed through the backend service. Th
 - **learnings** - Validated knowledge and insights for reuse
 - **temporary_information** - Time-sensitive information with expiration
 - **work_history** - Diary of completed work and challenges
+- **dx_alerts** - DX Alert history / analysis
+- **dx_major_incidents** - DX major incident records and post-mortems
 
 ### Check Collection Status
 ```bash
