@@ -107,6 +107,10 @@ setup-acl-sandbox-macos/claude-permissions.conf
 !setup-sandbox/**
 !platform-php-upgrade/
 !platform-php-upgrade/**
+!chat-errors-analyse/
+!chat-errors-analyse/**
+chat-errors-analyse/**/__pycache__/
+chat-errors-analyse/**/__pycache__/**
 !kibana-investigate/
 !kibana-investigate/**
 kibana-investigate/**/__pycache__/
