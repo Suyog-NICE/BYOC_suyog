@@ -63,7 +63,7 @@ program
 program
   .command('list')
   .description('List knowledge entries with optional filters')
-  .option('-c, --collection <name>', 'Filter by collection (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents)', 'learnings')
+  .option('-c, --collection <name>', 'Filter by collection (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors)', 'learnings')
   .option('-s, --search <query>', 'Semantic search query')
   .option('-l, --limit <number>', 'Maximum number of results', '50')
   .option('-o, --offset <number>', 'Offset for pagination', '0')
@@ -116,7 +116,7 @@ program
   .command('get')
   .description('Get a single knowledge entry by ID')
   .argument('<id>', 'Knowledge entry ID')
-  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents)', 'learnings')
+  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors)', 'learnings')
   .option('-j, --json', 'Output as JSON', false)
   .action(async (id, options) => {
     try {
@@ -141,7 +141,7 @@ program
 program
   .command('put')
   .description('Create or update a knowledge entry')
-  .requiredOption('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents)')
+  .requiredOption('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors)')
   .requiredOption('-desc, --description <text>', 'Short description of the entry')
   .requiredOption('-cont, --content <text>', 'Full content of the entry')
   .option('-i, --id <id>', 'Entry ID (for updates)')
@@ -226,7 +226,7 @@ program
   .command('delete')
   .description('Delete a knowledge entry by ID')
   .argument('<id>', 'Knowledge entry ID')
-  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents)', 'learnings')
+  .option('-c, --collection <name>', 'Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors)', 'learnings')
   .action(async (id, options) => {
     try {
       const parentOpts = program.opts();

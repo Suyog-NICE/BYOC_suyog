@@ -9,7 +9,7 @@ allowed-tools: "*"
 
 ## Purpose
 
-Interact with the dx-knowledge-base API using the `cxone-kb` CLI tool. This tool enables listing, retrieving, creating, updating, and deleting knowledge entries from various collections (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents).
+Interact with the dx-knowledge-base API using the `cxone-kb` CLI tool. This tool enables listing, retrieving, creating, updating, and deleting knowledge entries from various collections (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors).
 
 ## When to Use This Skill
 
@@ -85,7 +85,7 @@ cxone-kb delete entry-12345
 ```
 
 **Available filters:**
-- `-c, --collection` - Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents)
+- `-c, --collection` - Collection name (learnings, work_history, temporary_information, dx_alerts, dx_major_incidents, dx_known_errors)
 - `-s, --search` - Semantic search query
 - `-l, --limit` - Number of results (default: 50)
 - `-o, --offset` - Pagination offset

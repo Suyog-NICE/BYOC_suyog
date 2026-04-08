@@ -627,6 +627,7 @@ Collections in the dx-knowledge-base are managed through the backend service. Th
 - **work_history** - Diary of completed work and challenges
 - **dx_alerts** - DX Alert history / analysis
 - **dx_major_incidents** - DX major incident records and post-mortems
+- **dx_known_errors** - Daily chat error patterns (automated, read-only)
 
 ### Check Collection Status
 ```bash
