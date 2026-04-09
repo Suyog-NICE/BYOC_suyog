@@ -333,6 +333,8 @@ Use the `memory-long-term-management` skill for comprehensive guidance on storin
 3. **`temporary_information`** - Time-sensitive data with expiration (release plans, incidents, procedures)
 4. **`dx_alerts`** - DX Alert history / analysis
 5. **`dx_major_incidents`** - DX major incident records and post-mortems
+6. **`dx_swarms`** - DX Swarms records
+7. **`dx_helpsite`** - DX Helpsite records
 
 ## When to Use Memory System
 - **Code review insights**: Store validated best practices and lessons learned

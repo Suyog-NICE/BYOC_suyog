@@ -628,6 +628,8 @@ Collections in the dx-knowledge-base are managed through the backend service. Th
 - **dx_alerts** - DX Alert history / analysis
 - **dx_major_incidents** - DX major incident records and post-mortems
 - **dx_known_errors** - Daily chat error patterns (automated, read-only)
+- **dx_swarms** - DX Swarms records
+- **dx_helpsite** - DX Helpsite records
 
 ### Check Collection Status
 ```bash
