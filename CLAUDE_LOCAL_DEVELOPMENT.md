@@ -186,6 +186,8 @@ Possible impact: Chat threading, API endpoints, configuration management
 🤖 Generated with [Claude Code](https://claude.com/claude-code)
 ```
 
+**IMPORTANT - Always Create PRs as Draft**: Always create pull requests with the `--draft` flag. This prevents Copilot from triggering an automated code review before the code is fully ready (e.g., before format fixes from Rector/ECS or PHPStan issues are resolved). Only mark a PR as ready for review when all checks pass and the code is in its final state.
+
 **IMPORTANT - GitHub PR Templates**: When creating a pull request, repositories often have PR templates that MUST be preserved.
 
 ### Correct Workflow:
@@ -198,8 +200,8 @@ ls .github/PULL_REQUEST_TEMPLATE.md || ls .github/pull_request_template.md
 # 2. If template exists, read it first
 cat .github/PULL_REQUEST_TEMPLATE.md
 
-# 3. Create PR body by combining template + your content
-gh pr create --title "Your title" --body "$(cat <<'EOF'
+# 3. Create PR body by combining template + your content (always as draft)
+gh pr create --draft --title "Your title" --body "$(cat <<'EOF'
 [TEMPLATE CONTENT FIRST - copy exactly from .github/PULL_REQUEST_TEMPLATE.md]
 
 ---
@@ -211,8 +213,8 @@ EOF
 
 **OPTION 2**: Use gh pr create without --body (opens editor with template)
 ```bash
-# This will open editor with template pre-filled
-gh pr create --title "Your title"
+# This will open editor with template pre-filled (always as draft)
+gh pr create --draft --title "Your title"
 # Then add your content AFTER the template in the editor
 ```
 
@@ -223,14 +225,20 @@ gh pr create --title "Title" --body "Your content only"  # ❌ BAD
 ```
 
 ### Rule Summary:
-1. **ALWAYS** read the PR template first if it exists (check `.github/PULL_REQUEST_TEMPLATE.md`)
-2. **ALWAYS** include the full template at the beginning of PR body
-3. **APPEND** your additional content after the template (separated by `---`)
-4. **NEVER** use `--body` with only your content - this overwrites the template
+1. **ALWAYS** create PRs with `--draft` flag — never open directly
+2. **ALWAYS** read the PR template first if it exists (check `.github/PULL_REQUEST_TEMPLATE.md`)
+3. **ALWAYS** include the full template at the beginning of PR body
+4. **APPEND** your additional content after the template (separated by `---`)
+5. **NEVER** use `--body` with only your content - this overwrites the template
 
 When you finish a significant amount of work, like creating a PR, post an update in a JIRA comment. Ask if you don't know the ID.
 
 After you create a PR OR push up a change, run the `gh pr checks --watch` command to wait for the checks to pass. Then give me the URL. If a PR doesn't exist yet for this branch, ask me if you should create one. Note: SonarQube check results can be ignored when waiting for CI — they are informational and should not block PR readiness.
+
+Once all checks pass and the code is final, mark the PR as ready for review:
+```bash
+gh pr ready <PR_NUMBER>
+```
 
 If you create a plan that has multiple parts that can be done in parallel, then create sub-agents or agents via agent teams (but do not use agent teams if you were started by SUPERVISOR!) to execute them in parallel rather than doing everything serially.
 
