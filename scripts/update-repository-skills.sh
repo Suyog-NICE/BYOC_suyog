@@ -39,7 +39,7 @@ DX_CLAUDE_DIR="$(dirname "$SCRIPT_DIR")"
 REPOS_DIR="$DX_CLAUDE_DIR/repos"
 GLOBAL_SKILLS_DIR="$DX_CLAUDE_DIR/skills"
 
-source "$(dirname "$0")/lib/git_smart.sh"
+source "$SCRIPT_DIR/lib/git_smart.sh"
 
 echo "🔄 Updating repository skills..."
 echo "   DX Claude: $DX_CLAUDE_DIR"
@@ -49,39 +49,75 @@ echo "   Global Skills: $GLOBAL_SKILLS_DIR"
 # Create global skills directory if it doesn't exist
 mkdir -p "$GLOBAL_SKILLS_DIR"
 
-# Function to update a repository to latest master
-update_repo() {
+# Function to detect the default branch from origin
+detect_default_branch() {
     local repo_path="$1"
     local repo_name="$(basename "$repo_path")"
 
-    echo "📡 Updating $repo_name to latest master..."
+    # Try to get the default branch from origin/HEAD
+    local default_branch=$(git -C "$repo_path" symbolic-ref refs/remotes/origin/HEAD 2>/dev/null | sed 's|refs/remotes/origin/||')
+
+    # If that fails, try common branch names in order of preference
+    if [[ -z "$default_branch" ]]; then
+        # Log that we're falling back to common branch names
+        echo "   ℹ️  origin/HEAD not set for $repo_name, checking common branch names..." >&2
+
+        for branch in main master develop; do
+            if git -C "$repo_path" show-ref --verify --quiet "refs/remotes/origin/$branch"; then
+                default_branch="$branch"
+                echo "   ℹ️  detected default branch: $branch" >&2
+                break
+            fi
+        done
+    fi
+
+    # If still no default branch found, log and return empty string
+    if [[ -z "$default_branch" ]]; then
+        echo "   ⚠️  could not detect default branch for $repo_name (tried: main, master, develop)" >&2
+    fi
+
+    echo "$default_branch"
+}
+
+# Function to update a repository to latest default branch
+update_repo() {
+    local repo_path="$1"
+    local repo_name="$(basename "$repo_path")"
 
     if [[ ! -d "$repo_path/.git" ]]; then
         echo "   ⚠️  Skipping $repo_name (not a git repository)"
         return
     fi
 
-    cd "$repo_path"
-
     # Fetch latest changes
-    if ! git_smart fetch --all; then
+    if ! git_smart -C "$repo_path" fetch --all; then
         echo "   ⚠️  $repo_name fetch failed. Skipping update."
         return
     fi
 
-    # Check if we're on master/main
-    current_branch=$(git branch --show-current)
-    if [[ "$current_branch" != "master" && "$current_branch" != "main" ]]; then
-        echo "   ⚠️  $repo_name is on branch '$current_branch', not master/main. Skipping update."
+    # Detect the default branch from origin
+    local default_branch=$(detect_default_branch "$repo_path")
+
+    if [[ -z "$default_branch" ]]; then
+        echo "   ⚠️  Could not detect default branch for $repo_name. Skipping update."
+        return
+    fi
+
+    echo "📡 Updating $repo_name to latest $default_branch (default branch)..."
+
+    # Check if we're on the default branch
+    local current_branch=$(git -C "$repo_path" branch --show-current)
+    if [[ "$current_branch" != "$default_branch" ]]; then
+        echo "   ⚠️  $repo_name is on branch '$current_branch', not '$default_branch'. Skipping update."
         return
     fi
 
     # Pull latest changes
-    if ! git_smart pull origin "$current_branch"; then
+    if ! git_smart -C "$repo_path" pull origin "$current_branch"; then
         echo "   ⚠️  $repo_name pull failed. Skipping update."
         return
     fi
-    echo "   ✅ $repo_name updated to latest $current_branch"
+    echo "   ✅ $repo_name updated to latest $default_branch"
 }
 
 # Function to create symlink for repository skill
@@ -222,7 +258,7 @@ main() {
         echo "   📡 Assuming all repositories are already up to date"
     else
         echo ""
-        echo "📡 Step 1: Updating repositories to latest master..."
+        echo "📡 Step 1: Updating repositories to latest default branch..."
         for repo_path in "$REPOS_DIR"/*; do
             if [[ -d "$repo_path" ]]; then
                 update_repo "$repo_path"
