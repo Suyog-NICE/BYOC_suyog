@@ -1,0 +1,66 @@
+name: DX Claude Code Review
+
+on:
+  pull_request:
+    types: [opened]
+  workflow_dispatch:
+    inputs:
+      pr_number:
+        description: 'Pull request number to review'
+        required: true
+        type: string
+  issue_comment:
+    types: [created]
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  id-token: write
+
+jobs:
+  # Lightweight gate job — filters out irrelevant issue_comment events BEFORE
+  # the heavy review job starts. This prevents the concurrency group from
+  # canceling a running review when Claude posts its own comments on the PR.
+  check-trigger:
+    if: >-
+      github.event_name == 'pull_request' ||
+      github.event_name == 'workflow_dispatch' ||
+      (
+        github.event_name == 'issue_comment' &&
+        github.event.issue.pull_request &&
+        contains(github.event.comment.body, '/claude-review') &&
+        github.event.comment.user.type != 'Bot'
+      )
+    runs-on: ubuntu-latest
+    outputs:
+      pr_number: ${{ github.event.pull_request.number || github.event.inputs.pr_number || github.event.issue.number }}
+      trigger_type: ${{ github.event_name == 'issue_comment' && 'manual_rerun' || 'automatic' }}
+      trigger_requested_by: ${{ github.event_name == 'issue_comment' && github.event.comment.user.login || '' }}
+    steps:
+      - name: Acknowledge trigger comment
+        if: github.event_name == 'issue_comment'
+        run: |
+          gh api repos/${{ github.repository }}/issues/comments/${{ github.event.comment.id }}/reactions \
+            --method POST -f content='eyes'
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  claude-code-review:
+    needs: check-trigger
+    concurrency:
+      group: claude-code-review-${{ needs.check-trigger.outputs.pr_number }}
+      cancel-in-progress: true
+    uses: BrandEmbassy/github-actions/.github/workflows/dx-claude-code-review.yml@master
+    with:
+      pr_number: ${{ needs.check-trigger.outputs.pr_number }}
+      pr_author: ${{ github.event.pull_request.user.login || github.event.issue.user.login || '' }}
+      trigger_type: ${{ needs.check-trigger.outputs.trigger_type }}
+      trigger_requested_by: ${{ needs.check-trigger.outputs.trigger_requested_by }}
+    secrets:
+      dx_claude_app_id: ${{ secrets.DX_CLAUDE_APP_ID }}
+      dx_claude_app_private_key: ${{ secrets.DX_CLAUDE_APP_PRIVATE_KEY }}
+      dx_claude_aws_role_to_assume: ${{ secrets.DX_CLAUDE_AWS_ROLE_TO_ASSUME }}
+      dx_claude_atlassian_user_tokens: ${{ secrets.DX_CLAUDE_ATLASSIAN_USER_TOKENS }}
+      dx_claude_chroma_authorization: ${{ secrets.DX_CLAUDE_CHROMA_AUTHORIZATION }}
+      dx_claude_teams_webhook_url: ${{ secrets.DX_CLAUDE_TEAMS_WEBHOOK_URL }}
