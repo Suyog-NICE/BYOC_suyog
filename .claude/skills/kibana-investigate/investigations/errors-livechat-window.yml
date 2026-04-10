@@ -14,6 +14,7 @@ spike_detection:
   histogram_interval_minutes: 15
   time_range_hours: 24
   min_consecutive_buckets: 1
+  split_ratio: 0.15
   segments_per_spike: 5
   samples_per_segment: 3
   sample_fields:

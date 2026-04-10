@@ -72,6 +72,7 @@ You are a log analysis agent. Analyze the investigation results for environment 
       "label": "<semantic-label>",
       "priority": "<High|Medium|Low>",
       "count": <N>,
+      "data_date": "<YYYY-MM-DD>",
       "description": "<short description>",
       "recommendation": "<recommended action>",
       "example_traces": ["<trace-id-1>", "<trace-id-2>"]
@@ -84,6 +85,8 @@ You are a log analysis agent. Analyze the investigation results for environment 
 ```
 
 **JSON rules:**
+- `"data_date"` (per error) = the UTC date (YYYY-MM-DD) when that error occurred. Derive from the start timestamp of the spike whose traces contain the error (read the `.summary` file to match trace timestamps to spike windows). If an error type spans multiple spikes on different dates, use the date of the spike with the most occurrences. For direct/message-search mode, use the date from the earliest log entry timestamp.
+  - **IMPORTANT**: `data_date` belongs inside each item of the `errors` array. Do NOT add a `data_date` field at the top level of the output object — the top-level schema has no `data_date` field.
 - If there are no errors, set `"status": "no_spikes"` and omit `errors`, `attributes`, `root_cause`, `evidence`, `notes`
 - Omit `"attributes"` entirely if attributes.json was not present or all fields were `(none)`
 - Omit `"notes"` if there is nothing meaningful to add beyond `root_cause` and `evidence`

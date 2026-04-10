@@ -19,6 +19,7 @@ spike_detection:
   histogram_interval_minutes: 30    # Bucket size for spike histogram
   time_range_hours: 24              # How far back to look
   min_consecutive_buckets: 1        # Min consecutive non-zero buckets = spike
+  split_ratio: 0                    # Split spikes when count drops below ratio * peak (0=disabled, 0.15=recommended)
   segments_per_spike: 10            # How many time segments to split each spike into
   samples_per_segment: 5            # Random samples per segment
   sample_fields:                    # Extra fields to fetch during sampling

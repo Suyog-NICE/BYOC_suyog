@@ -17,6 +17,8 @@
 #   --period N        Min consecutive non-zero buckets to flag as spike (default: from config or 1)
 #   --time-range N    Look back N hours (default: from config or 24)
 #   --interval N      Histogram bucket interval in minutes (default: from config or 30)
+#   --split-ratio N   Split a spike when count drops below N * local peak (0..1, default: from config or 0)
+#                     0 = disabled (original behaviour). E.g. 0.15 splits when count < 15% of peak.
 #   -v                Verbose: print statistics and full non-zero histogram
 #   -vv               Very verbose: print all buckets including zeros
 #
@@ -51,18 +53,20 @@ CONFIG_FILE="${CONFIG_FILE:-}"
 PERIOD=""
 TIME_RANGE=""
 INTERVAL=""
+SPLIT_RATIO=""
 FROM_TS=""
 TO_TS=""
 VERBOSITY=0
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --config)     CONFIG_FILE="$2"; shift 2 ;;
-        --period)     PERIOD="$2";      shift 2 ;;
-        --time-range) TIME_RANGE="$2";  shift 2 ;;
-        --interval)   INTERVAL="$2";    shift 2 ;;
-        --from-ts)    FROM_TS="$2";     shift 2 ;;
-        --to-ts)      TO_TS="$2";       shift 2 ;;
+        --config)      CONFIG_FILE="$2"; shift 2 ;;
+        --period)      PERIOD="$2";      shift 2 ;;
+        --time-range)  TIME_RANGE="$2";  shift 2 ;;
+        --interval)    INTERVAL="$2";    shift 2 ;;
+        --split-ratio) SPLIT_RATIO="$2"; shift 2 ;;
+        --from-ts)     FROM_TS="$2";     shift 2 ;;
+        --to-ts)       TO_TS="$2";       shift 2 ;;
         -vv)          VERBOSITY=2;      shift ;;
         -v)           VERBOSITY=1;      shift ;;
         *) echo "Unknown option: $1" >&2; exit 1 ;;
@@ -72,9 +76,10 @@ done
 [[ -z "$CONFIG_FILE" ]] && { echo "ERROR: --config is required." >&2; exit 1; }
 
 # Read defaults from config where CLI didn't override
-[[ -z "$PERIOD" ]]     && PERIOD=$(config_get_default "spike_detection.min_consecutive_buckets" "1")
-[[ -z "$TIME_RANGE" ]] && TIME_RANGE=$(config_get_default "spike_detection.time_range_hours" "24")
-[[ -z "$INTERVAL" ]]   && INTERVAL=$(config_get_default "spike_detection.histogram_interval_minutes" "30")
+[[ -z "$PERIOD" ]]      && PERIOD=$(config_get_default "spike_detection.min_consecutive_buckets" "1")
+[[ -z "$TIME_RANGE" ]]  && TIME_RANGE=$(config_get_default "spike_detection.time_range_hours" "24")
+[[ -z "$INTERVAL" ]]    && INTERVAL=$(config_get_default "spike_detection.histogram_interval_minutes" "30")
+[[ -z "$SPLIT_RATIO" ]] && SPLIT_RATIO=$(config_get_default "spike_detection.split_ratio" "0")
 
 KIBANA_URL=$(get_kibana_url "$ENV")
 BASIC_AUTH="$KIBANA_BASIC_AUTH"
@@ -94,7 +99,11 @@ fi
 echo "================================================="
 echo " Spike detector: ${INVESTIGATION_NAME}"
 echo "================================================="
-echo "  Environment : $ENV  |  ${FROM_TS:+${FROM_TS} -> ${TO_TS}}${FROM_TS:-last ${TIME_RANGE}h}  |  interval: ${INTERVAL}m  |  spike >= ${PERIOD} bucket(s)"
+SPLIT_INFO=""
+if [[ "$SPLIT_RATIO" != "0" ]]; then
+    SPLIT_INFO="  |  split-ratio: ${SPLIT_RATIO}"
+fi
+echo "  Environment : $ENV  |  ${FROM_TS:+${FROM_TS} -> ${TO_TS}}${FROM_TS:-last ${TIME_RANGE}h}  |  interval: ${INTERVAL}m  |  spike >= ${PERIOD} bucket(s)${SPLIT_INFO}"
 if [[ $VERBOSITY -ge 1 ]]; then
     echo "  Kibana URL  : $KIBANA_URL"
     echo "  Index       : $INDEX_PATTERN"
@@ -237,33 +246,36 @@ fi
 INTERVAL_MS=$(( INTERVAL * 60 * 1000 ))
 
 SPIKE_PERIODS=$(echo "$BUCKETS" | jq -r '.[] | "\(.key) \(.doc_count) \(.key_as_string)"' \
-  | awk -v interval_ms="$INTERVAL_MS" -v min_buckets="$PERIOD" -v interval_min="$INTERVAL" '
-    BEGIN { in_spike=0; start_key=-1; start_ts=""; end_ts=""; end_key=0; total=0; buckets=0 }
+  | awk -v interval_ms="$INTERVAL_MS" -v min_buckets="$PERIOD" -v interval_min="$INTERVAL" -v split_ratio="$SPLIT_RATIO" '
+    function emit_spike() {
+        if (in_spike && buckets >= min_buckets) {
+            duration_s = int((end_key + interval_ms - start_key) / 1000)
+            print "SPIKE " start_ts " -> " end_ts "  total=" total "  buckets=" buckets "  interval=" interval_min "m  duration_s=" duration_s
+        }
+    }
+    BEGIN { in_spike=0; start_key=-1; start_ts=""; end_ts=""; end_key=0; total=0; buckets=0; peak=0 }
     {
         key=$1; count=$2; ts=$3
 
         if (count > 0) {
             if (!in_spike || key - prev_key > interval_ms) {
-                if (in_spike && buckets >= min_buckets) {
-                    duration_s = int((end_key + interval_ms - start_key) / 1000)
-                    print "SPIKE " start_ts " -> " end_ts "  total=" total "  buckets=" buckets "  interval=" interval_min "m  duration_s=" duration_s
-                }
-                in_spike=1; start_ts=ts; start_key=key; total=0; buckets=0
+                # Gap between buckets or first bucket — start new spike
+                emit_spike()
+                in_spike=1; start_ts=ts; start_key=key; total=0; buckets=0; peak=0
+            } else if (split_ratio > 0 && peak > 0 && count < split_ratio * peak) {
+                # Count dropped below split_ratio * local peak — close current, start new
+                emit_spike()
+                in_spike=1; start_ts=ts; start_key=key; total=0; buckets=0; peak=0
             }
+            if (count > peak) peak = count
             end_ts=ts; end_key=key; total+=count; buckets++; prev_key=key
         } else {
-            if (in_spike && buckets >= min_buckets) {
-                duration_s = int((end_key + interval_ms - start_key) / 1000)
-                print "SPIKE " start_ts " -> " end_ts "  total=" total "  buckets=" buckets "  interval=" interval_min "m  duration_s=" duration_s
-            }
-            in_spike=0; buckets=0; total=0
+            emit_spike()
+            in_spike=0; buckets=0; total=0; peak=0
         }
     }
     END {
-        if (in_spike && buckets >= min_buckets) {
-            duration_s = int((end_key + interval_ms - start_key) / 1000)
-            print "SPIKE " start_ts " -> " end_ts "  total=" total "  buckets=" buckets "  interval=" interval_min "m  duration_s=" duration_s
-        }
+        emit_spike()
     }
 ')
 
@@ -271,6 +283,9 @@ if [[ $VERBOSITY -ge 1 ]]; then
     echo "Statistics:"
     echo "  Max in any bucket : $(echo "$BUCKETS" | jq '[.[].doc_count] | max')"
     echo "  Min spike period  : ${PERIOD} consecutive ${INTERVAL}m bucket(s) above zero"
+    if [[ "$SPLIT_RATIO" != "0" ]]; then
+        echo "  Split ratio       : ${SPLIT_RATIO} (split when count < ${SPLIT_RATIO} * peak)"
+    fi
     echo ""
 fi
 
