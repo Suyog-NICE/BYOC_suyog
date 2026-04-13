@@ -1,374 +1,248 @@
 ---
 name: "QA Task Creator"
-description: "Create standard QA tasks for an epic with predefined fields for team DX-Platform-Pune"
-when_to_use: "When user requests creating QA tasks for an epic or provides an epic ID with /qa-task-creator command"
-allowed-tools: "mcp__atlassian__jira_get_issue, mcp__atlassian__jira_create_issue, AskUserQuestion"
+description: "Create standard QA tasks for epics with predefined fields for team DX-Platform-Pune"
+when_to_use: "When user requests creating QA tasks for epic(s) or provides epic ID(s) with /qa-task-creator command"
+allowed-tools: "mcp__atlassian__jira_get_issue, mcp__atlassian__jira_create_issue, mcp__atlassian__jira_search, AskUserQuestion"
 ---
 
 # QA Task Creator
 
 ## Purpose
-Automatically creates the standard set of QA tasks for any epic with predefined team, priority, and task type fields.
+Creates 4 standard QA tasks per epic: Test Case Creation, Regression Testing, Quality Review, and Test Execution. Supports batch processing, auto-resolution of assignee/sprint, dynamic fix version, and dry-run mode.
 
 ## Usage
 ```bash
+# Basic
 /qa-task-creator DE-158728
-/qa-task-creator DE-158728 --assignee "Suyog Kumar"
-/qa-task-creator https://nice-ce-cxone-prod.atlassian.net/browse/DE-158728
+
+# All options
+/qa-task-creator DE-158728 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
+
+# Batch processing
+/qa-task-creator DE-158728 DE-158729 DE-158730
+
+# Dry run (preview only)
+/qa-task-creator DE-158728 --dry-run
 ```
 
 ## Instructions
 
-When invoked with an epic ID or URL:
-
 ### 1. Parse Input
-- Extract epic ID from URL if needed (e.g., DE-158728 from full URL)
-- Parse optional arguments:
-  - `--assignee "Name"`: Assign all tasks to this person
-  - `--sprint "Sprint Name"`: Add tasks to specific sprint
+- Extract epic ID(s) from URL or direct input (supports multiple)
+- Parse flags: `--assignee`, `--sprint`, `--fix-version`, `--dry-run`
 
-### 2. Fetch Epic Details
-- Use `mcp__atlassian__jira_get_issue` to fetch epic details
-- Extract:
-  - Epic key (e.g., DE-158728)
-  - Epic summary/title
-  - Epic description
-- Verify epic exists and is accessible
+### 2. Resolve Optional Parameters
 
-### 3. Prepare Task List
-
-Create these 4 tasks:
-
-#### Task 1: Test Case Creation
-```
-Issue Type: Task
-Summary: [QA] Test case creation
-Description:
-## Purpose
-Create comprehensive test cases for epic [EPIC-KEY]: [Epic Summary]
-
-## Deliverables
-- Test case documentation
-- Test scenarios covering all acceptance criteria
-- Edge cases and negative test scenarios
-
-## Acceptance Criteria
-- [ ] All features in epic have test cases
-- [ ] Test cases reviewed by team
-- [ ] Test cases added to test management system
-
-## Related Epic
-[EPIC-KEY] [Epic Summary]
-```
-
-#### Task 2: Regression Testing
-```
-Issue Type: Task
-Summary: [QA] Regression testing
-Description:
-## Purpose
-Execute regression test suite to ensure no existing functionality is broken by changes in epic [EPIC-KEY]
-
-## Test Scope
-- Core functionality regression
-- Integration points
-- Critical user workflows
-
-## Acceptance Criteria
-- [ ] All regression tests executed
-- [ ] No new regressions introduced
-- [ ] Regression results documented
-
-## Related Epic
-[EPIC-KEY] [Epic Summary]
-```
-
-#### Task 3: Quality Review
-```
-Issue Type: Task
-Summary: [QA] Quality review
-Description:
-## Purpose
-Conduct quality review of implementation for epic [EPIC-KEY]: [Epic Summary]
-
-## Review Areas
-- Code quality and standards
-- Test coverage adequacy
-- Documentation completeness
-- Performance implications
-
-## Acceptance Criteria
-- [ ] Quality review checklist completed
-- [ ] Issues identified and documented
-- [ ] Sign-off provided or blockers raised
-
-## Related Epic
-[EPIC-KEY] [Epic Summary]
-```
-
-#### Task 4: Test Execution
-```
-Issue Type: Test Execution
-Summary: Test Execution For [EPIC-KEY]
-Description:
-## Purpose
-Execute all test cases for epic [EPIC-KEY]: [Epic Summary]
-
-## Test Execution Plan
-- Execute all created test cases
-- Log defects for any failures
-- Track test execution progress
-- Report test results
-
-## Acceptance Criteria
-- [ ] All test cases executed
-- [ ] Test results documented
-- [ ] Defects logged and tracked
-- [ ] Test execution report provided
-
-## Related Epic
-[EPIC-KEY] [Epic Summary]
-```
-
-### 4. Common Fields for All Tasks
-
-Apply these fields to every task:
-
+**Assignee:** Display name → account ID
 ```javascript
-{
-  "project": {
-    "key": "DE"  // Extract from epic key
-  },
-  "issuetype": {
-    "name": "Task"  // or "Test Execution" for task 4
-  },
-  "summary": "[Task summary from above]",
-  "description": "[Task description from above]",
-  "priority": {
-    "name": "P3"
-  },
-  "labels": ["QA", "qa-task", epicKey],
-  "customfield_10098": "DX-Platform-Pune",  // Team Name field
-  "customfield_10286": "Manual Testing",     // Task Type field
-  "customfield_10014": epicKey               // Epic Link field
-}
+const result = await jira_search({ jql: `assignee ~ "${name}" OR displayName ~ "${name}"` });
+const accountId = result.issues[0]?.fields?.assignee?.accountId;
+// Warn if not found, continue with unassigned
 ```
 
-### 5. Add Optional Fields (if provided)
-
-If `--assignee` provided:
+**Sprint:** Sprint name → sprint ID
 ```javascript
-"assignee": {
-  "name": "assignee-username"
-}
+const result = await jira_search({ jql: `sprint = "${name}" AND project = DE` });
+const sprintId = result.issues[0]?.fields?.customfield_10020?.[0]?.id;
+// Fallback: search openSprints() and match by name
+// Warn if not found, continue without sprint
 ```
 
-If `--sprint` provided:
-```javascript
-"customfield_sprint": "Sprint ID or Name"
-```
+**Fix Version:** Use name directly (no resolution needed)
 
-### 6. Preview and Confirm
+### 3. Fetch Epic Details
+For each epic:
+- Get epic key, summary, description, acceptance criteria
+- Search related stories: `"Epic Link" = EPIC-KEY`
+- Extract up to 50 related stories for context
+- Skip if epic not found (batch mode)
 
-Before creating tasks, show user:
+### 4. Prepare Task Descriptions
+
+Use this template for all 4 tasks (customize per task type):
 
 ```markdown
-## QA Tasks to Create for Epic DE-158728
+## Purpose
+[Task-specific purpose statement]
 
-**Epic:** Existing Platform API automation
-**Team:** DX-Platform-Pune
-**Priority:** P3
-**Task Type:** Manual Testing
+## Epic Context
+**Epic Link:** https://nice-ce-cxone-prod.atlassian.net/browse/[EPIC-KEY]
+**Acceptance Criteria:** [EXTRACTED-AC or "See epic for details"]
+**Related Stories:** [LIST or "None found"]
 
-### Tasks to Create:
-1. ✓ [QA] Test case creation
-   - Type: Task
-   - Assignee: [From --assignee or Unassigned]
+## [Task-Specific Sections]
+[Deliverables, Test Scope, Review Areas, etc.]
 
-2. ✓ [QA] Regression testing
-   - Type: Task
-   - Assignee: [From --assignee or Unassigned]
+## Acceptance Criteria
+- [ ] [Task-specific acceptance criteria]
 
-3. ✓ [QA] Quality review
-   - Type: Task
-   - Assignee: [From --assignee or Unassigned]
-
-4. ✓ Test Execution For DE-158728
-   - Type: Test Execution
-   - Assignee: [From --assignee or Unassigned]
-
-**Create these 4 tasks in JIRA?** (yes/no)
+## Related Epic
+[EPIC-KEY] [Epic Summary]
 ```
 
-Wait for user confirmation.
+**Task Types:**
+1. `[QA] Test case creation for {EPIC-KEY}` - Issue Type: Task
+2. `[QA] Regression testing for {EPIC-KEY}` - Issue Type: Task
+3. `[QA] Quality review for {EPIC-KEY}` - Issue Type: Task
+4. `Test Execution for {EPIC-KEY}` - Issue Type: Test Execution (fallback to Task)
+
+**See REFERENCE.md for complete task templates.**
+
+### 5. Build Common Fields
+```javascript
+const fields = {
+  project: { key: projectKey },  // from epic key
+  issuetype: { name: issueTypeName },
+  summary: taskSummary,
+  description: taskDescription,
+  priority: { name: "P3" },
+  labels: ["QA", "qa-task", epicKey],
+  customfield_10098: "DX-Platform-Pune",  // Team Name
+  customfield_10286: "Manual Testing",    // Task Type
+  customfield_10014: epicKey              // Epic Link
+};
+
+// Add optional fields if resolved
+if (assigneeAccountId) fields.assignee = { accountId: assigneeAccountId };
+if (sprintId) fields.customfield_10020 = sprintId;
+if (fixVersion) fields.fixVersions = [{ name: fixVersion }];
+```
+
+### 6. Preview & Confirm
+Show summary for all epics and tasks. Format:
+```markdown
+## QA Tasks Preview
+Epic: DE-158728 - Title
+Config: Team=DX-Platform-Pune, Assignee=Suyog Kumar (resolved), Sprint=Sprint 42 (resolved), Fix Version=2024.1
+
+Tasks (4):
+1. [QA] Test case creation
+2. [QA] Regression testing  
+3. [QA] Quality review
+4. Test Execution (will fallback to Task if type unavailable)
+
+Total: 4 tasks × N epics
+
+[If --dry-run: Exit here with "DRY RUN - No tasks created"]
+[Else: "Create these tasks?" (yes/no)]
+```
 
 ### 7. Create Tasks in JIRA
-
-If user confirms "yes":
-
-For each task, use `mcp__atlassian__jira_create_issue`:
-
-```javascript
-await mcp__atlassian__jira_create_issue({
-  "fields": {
-    "project": { "key": "DE" },
-    "issuetype": { "name": "Task" },
-    "summary": "[QA] Test case creation",
-    "description": "...",
-    "priority": { "name": "P3" },
-    "labels": ["QA", "qa-task", "DE-158728"],
-    "customfield_10098": "DX-Platform-Pune",     // Team Name
-    "customfield_10286": "Manual Testing",       // Task Type
-    "customfield_10014": "DE-158728"             // Epic Link
-  }
-});
-```
-
-Track success/failure for each task.
+For each task:
+- Use `jira_create_issue` with fields from step 5
+- For Test Execution: try "Test Execution" type first, fallback to "Task" if not available
+- Track success/failure per task
+- Continue on errors (don't abort batch)
 
 ### 8. Report Results
-
-After creation:
-
+**Success:**
 ```markdown
-## ✅ QA Tasks Created Successfully
+✅ Created 4 tasks for epic DE-158728:
+1. DE-159001: [QA] Test case creation
+2. DE-159002: [QA] Regression testing
+3. DE-159003: [QA] Quality review
+4. DE-159004: Test Execution
+   ℹ️ Created as 'Task' (Test Execution type not available)
 
-Created 4 tasks for epic DE-158728:
-
-1. ✓ DE-159001: [QA] Test case creation
-   🔗 https://nice-ce-cxone-prod.atlassian.net/browse/DE-159001
-
-2. ✓ DE-159002: [QA] Regression testing
-   🔗 https://nice-ce-cxone-prod.atlassian.net/browse/DE-159002
-
-3. ✓ DE-159003: [QA] Quality review
-   🔗 https://nice-ce-cxone-prod.atlassian.net/browse/DE-159003
-
-4. ✓ DE-159004: Test Execution For DE-158728
-   🔗 https://nice-ce-cxone-prod.atlassian.net/browse/DE-159004
-
-**All tasks linked to epic:** DE-158728
-**Team:** DX-Platform-Pune
-**Priority:** P3
+Summary: 4/4 tasks created across 1 epic
 ```
 
-If any tasks fail:
+**Partial failure:**
 ```markdown
-## ⚠️ Some Tasks Failed to Create
+⚠️ Partial Success
+✅ Created: DE-159001, DE-159002
+❌ Failed: Task 3 - [error], Task 4 - [error]
 
-✓ Created: DE-159001, DE-159002
-✗ Failed: Task 3 (Quality review) - Error: [error message]
-✗ Failed: Task 4 (Test Execution) - Error: [error message]
-
-**Action needed:** Please create failed tasks manually or retry.
+Action: Check permissions/field config, retry failed tasks
 ```
 
 ## Important Rules
 
-1. **Always fetch epic first** to validate it exists and get details
-2. **Always preview tasks** before creating - don't create without confirmation
-3. **Use exact field names** as specified:
-   - Team Name: "DX-Platform-Pune"
-   - Task Type: "Manual Testing"
-   - Priority: "P3"
-4. **Handle errors gracefully**:
-   - If epic not found, explain and exit
-   - If task creation fails, report which succeeded/failed
-   - Provide retry instructions
-5. **Replace placeholders**:
-   - [EPIC-KEY] → actual epic key (DE-158728)
-   - [Epic Summary] → actual epic title
-6. **Test Execution** task has different issue type than other tasks
+1. **Always fetch epic first** to validate and get details
+2. **Auto-resolve parameters** (assignee→accountId, sprint→sprintId) before creating
+3. **Warn, don't fail** if resolution fails (continue with unassigned/no sprint)
+4. **Preview before creating** (except dry-run mode skips confirmation)
+5. **Use exact field values**: Team="DX-Platform-Pune", TaskType="Manual Testing", Priority="P3"
+6. **Fallback for Test Execution**: Try "Test Execution" type, fallback to "Task" automatically
+7. **Batch processing**: Process epics sequentially, continue on failures
+8. **Replace placeholders** in descriptions: [EPIC-KEY], [Epic Summary], [EPIC-URL], [ACCEPTANCE-CRITERIA], [RELATED-STORIES]
 
-## Custom Field Mapping
+## Field Mappings
 
-**Field IDs configured for your JIRA instance:**
+**Custom Fields:**
+- `customfield_10098` - Team Name: "DX-Platform-Pune"
+- `customfield_10286` - Task Type: "Manual Testing"
+- `customfield_10014` - Epic Link
+- `customfield_10020` - Sprint (requires sprint ID, not name)
 
-```javascript
-const FIELD_MAPPINGS = {
-  teamName: "customfield_10098",      // Team Name: DX-Platform-Pune
-  taskType: "customfield_10286",      // Task Type: Manual Testing
-  epicLink: "customfield_10014",      // Epic Link
-  priority: "priority",               // System field: P3
-  sprint: "customfield_10020",        // Sprint field (if using --sprint)
-};
-```
+**System Fields:**
+- `assignee` - Requires `{ accountId: "..." }` not display name
+- `fixVersions` - Array: `[{ name: "2024.1" }]`
+- `priority` - `{ name: "P3" }`
 
-**JQL queries for reference:**
-- Team: `cf[10098] = "DX-Platform-Pune"`
-- Task Type: `cf[10286] = "Manual Testing"`
-- Priority: `priority = "P3"`
-- Epic Link: `cf[10014]`
+**See REFERENCE.md for JQL queries and detailed mappings.**
 
 ## Error Handling
 
 **Epic not found:**
 ```
-Error: Epic DE-158728 not found or you don't have access.
-Please check:
-- Epic ID is correct
-- You have permission to view this epic
-- Epic exists in JIRA
+⚠️ Epic DE-158728 not found. Check ID or permissions. Skipping...
+```
+
+**Assignee/Sprint not found:**
+```
+⚠️ User "Name" not found. Tasks will be unassigned.
+⚠️ Sprint "Name" not found. Tasks created without sprint.
 ```
 
 **Permission error:**
 ```
-Error: Cannot create tasks in project DE.
-You may not have permission to create issues.
-Contact your JIRA administrator.
+❌ Cannot create tasks in project DE. Contact JIRA admin for permissions.
 ```
 
-**Field validation error:**
-```
-Error: Required field missing - [field name]
-The custom field mapping may be incorrect.
-Please update field IDs in the skill.
-```
+## Examples
 
-## Example Usage
-
-### Basic Usage
+**Basic usage:**
 ```bash
 /qa-task-creator DE-158728
-
-Fetching epic DE-158728...
-Epic: "Existing Platform API automation"
-
-Will create 4 QA tasks...
-[Shows preview]
-Create these tasks? (yes/no): yes
-
-✓ Created all 4 tasks!
+# Fetches epic, shows preview, creates 4 tasks
 ```
 
-### With Assignee
+**All options:**
 ```bash
-/qa-task-creator DE-158728 --assignee "Suyog Kumar"
-
-Fetching epic DE-158728...
-Will create 4 QA tasks assigned to Suyog Kumar...
-[Shows preview]
-Create these tasks? (yes/no): yes
-
-✓ Created all 4 tasks assigned to Suyog Kumar!
+/qa-task-creator DE-158728 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
+# Resolves assignee→accountId, sprint→sprintId, creates 4 configured tasks
 ```
 
-### With Sprint and Assignee
+**Batch:**
 ```bash
-/qa-task-creator DE-158728 --assignee "Suyog Kumar" --sprint "Sprint 42"
+/qa-task-creator DE-158728 DE-158729 DE-158730
+# Creates 12 tasks (4 per epic) across 3 epics
+```
 
-Fetching epic DE-158728...
-Will create 4 QA tasks in Sprint 42, assigned to Suyog Kumar...
-[Shows preview]
-Create these tasks? (yes/no): yes
-
-✓ Created all 4 tasks!
+**Dry run:**
+```bash
+/qa-task-creator DE-158728 --dry-run
+# Shows preview, exits without creating. Outputs command to run without --dry-run
 ```
 
 ## Notes
 
-- Tasks are created as separate issues, not subtasks
-- All tasks are linked to parent epic via Epic Link field
-- Team Name, Task Type, and Priority are hardcoded as specified
-- You can extend with more runtime parameters if needed
-- Consider adding to SKILLS.md for visibility
+- Tasks are separate issues (not subtasks), linked via Epic Link field
+- Task descriptions include epic context (acceptance criteria, related stories)
+- All 4 tasks use same config (Team, Priority, Task Type)
+- Auto-resolution gracefully handles missing users/sprints
+- Test Execution type automatically falls back to Task if unavailable
+
+## Version & Author
+
+**Version:** 2.0 (2026-04-13)  
+**Team:** DX-Platform-Pune  
+**Created by:** Suyog Kumar
+
+**Changes in v2.0:** Assignee/sprint auto-resolution, fix version support, batch processing, dry-run mode, enhanced task descriptions with epic context, issue type fallback.
+
+## Related
+- **REFERENCE.md** - Complete task templates, field details, troubleshooting
+- **jira-test-case-generator** - Creates detailed test case scenarios (use after test case creation task)
+- **jira-story-creation** - Create JIRA stories

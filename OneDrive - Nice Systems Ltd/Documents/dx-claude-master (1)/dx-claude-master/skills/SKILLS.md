@@ -1,0 +1,124 @@
+# Skills
+
+Skills are modular capabilities that extend Claude's functionality in Claude Code. They provide step-by-step guides, specialized knowledge, and tool permissions for performing specific tasks within our development workflow.
+
+## Repository-Specific Skills
+
+When working on a particular repository, you should check if it has its own skills directory. The `scripts/update-repository-skills.sh` script automatically aggregates repository-specific skills:
+
+```
+<repository>/
+├── .claude/skills/
+│   ├── platform-backend-feature-toggle-removal/ (symlink, built using <repo-name>-<skill-name>)
+│   ├── jira-story-creation/
+│   └── kibana-general-usage/
+```
+
+Repository skills are automatically prefixed and symlinked to the global skills directory:
+- `repos/platform-backend/.claude/skills/feature-toggle-removal/` → `skills/platform-backend-feature-toggle-removal/`
+
+Instructions from repository-specific skills have greater weight than global skills.
+
+## Available Skills
+
+### Getting Started
+- **[user-onboarding](user-onboarding/SKILL.md)**: Interactive guide to onboard new users to the dx-claude development environment, showcasing powerful multi-repo and parallel task capabilities with step-by-step guidance.
+- **[environment-setup-verification](environment-setup-verification/SKILL.md)**: Comprehensive verification of dx-claude environment setup including tools, configuration files, repositories, and MCP integrations with automated checks and troubleshooting guidance.
+
+### Task Management
+- **[task-context-loader](task-context-loader/SKILL.md)**: Load all markdown files from a task directory to quickly understand task context, status, and plan. Essential for resuming work, checking task status, or reviewing what a task is about without manually reading multiple files.
+
+### Development Workflows
+- **[task-implementation-simple](task-implementation-simple/SKILL.md)**: Implementation workflow using Developer and Code-Reviewer agents with iterative feedback loop (max 3 iterations). Provides built-in code review and refinement cycles before requesting user input.
+- **[task-implementation-complex](task-implementation-complex/SKILL.md)**: Architectural planning with adversarial review, parallel execution, and cross-repo integration. For complex features (3+ components, architectural decisions, or multi-repository work). Supports parallel work stream execution across multiple repositories with explicit repository context, cross-repo integration review for API/configuration contract validation, and comprehensive workflow tracking with separate iteration counts per stream.
+- **[quick-fix](quick-fix/SKILL.md)**: Quick fix workflow for rapid code changes and bug fixes.
+- **[qa-task-creator](qa-task-creator/SKILL.md)**: Create standard QA tasks for epics with auto-resolved assignee/sprint, dynamic fix version, batch processing for multiple epics, and dry-run mode. Creates 4 tasks per epic (Test Case Creation, Regression Testing, Quality Review, Test Execution) with enhanced context from epic acceptance criteria and related stories.
+- **[test-reviewer](test-reviewer/SKILL.md)**: Review test code for quality, coverage, and best practices.
+
+### JIRA Workflows
+- **[jira-story-creation](jira-story-creation/SKILL.md)**: Create JIRA stories with proper Digital Prague team structure, fields, and acceptance criteria for development work.
+- **[jira-devops-refinement](jira-devops-refinement/SKILL.md)**: Analyze JIRA tickets for devops refinement meetings, providing implementation summaries, story point estimation (1-3 scale), and subtask breakdown for complex items. Identifies multiple solution approaches when applicable. Used by the scrum-master agent for technical analysis.
+- **[jira-epic-creation](jira-epic-creation/SKILL.md)**: Create JIRA epics with comprehensive structure including problem statement, solution approach, implementation components, open questions, and acceptance criteria. Includes guidance on team assignment and fields requiring manual updates.
+- **[jira-test-case-generator](jira-test-case-generator/SKILL.md)**: Generate comprehensive test cases from JIRA tickets with test scenarios, steps, and expected results.
+
+### PHP Development
+- **[php-phpstan-analysis](php-phpstan-analysis/SKILL.md)**: Step-by-step protocol for running targeted PHPStan analysis in PHP projects for optimal performance, focusing on specific code paths and modules to improve code quality efficiently.
+- **[php-ecs-diff](php-ecs-diff/SKILL.md)**: Performance-optimized Easy Coding Standard tool using diff commands that only process changed files instead of entire codebase for faster coding standards enforcement.
+- **[php-rector-diff](php-rector-diff/SKILL.md)**: Performance-optimized Rector refactoring tool using diff commands that only process changed files instead of entire codebase for faster refactoring workflow.
+
+### Kibana & Log Analysis
+- **[kibana-general-instructions](kibana-general-instructions/SKILL.md)**: Foundation instructions for Elasticsearch queries via Kibana API endpoint with proper field specification, time ranges, and query patterns.
+- **[kibana-chat-flow-investigation](kibana-chat-flow-investigation/SKILL.md)**: Investigate chat flow issues across multiple services (chat-window, lambda-chat-gateway, channel-integration-chat, platform-backend) using specialized Elasticsearch queries with tracing patterns and troubleshooting workflows.
+- **[kibana-error-discovery](kibana-error-discovery/SKILL.md)**: Systematically discover all unique error types in Kibana logs using iterative exclusion search while optimizing token usage.
+- **[kibana-traffic-aggregation-by-integration](kibana-traffic-aggregation-by-integration/SKILL.md)**: Aggregate traffic by business unit for specific integration types using composite aggregations with pagination support for millions of records. Includes templates for basic traffic analysis, error rates, performance metrics, and high-traffic unit filtering.
+
+### Database & SQL
+- **[sql-select-api-usage](sql-select-api-usage/SKILL.md)**: Execute SQL queries against Digital environment databases using php-sql-select API for tenant information and database investigation. Provides query templates for common use cases like tenant name lookup by business unit ID, with environment-specific SSH tunnel port mapping.
+
+### Memory & Knowledge Management
+- **[memory-long-term-management](memory-long-term-management/SKILL.md)**: Use Chroma MCP to maintain Claude's long-term institutional memory, including learnings from code reviews, work history documentation, and temporary information storage with proper categorization and metadata management.
+- **[knowledge-base-research](knowledge-base-research/SKILL.md)**: Research institutional knowledge using ChromaDB, Confluence, and git history to answer documentation, architecture, and expert identification questions. Provides comprehensive workflows for "How does X work?" and "Who is the expert in Y?" questions.
+- **[use-cxone-knowledge-base](use-cxone-knowledge-base/skill.md)**: Interact with dx-knowledge-base using the cxone-kb CLI tool for CRUD operations on knowledge entries. Supports local and CI environments with semantic search, filtering, and collection management.
+
+### Notifications & Communication
+- **[send-message-to-teams](send-message-to-teams/SKILL.md)**: Send notifications to Microsoft Teams channels with support for @mentions, markdown formatting, and code blocks with syntax highlighting. Used for alerting developers, sharing status updates, and sending automated notifications from local environment or CI/CD pipelines.
+
+### GitHub & Code Review
+- **[github-pr-comment-analysis](github-pr-comment-analysis/SKILL.md)**: Efficiently analyze GitHub pull request review comments to extract context-specific technical insights and reviewer patterns while optimizing token usage.
+- **[github-issue-comments-reading](github-issue-comments-reading/SKILL.md)**: Read and analyze GitHub issue comments using authenticated GitHub CLI API access for interactive patterns, comment monitoring, and issue analysis.
+- **[github-pr-comments-reading](github-pr-comments-reading/SKILL.md)**: Read and analyze GitHub pull request comments using authenticated GitHub CLI API access, supporting both general PR comments and review-specific comments.
+
+### CI & Automation
+- **[ci-claude-interactive-pattern](ci-claude-interactive-pattern/SKILL.md)**: Complete protocol for CI Claude to ask users for missing information and wait for responses in GitHub Actions environment, including mandatory template, 3-check wait pattern, and response handling.
+- **[ci-sleep-command](ci-sleep-command/SKILL.md)**: Proper usage of sleep command in GitHub Actions runner environment with timeout considerations, including safe duration limits and best practices for waiting in CI contexts.
+
+### MCP & Infrastructure Management
+- **[mcp-server-upgrade-validation](mcp-server-upgrade-validation/SKILL.md)**: Systematic validation of MCP server tool references across all documentation, skills, agents, and configuration files to ensure compatibility after MCP server upgrades. Essential for maintaining repository integrity when upgrading MCP servers.
+- **[infra-add-microservice-to-pipeline](infra-add-microservice-to-pipeline/skill.md)**: Comprehensive guide for adding new microservices to the Digital Engagement deployment pipeline, covering all required changes across docker, infra-ci, infra-ansible, and infra-terraform repositories with naming conventions, file templates, and environment-specific configurations.
+- **[infra-cell-deployment-workflow](infra-cell-deployment-workflow/SKILL.md)** ⭐ **PRIMARY**: Complete end-to-end workflow for creating, configuring, and deploying a new cell in the infrastructure. Covers infra-terraform resource generation, infra-ansible configuration, infra-ci Jenkins job setup, detailed two-phase deployment process, and verification steps. **Use this skill for all cell deployment tasks** (supersedes `infra-terraform-add-cell`).
+
+### Infrastructure & IAM
+- **[service-role-iam-permission-update](service-role-iam-permission-update/skill.md)**: Add AWS IAM permissions to service roles (platform, channel-integrations, etc.) in both infra-iam-service-roles (legacy) and cicd-iam-service-roles (IC environments) repositories. Includes critical branching requirements for cicd repo (pre-prod-digital-engagement), Spacelift deployment process, and DX DevOps coordination.
+
+### System Administration & User Management
+- **[office-user-password-change](office-user-password-change/SKILL.md)**: Change user passwords in Office environments using Chrome DevTools MCP with support for all Digital environments (DEV, TEST, STAGING, PROD). Includes automated environment discovery, user verification, and context-safe operations to avoid loading large employee tables.
+
+## How Skills Work
+
+Skills are automatically discovered by Claude Code when:
+1. **Directory structure**: Each skill has its own directory with a `SKILL.md` file
+2. **YAML frontmatter**: Contains `name`, `description`, `when_to_use`, and `allowed-tools`
+3. **Tool permissions**: Comma-separated list of allowed tools for security
+4. **Discovery mechanism**: Claude automatically determines when to use each skill
+
+## Skill Management
+
+### Creating New Skills
+- **[create-new-skill](create-new-skill/SKILL.md)**: Guided workflow for creating well-structured skills with proper scope, ideal length (70-120 lines), comprehensive examples, and PR references for code change patterns. Ensures skills are whitelisted in .gitignore, documented in SKILLS.md, and discoverable by Claude.
+
+### Adding New Global Skills
+1. Create new directory: `skills/skill-name/`
+2. Add `SKILL.md` with proper YAML frontmatter
+3. **IMPORTANT**: Add the new skill directory to `skills/.gitignore` whitelist (e.g., `!skill-name/`)
+4. Include comprehensive instructions and examples
+5. Test the skill functionality
+
+**Note**: Repository-specific skills are handled automatically by the aggregation script and don't need to be added to .gitignore.
+
+### Repository Skills
+1. Create skills in repository: `<repo>/skills/skill-name/`
+2. Run aggregation script: `scripts/update-repository-skills.sh`
+3. Skills appear as `<repo-name>-<skill-name>` in global directory
+
+### Updating Skills
+1. Edit the `SKILL.md` file directly
+2. Skills are automatically reloaded by Claude Code
+3. Test functionality after changes
+
+## Best Practices
+
+- **Single responsibility**: Each skill should focus on one specific capability
+- **Clear descriptions**: Help Claude understand when to use the skill
+- **Tool restrictions**: Only include necessary tools in `allowed-tools`
+- **Comprehensive content**: Include examples, patterns, and troubleshooting
+- **Repository context**: Use repository-specific skills for specialized workflows

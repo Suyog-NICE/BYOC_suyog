@@ -1,0 +1,373 @@
+================================================================================
+QA TASK CREATOR - ALL COMMANDS REFERENCE
+================================================================================
+
+VERSION: 2.0
+TEAM: DX-Platform-Pune
+CREATED BY: Suyog Kumar
+DATE: 2026-04-13
+
+================================================================================
+BASIC SYNTAX
+================================================================================
+
+/qa-task-creator <EPIC-ID> [--assignee "Name"] [--sprint "Sprint"] [--fix-version "Version"] [--dry-run]
+
+================================================================================
+TOP 20 MOST USEFUL COMMANDS
+================================================================================
+
+1. Basic usage
+/qa-task-creator DE-150962
+
+2. Preview mode (dry run)
+/qa-task-creator DE-150962 --dry-run
+
+3. With assignee
+/qa-task-creator DE-150962 --assignee "Suyog Kumar"
+
+4. With sprint
+/qa-task-creator DE-150962 --sprint "Sprint 42"
+
+5. With fix version
+/qa-task-creator DE-150962 --fix-version "2024.1"
+
+6. Assignee + Sprint
+/qa-task-creator DE-150962 --assignee "Suyog Kumar" --sprint "Sprint 42"
+
+7. Assignee + Fix Version
+/qa-task-creator DE-150962 --assignee "Suyog Kumar" --fix-version "2024.1"
+
+8. Sprint + Fix Version
+/qa-task-creator DE-150962 --sprint "Sprint 42" --fix-version "2024.1"
+
+9. All options combined
+/qa-task-creator DE-150962 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
+
+10. Batch processing (3 epics)
+/qa-task-creator DE-150962 DE-150963 DE-150964
+
+11. Batch with assignee
+/qa-task-creator DE-150962 DE-150963 --assignee "Suyog Kumar"
+
+12. Batch with sprint
+/qa-task-creator DE-150962 DE-150963 DE-150964 --sprint "Sprint 42"
+
+13. Batch with fix version
+/qa-task-creator DE-150962 DE-150963 --fix-version "2024.1"
+
+14. Batch with all options
+/qa-task-creator DE-150962 DE-150963 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
+
+15. Batch dry run
+/qa-task-creator DE-150962 DE-150963 --dry-run
+
+16. Full URL format
+/qa-task-creator https://nice-ce-cxone-prod.atlassian.net/browse/DE-150962
+
+17. Sprint planning workflow
+/qa-task-creator DE-150962 DE-150963 DE-150964 --assignee "Suyog Kumar" --sprint "Sprint 42" --dry-run
+
+18. Release preparation
+/qa-task-creator DE-151001 DE-151002 DE-151003 --fix-version "2024.2.0" --sprint "Release Sprint"
+
+19. Hotfix QA tasks
+/qa-task-creator DE-155000 --assignee "Suyog Kumar" --fix-version "2024.1.1-hotfix"
+
+20. Backlog tasks (unassigned)
+/qa-task-creator DE-150962 DE-150963 --sprint "Sprint 42"
+
+================================================================================
+WHAT GETS CREATED (4 TASKS PER EPIC)
+================================================================================
+
+1. [QA] Test case creation for [EPIC-KEY]
+   - Type: Task
+   - Purpose: Create comprehensive test cases
+
+2. [QA] Regression testing for [EPIC-KEY]
+   - Type: Task
+   - Purpose: Execute regression test suite
+
+3. [QA] Quality review for [EPIC-KEY]
+   - Type: Task
+   - Purpose: Conduct quality review
+
+4. Test Execution for [EPIC-KEY]
+   - Type: Test Execution (fallback to Task)
+   - Purpose: Execute all test cases
+
+All tasks include:
+- Team: DX-Platform-Pune
+- Task Type: Manual Testing
+- Priority: P3
+- Epic Link: <EPIC-KEY>
+- Labels: QA, qa-task, <EPIC-KEY>
+
+================================================================================
+COMMON WORKFLOWS
+================================================================================
+
+SPRINT PLANNING:
+--------------
+# Step 1: Preview
+/qa-task-creator DE-1 DE-2 DE-3 --assignee "QA Lead" --sprint "Sprint 42" --dry-run
+
+# Step 2: Create
+/qa-task-creator DE-1 DE-2 DE-3 --assignee "QA Lead" --sprint "Sprint 42"
+
+
+RELEASE PREPARATION:
+-------------------
+# Step 1: Preview
+/qa-task-creator DE-10 DE-11 DE-12 --fix-version "2024.2" --dry-run
+
+# Step 2: Create
+/qa-task-creator DE-10 DE-11 DE-12 --fix-version "2024.2" --sprint "Release Sprint"
+
+
+HOTFIX:
+-------
+/qa-task-creator DE-155000 --assignee "Suyog Kumar" --fix-version "2024.1.1-hotfix"
+
+
+INDIVIDUAL EPIC:
+---------------
+# Preview first
+/qa-task-creator DE-150962 --dry-run
+
+# Then create
+/qa-task-creator DE-150962 --assignee "Suyog Kumar"
+
+================================================================================
+PARAMETER VARIATIONS
+================================================================================
+
+ASSIGNEE FORMATS:
+----------------
+--assignee "John Doe"
+--assignee "John A. Doe"
+--assignee "O'Brien, Mike"
+
+SPRINT FORMATS:
+--------------
+--sprint "Sprint 42"
+--sprint "Sprint 2024.1"
+--sprint "Release Sprint - March"
+--sprint "Q1-Sprint-2024"
+
+FIX VERSION FORMATS:
+-------------------
+--fix-version "2024.1.0"
+--fix-version "2024.Q1"
+--fix-version "Spring Release"
+--fix-version "v1.5"
+
+================================================================================
+PRO TIPS
+================================================================================
+
+✓ Always dry-run first for new combinations
+✓ Batch 3-10 epics at a time for optimal performance
+✓ Use fix version for release tracking
+✓ Sprint must be active (not closed/completed)
+✓ Check active sprints in dry-run output if resolution fails
+
+================================================================================
+AUTO-RESOLUTION
+================================================================================
+
+--assignee "Name"     → Searches JIRA → Resolves to account ID
+--sprint "Sprint 42"  → Searches sprints → Resolves to sprint ID
+--fix-version "X.Y"   → Used as-is (no resolution)
+
+If resolution fails:
+- User not found → Tasks created unassigned (warning shown)
+- Sprint not found → Tasks created without sprint (warning shown)
+- Execution continues (graceful degradation)
+
+================================================================================
+COMMON WARNINGS
+================================================================================
+
+⚠️ Sprint "Sprint 42" not found
+   → Use active sprint name or assign manually after creation
+
+⚠️ User "Name" not found
+   → Check spelling or assign manually after creation
+
+ℹ️ Test Execution type not available
+   → Automatically uses Task type (handled automatically)
+
+================================================================================
+TROUBLESHOOTING
+================================================================================
+
+Problem: "Unknown skill: qa-task-creator"
+Solution: Restart Claude Code
+
+Problem: Sprint not resolving
+Solution: Use exact name from dry-run output (active sprints listed)
+
+Problem: Assignee not resolving
+Solution: Check spelling in JIRA, verify user exists
+
+Problem: Epic not found
+Solution: Verify ID format (DE-XXXXXX), check permissions
+
+================================================================================
+FIELD REFERENCE
+================================================================================
+
+Custom Fields:
+- customfield_10098 = Team Name: "DX-Platform-Pune"
+- customfield_10286 = Task Type: "Manual Testing"
+- customfield_10014 = Epic Link
+- customfield_10020 = Sprint (requires sprint ID)
+
+System Fields:
+- assignee = Requires account ID
+- fixVersions = Array of version objects
+- priority = "P3"
+
+================================================================================
+EXAMPLES BY USE CASE
+================================================================================
+
+DAILY QA WORK:
+/qa-task-creator DE-150962 --assignee "Suyog Kumar"
+
+SPRINT PLANNING (MULTIPLE EPICS):
+/qa-task-creator DE-1 DE-2 DE-3 --sprint "Sprint 42"
+
+RELEASE TAGGING:
+/qa-task-creator DE-10 DE-11 DE-12 --fix-version "2024.2"
+
+FULL CONFIGURATION:
+/qa-task-creator DE-150962 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
+
+PREVIEW BEFORE CREATING:
+/qa-task-creator DE-150962 DE-150963 --assignee "Name" --sprint "42" --dry-run
+
+HOTFIX URGENT:
+/qa-task-creator DE-155000 --assignee "Suyog Kumar" --fix-version "2024.1.1-hotfix"
+
+================================================================================
+DECISION TREE
+================================================================================
+
+Need QA tasks?
+  |
+  ├─ Single epic or multiple?
+  |    ├─ Single: /qa-task-creator DE-XXXXX
+  |    └─ Multiple: /qa-task-creator DE-1 DE-2 DE-3
+  |
+  ├─ Assign to someone?
+  |    └─ Add: --assignee "Name"
+  |
+  ├─ Add to sprint?
+  |    └─ Add: --sprint "Sprint Name"
+  |
+  ├─ Tag with version?
+  |    └─ Add: --fix-version "Version"
+  |
+  └─ Preview first?
+       └─ Add: --dry-run
+
+================================================================================
+BATCH SIZE RECOMMENDATIONS
+================================================================================
+
+Recommended: 3-10 epics per batch
+  /qa-task-creator DE-1 DE-2 DE-3 DE-4 DE-5    ✓ Good
+
+Too large: 20+ epics
+  /qa-task-creator DE-1 ... DE-25               ✗ Split into smaller batches
+
+Single epic: Always fine
+  /qa-task-creator DE-150962                    ✓ Good
+
+================================================================================
+FILE LOCATIONS
+================================================================================
+
+Main Documentation:
+- skills/qa-task-creator/SKILL.md              (Main instructions)
+- skills/qa-task-creator/CHEAT_SHEET.md        (All commands)
+- skills/qa-task-creator/QUICK_REFERENCE.md    (One page summary)
+- skills/qa-task-creator/PRINTABLE_GUIDE.md    (Print-friendly)
+- skills/qa-task-creator/REFERENCE.md          (Detailed specs)
+- skills/qa-task-creator/WORKFLOW_DIAGRAM.md   (Visual guides)
+- skills/qa-task-creator/README.md             (Navigation hub)
+
+================================================================================
+QUICK REFERENCE CARD
+================================================================================
+
+┌──────────────────────────────────────────────────────────┐
+│              QA TASK CREATOR v2.0                        │
+├──────────────────────────────────────────────────────────┤
+│                                                          │
+│  BASIC:                                                  │
+│    /qa-task-creator DE-XXXXX                            │
+│                                                          │
+│  OPTIONS:                                                │
+│    --assignee "Name"      Auto-resolves to account ID  │
+│    --sprint "Sprint"      Auto-resolves to sprint ID   │
+│    --fix-version "Ver"    Applied as-is                │
+│    --dry-run              Preview only                  │
+│                                                          │
+│  BATCH:                                                  │
+│    Add multiple epic IDs separated by spaces            │
+│                                                          │
+│  CREATES PER EPIC:                                       │
+│    1. [QA] Test case creation                          │
+│    2. [QA] Regression testing                          │
+│    3. [QA] Quality review                              │
+│    4. Test Execution                                   │
+│                                                          │
+│  CONFIG:                                                 │
+│    Team: DX-Platform-Pune                              │
+│    Priority: P3                                         │
+│    Task Type: Manual Testing                           │
+│                                                          │
+└──────────────────────────────────────────────────────────┘
+
+================================================================================
+COPY-PASTE TEMPLATES
+================================================================================
+
+TEMPLATE 1: Single Epic with All Options
+-----------------------------------------
+/qa-task-creator DE-XXXXX --assignee "YOUR_NAME" --sprint "SPRINT_NAME" --fix-version "VERSION"
+
+TEMPLATE 2: Batch Processing
+-----------------------------
+/qa-task-creator DE-XXXXX DE-YYYYY DE-ZZZZZ --assignee "YOUR_NAME" --sprint "SPRINT_NAME"
+
+TEMPLATE 3: Dry Run Preview
+----------------------------
+/qa-task-creator DE-XXXXX --assignee "YOUR_NAME" --sprint "SPRINT_NAME" --dry-run
+
+TEMPLATE 4: Sprint Planning
+----------------------------
+/qa-task-creator DE-XXXXX DE-YYYYY DE-ZZZZZ --sprint "SPRINT_NAME"
+
+TEMPLATE 5: Release Batch
+--------------------------
+/qa-task-creator DE-XXXXX DE-YYYYY DE-ZZZZZ --fix-version "VERSION"
+
+================================================================================
+END OF REFERENCE
+================================================================================
+
+Last Updated: 2026-04-13
+Version: 2.0
+Skill: qa-task-creator
+Team: DX-Platform-Pune
+Created by: Suyog Kumar
+
+For more details, see:
+- SKILL.md for complete instructions
+- CHEAT_SHEET.md for comprehensive examples
+- REFERENCE.md for troubleshooting
