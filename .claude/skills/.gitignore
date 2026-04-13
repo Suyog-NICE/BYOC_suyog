@@ -80,6 +80,8 @@
 !kibana-traffic-aggregation-by-integration/**
 !sql-select-api-usage/
 !sql-select-api-usage/**
+!qa-task-creator/
+!qa-task-creator/**
 !read-task/
 !read-task/**
 !dev-implement-task/
