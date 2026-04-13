@@ -79,7 +79,7 @@ mcp__atlassian__jira_link_to_epic(
 3. **Simple Text Format**: Acceptance criteria works perfectly with simple text strings (with `\n` for newlines)
 
 ### ❌ What Doesn't Work:
-1. **Parent Field During Creation**: Including `"parent": {"key": "DE-XXXXX"}` in `additional_fields` during `jira_create_issue` causes silent failures
+1. **Parent Field as Object**: `"parent": {"key": "DE-XXXXX"}` causes silent failures
 2. **Rich Text Format**: Acceptance criteria with bulletList or paragraph document structures fails with generic errors
 
 ### 💡 Best Practice:
@@ -87,12 +87,18 @@ mcp__atlassian__jira_link_to_epic(
 - This is MORE efficient than updating fields one-by-one
 - Only requires 2 API calls total instead of 5+
 
+### 📌 Alternative: Parent Field as String
+If you need to set the parent during creation (e.g., batch creating many stories under one epic), you can use `"parent": "DE-XXXXX"` (plain string) in `additional_fields`. This works but the 2-step approach is preferred as it reduces potential issues.
+
 ## Common Pitfalls to Avoid
 
 1. **Don't update fields one-by-one** - you can set multiple fields together in a single call (except parent during creation)
 2. **Don't use rich text format for acceptance criteria** - use simple text strings with `\n` for line breaks
-3. **Don't include parent during creation** - always use `jira_link_to_epic` as a second step
+3. **Don't include parent as object during creation** - use `jira_link_to_epic` as a second step, or pass parent epic as plain string iff it already exists
 4. **Don't forget to ask for user confirmation** before creating the story
+5. **Asterisk inside `{{ }}` monospace** — `{{*Interop.kt}}` renders as broken emphasis/bullet due to mcp-atlassian wiki conversion. Avoid `*` as first character inside monospace.
+6. **Transitioning to Done requires Capitalize field** — if `customfield_10079` (Change Type / Capitalize) is not set, the Done transition fails with `Field Capitalize is required`. Set it via `jira_update_issue` before transitioning, or ensure it's set at creation time.
+7. **`#` ordered lists corrupted by MCP tool** — JIRA wiki `#` for ordered lists gets converted to `h1.` headings by the mcp-atlassian markdown↔wiki conversion (known [Issue #786](https://deepwiki.com/sooperset/mcp-atlassian/6-content-formatting#jira-wiki-markup-to-markdown)). Use `*` bullet points instead when creating/updating via MCP API. `#` ordered lists only work when editing directly in the JIRA UI.
 
 ## Error Handling
 
