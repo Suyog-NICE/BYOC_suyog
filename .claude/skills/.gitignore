@@ -42,6 +42,8 @@
 !jq-claude-bash-limitations/**
 !ci-sleep-command/
 !ci-sleep-command/**
+!github-actions-run-locally/
+!github-actions-run-locally/**
 !mcp-server-upgrade-validation/
 !mcp-server-upgrade-validation/**
 !php-phpstan-analysis/
