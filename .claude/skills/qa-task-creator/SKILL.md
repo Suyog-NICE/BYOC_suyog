@@ -1,6 +1,6 @@
 ---
 name: "QA Task Creator"
-description: "Create standard QA tasks for epics with predefined fields for team DX-Platform-Pune"
+description: "Create standard QA tasks for epics with team inheritance from epic, auto-resolved assignee/sprint, optional labels, and batch processing"
 when_to_use: "When user requests creating QA tasks for epic(s) or provides epic ID(s) with /qa-task-creator command"
 allowed-tools: "mcp__atlassian__jira_get_issue, mcp__atlassian__jira_create_issue, mcp__atlassian__jira_search, AskUserQuestion"
 ---
@@ -8,7 +8,7 @@ allowed-tools: "mcp__atlassian__jira_get_issue, mcp__atlassian__jira_create_issu
 # QA Task Creator
 
 ## Purpose
-Creates 4 standard QA tasks per epic: Test Case Creation, Regression Testing, Quality Review, and Test Execution. Supports batch processing, auto-resolution of assignee/sprint, dynamic fix version, and dry-run mode.
+Creates 4 standard QA tasks per epic: Test Case Creation, Regression Testing, Quality Review, and Test Execution. Inherits team from epic, supports batch processing, auto-resolution of assignee/sprint, dynamic fix version, optional labels, and dry-run mode.
 
 ## Usage
 ```bash
@@ -86,21 +86,45 @@ Use this template for all 4 tasks (customize per task type):
 3. `[QA] Quality review for {EPIC-KEY}` - Issue Type: Task
 4. `Test Execution for {EPIC-KEY}` - Issue Type: Test Execution (fallback to Task)
 
-**See REFERENCE.md for complete task templates.**
+### 5. Determine Team from Epic
+```javascript
+// Read team from epic first
+const epicTeam = epic.fields.customfield_10098; // Team field from epic
 
-### 5. Build Common Fields
+// If epic has no team, ask user for confirmation
+if (!epicTeam) {
+  await AskUserQuestion({
+    questions: [{
+      question: "Epic has no team assigned. Which team should these QA tasks use?",
+      header: "Team",
+      multiSelect: false,
+      options: [
+        { label: "DX-Platform-Pune", description: "Pune QA team" },
+        { label: "Other", description: "Specify manually" }
+      ]
+    }]
+  });
+}
+```
+
+### 6. Build Common Fields
 ```javascript
 const fields = {
   project: { key: projectKey },  // from epic key
   issuetype: { name: issueTypeName },
   summary: taskSummary,
   description: taskDescription,
-  priority: { name: "P3" },
-  labels: ["QA", "qa-task", epicKey],
-  customfield_10098: "DX-Platform-Pune",  // Team Name
+  priority: { name: "P3" },  // Standard priority for QA tasks
+  customfield_10098: epicTeam || "DX-Platform-Pune",  // Reuse team from epic
   customfield_10286: "Manual Testing",    // Task Type
   customfield_10014: epicKey              // Epic Link
 };
+
+// Add labels if configured (optional)
+const useLabels = true; // Set to false if team doesn't use QA labels
+if (useLabels) {
+  fields.labels = ["QA", "qa-task", epicKey];
+}
 
 // Add optional fields if resolved
 if (assigneeAccountId) fields.assignee = { accountId: assigneeAccountId };
@@ -113,7 +137,7 @@ Show summary for all epics and tasks. Format:
 ```markdown
 ## QA Tasks Preview
 Epic: DE-158728 - Title
-Config: Team=DX-Platform-Pune, Assignee=Suyog Kumar (resolved), Sprint=Sprint 42 (resolved), Fix Version=2024.1
+Config: Team=[from epic or user choice], Assignee=Suyog Kumar (resolved), Sprint=Sprint 42 (resolved), Fix Version=2024.1, Labels=[QA, qa-task, epic-key]
 
 Tasks (4):
 1. [QA] Test case creation
@@ -159,18 +183,20 @@ Action: Check permissions/field config, retry failed tasks
 ## Important Rules
 
 1. **Always fetch epic first** to validate and get details
-2. **Auto-resolve parameters** (assignee→accountId, sprint→sprintId) before creating
-3. **Warn, don't fail** if resolution fails (continue with unassigned/no sprint)
-4. **Preview before creating** (except dry-run mode skips confirmation)
-5. **Use exact field values**: Team="DX-Platform-Pune", TaskType="Manual Testing", Priority="P3"
-6. **Fallback for Test Execution**: Try "Test Execution" type, fallback to "Task" automatically
-7. **Batch processing**: Process epics sequentially, continue on failures
-8. **Replace placeholders** in descriptions: [EPIC-KEY], [Epic Summary], [EPIC-URL], [ACCEPTANCE-CRITERIA], [RELATED-STORIES]
+2. **Inherit team from epic** - read `customfield_10098` from epic, ask user if not set
+3. **Auto-resolve parameters** (assignee→accountId, sprint→sprintId) before creating
+4. **Warn, don't fail** if resolution fails (continue with unassigned/no sprint)
+5. **Preview before creating** (except dry-run mode skips confirmation)
+6. **Use exact field values**: TaskType="Manual Testing", Priority="P3" (standard for QA tasks)
+7. **Labels are optional** - configure `useLabels` flag based on team preference
+8. **Fallback for Test Execution**: Try "Test Execution" type, fallback to "Task" automatically
+9. **Batch processing**: Process epics sequentially, continue on failures
+10. **Replace placeholders** in descriptions: [EPIC-KEY], [Epic Summary], [EPIC-URL], [ACCEPTANCE-CRITERIA], [RELATED-STORIES]
 
 ## Field Mappings
 
 **Custom Fields:**
-- `customfield_10098` - Team Name: "DX-Platform-Pune"
+- `customfield_10098` - Team Name (read from epic, fallback to user confirmation)
 - `customfield_10286` - Task Type: "Manual Testing"
 - `customfield_10014` - Epic Link
 - `customfield_10020` - Sprint (requires sprint ID, not name)
@@ -178,9 +204,7 @@ Action: Check permissions/field config, retry failed tasks
 **System Fields:**
 - `assignee` - Requires `{ accountId: "..." }` not display name
 - `fixVersions` - Array: `[{ name: "2024.1" }]`
-- `priority` - `{ name: "P3" }`
-
-**See REFERENCE.md for JQL queries and detailed mappings.**
+- `priority` - `{ name: "P3" }` (standard for QA tasks)
 
 ## Error Handling
 
@@ -200,49 +224,12 @@ Action: Check permissions/field config, retry failed tasks
 ❌ Cannot create tasks in project DE. Contact JIRA admin for permissions.
 ```
 
-## Examples
-
-**Basic usage:**
-```bash
-/qa-task-creator DE-158728
-# Fetches epic, shows preview, creates 4 tasks
-```
-
-**All options:**
-```bash
-/qa-task-creator DE-158728 --assignee "Suyog Kumar" --sprint "Sprint 42" --fix-version "2024.1"
-# Resolves assignee→accountId, sprint→sprintId, creates 4 configured tasks
-```
-
-**Batch:**
-```bash
-/qa-task-creator DE-158728 DE-158729 DE-158730
-# Creates 12 tasks (4 per epic) across 3 epics
-```
-
-**Dry run:**
-```bash
-/qa-task-creator DE-158728 --dry-run
-# Shows preview, exits without creating. Outputs command to run without --dry-run
-```
 
 ## Notes
 
-- Tasks are separate issues (not subtasks), linked via Epic Link field
-- Task descriptions include epic context (acceptance criteria, related stories)
-- All 4 tasks use same config (Team, Priority, Task Type)
-- Auto-resolution gracefully handles missing users/sprints
-- Test Execution type automatically falls back to Task if unavailable
-
-## Version & Author
-
-**Version:** 2.0 (2026-04-13)  
-**Team:** DX-Platform-Pune  
-**Created by:** Suyog Kumar
-
-**Changes in v2.0:** Assignee/sprint auto-resolution, fix version support, batch processing, dry-run mode, enhanced task descriptions with epic context, issue type fallback.
-
-## Related
-- **REFERENCE.md** - Complete task templates, field details, troubleshooting
-- **jira-test-case-generator** - Creates detailed test case scenarios (use after test case creation task)
-- **jira-story-creation** - Create JIRA stories
+- **Task vs Subtask:** Tasks 1-3 are created as regular Task issues. Task 4 uses "Test Execution" issue type if available in the project, otherwise falls back to Task type. All are linked to the epic via the Epic Link field (not parent-child relationship).
+- **Team inheritance:** Tasks automatically inherit the team from the epic. If epic has no team, user is prompted for confirmation.
+- **Labels:** QA labels ("QA", "qa-task", epic-key) are optional and can be disabled if not used by your team.
+- **Priority P3:** All QA tasks use P3 priority by default as they represent standard testing activities (not urgent bugs or critical features).
+- **Task descriptions:** Include epic context (acceptance criteria, related stories) for better context.
+- **Auto-resolution:** Gracefully handles missing users/sprints with warnings, continues task creation.
